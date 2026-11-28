@@ -26,6 +26,7 @@ George also wants reply drafts. Pick fresh posts from big accounts (@F1, @SkySpo
 
 - **Never post, reply, like or follow on X.** George posts by hand. X's payout rules exclude automated posting.
 - **Never upload F1 footage or agency photos.** Use quote-posts of official accounts instead.
+- **Session classifications come from F1 or the FIA only** (formula1.com report, or the @F1/@fia classification), never from a team's post. On 28 Nov a team post gave a wrong qualifying order and a wrong draft went out.
 - **Every factual claim needs 2 sources.** Lap times, gaps, points, years and grid positions are checked digit by digit. "First", "most" and "only" claims need extra proof, or get cut.
 - **Mix quote-posts and standalone posts** (George, 28 Nov: posts do not need to be quote-posts only). Quote an official post when its clip or photo adds something; write a standalone text post when the take stands by itself. For a quote-post, put the source post's URL on the last line of the draft: pasting it into X attaches the quote and its media. Get real URLs from Firecrawl `x-com` `users/posts`. Never invent a URL.
 - **During a live session he wants to follow** (qualifying, race), schedule a check with `send_later` just after each segment ends (Q1, Q2, Q3; or every 20-30 minutes in a race) and send 1-2 fast drafts each time. One hour is the minimum for recurring tasks, so use one-shot `send_later` checks for anything faster.

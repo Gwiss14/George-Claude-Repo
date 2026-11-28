@@ -148,3 +148,26 @@ That's pole for the rest of the grid.
 https://x.com/F1/status/2126783760003637685
 
 Sources: @F1 Bearman post; Q2 elimination lists from @F1 and @SkySportsF1 (Bearman P11); top ten from @redbullracing and @F1's qualifying report. Also noted, not drafted: Camara three-place grid penalty, starts P18 (@F1).
+
+
+## 22:07 UTC hourly run — CORRECTION
+
+The grid listed above was wrong in places. Official order per formula1.com's qualifying report: Russell, Antonelli, Norris, Piastri, Hadjar, Verstappen, Leclerc, Lindblad, Hamilton, Lawson. Hamilton qualified NINTH, not eighth. Draft 4 of the full pack ("P7 and P8. Again.") is withdrawn. The earlier order came from a team post and was not checked against F1's classification.
+
+### Replacement Ferrari draft
+Vasseur says that was Ferrari's worst qualifying of the season. He's not wrong.
+
+Leclerc seventh. Hamilton ninth, behind a Racing Bull. And that's after sending both cars out early in Q1 to play it safe.
+
+At least someone at Ferrari is saying it out loud.
+
+https://x.com/SkySportsF1/status/2126790731650187411
+
+### Mercedes front row
+Mercedes have won both titles this year, and tonight is still their first front-row lockout since Montreal.
+
+That tells you how this season was won. Not by owning Saturdays. By turning up every Sunday.
+
+https://x.com/F1/status/2126796273324015826
+
+Sources: formula1.com qualifying report (full order); @SkySportsF1 (Vasseur quote, Leclerc 7th, Hamilton 9th); @F1 (first front-row lockout since Montreal; Russell's 13th career pole).
