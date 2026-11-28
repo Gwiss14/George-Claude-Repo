@@ -109,3 +109,29 @@ The fans aren't the ones who need holding together.
 https://x.com/ManUtd/status/2126741695610204385
 
 Sources: pole from @F1 and @SkySportsF1; top ten from @redbullracing's result post (consistent with @F1's first-run Q3 order); Friday positions from racingnews365 and motorsportweek; 2024 penalty and feud from formula1.com and Yahoo/FanAmp; Verstappen's 2023-25 Lusail wins from AFP; Pochettino quote from @ManUtd; no league win since 30 Aug from the brentfordfc.com preview quoting Sky. Reddit search this run returned only the post-match thread and FP3 thread titles, nothing usable.
+
+
+## 20:07 UTC hourly run
+
+### 1. Quote of @F1's starting grid — post this one first
+Mercedes front row lockout, and both titles are already won.
+
+So do they let Russell and Antonelli race into Turn 1 tomorrow, or does someone get on the radio?
+
+I know which one I want to watch.
+
+https://x.com/F1/status/2126759587412128143
+
+### 2. Original
+Six poles this season for George Russell. And he's still going to finish behind his teammate in the championship.
+
+Saturdays were never his problem. Antonelli won the title on Sundays.
+
+### 3. Quote of Sky's Antonelli interview post
+The world champion qualified second and he's annoyed about it.
+
+Title won, front row locked out, nothing to prove, and Antonelli is still unhappy with P2. That's exactly why he's the one with the trophy.
+
+https://x.com/SkySportsF1/status/2126760079533994371
+
+Sources: Mercedes front-row lockout from @MercedesAMGF1 and @F1's qualifying report headline (Russell, Antonelli, Norris); sixth pole of the season from @F1; Antonelli unhappy with P2 from @SkySportsF1; titles decided from formula1.com and motorsport.com. Reddit searches skipped this run (returned nothing usable last run).
