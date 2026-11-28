@@ -65,3 +65,47 @@ Three practice sessions of everyone handing pole to Antonelli, and George just t
 Practice is for Kimi. Saturday night is for George.
 
 Sources: @F1 pole post, Q1 and Q2 classification posts, first-run Q3 order.
+
+
+## Full qualifying pack (19:08 UTC)
+
+Grid top 10: Russell, Antonelli, Norris, Piastri, Hadjar, Verstappen, Leclerc, Hamilton, Lindblad, Lawson.
+
+### 1. Original — post this one first
+Two years ago Russell's Qatar pole came from a Verstappen penalty, and it started a feud that still hasn't cooled.
+
+Tonight he took it himself. Fastest in Q1, Q2 and Q3, with Max back in sixth.
+
+No stewards needed this time.
+
+### 2. Original
+Isack Hadjar just outqualified Max Verstappen. P5 to P6.
+
+He was ahead of him in FP1 and in Q2 as well. For years that second Red Bull seat has ended careers. This one's actually fighting back.
+
+### 3. Original, a question
+Verstappen starts sixth at a track he's won at three years running.
+
+Mandatory two stops, 57 laps, and a Mercedes front row that has to race each other.
+
+Can he still win it from there? I wouldn't bet against him.
+
+### 4. Quote of Ferrari's grid post
+P7 and P8. Again.
+
+Seventh and eighth in FP2. Seventh and eighth after the first runs in Q3. Seventh and eighth on the grid.
+
+Say what you like about Ferrari this weekend, at least they're consistent.
+
+https://x.com/ScuderiaFerrari/status/2126754118349865291
+
+### 5. Quote of Pochettino's post-match reaction
+"Keep united."
+
+Mauricio, we've been united since August. United in watching us not win a league game.
+
+The fans aren't the ones who need holding together.
+
+https://x.com/ManUtd/status/2126741695610204385
+
+Sources: pole from @F1 and @SkySportsF1; top ten from @redbullracing's result post (consistent with @F1's first-run Q3 order); Friday positions from racingnews365 and motorsportweek; 2024 penalty and feud from formula1.com and Yahoo/FanAmp; Verstappen's 2023-25 Lusail wins from AFP; Pochettino quote from @ManUtd; no league win since 30 Aug from the brentfordfc.com preview quoting Sky. Reddit search this run returned only the post-match thread and FP3 thread titles, nothing usable.
