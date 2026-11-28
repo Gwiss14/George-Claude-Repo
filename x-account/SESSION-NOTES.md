@@ -14,7 +14,7 @@ Original Content Rewards program.
   on the last line so pasting the draft attaches the media.
 - Our own stat graphics carry **no AI label** (George's choice). Images: own graphics → quote-posts → Wikimedia
   Commons with a confirmed license → team media sites only with George's OK.
-- George is verified on X (Premium, confirmed 28 Nov), so posts can exceed 280 characters. Lead with the take, since only the opening shows before "Show more".
+- George is verified on X (Premium, confirmed 28 Nov), so posts can exceed 280 characters, but the default is 280 or fewer; go longer only when the take needs it.
 - Drafts are delivered in chat, **by Slack DM to himself** (user ID `U0CML2FE33K`, workspace twitterworkflow), and by
   push notification. Gmail was used briefly on 27 Nov and is no longer used.
 
