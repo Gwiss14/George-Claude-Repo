@@ -45,3 +45,23 @@ Red Bull's second team is quicker than half the grid. That's either brilliant or
 Six out, three teams, both cars each. Again. Nobody outqualified their car today.
 
 Sources: @F1 and @SkySportsF1 Q1 and Q2 elimination posts; top-ten names from @F1's pre-final-run order plus the elimination list.
+
+
+## Pole: Russell (fastest in Q1, Q2, Q3)
+
+### Quote
+Antonelli topped every practice session. Russell topped every part of qualifying.
+
+That's how you answer a teammate who's already taken the title off you. Fastest when it actually counts.
+
+https://x.com/F1/status/2126753449463480652
+
+### Original
+Russell fastest in Q1, Q2 and Q3. Clean sweep.
+
+Three practice sessions of everyone handing pole to Antonelli, and George just turned up on Saturday night and took it. Never write off the other Mercedes.
+
+### Reply to @F1 2126753449463480652
+Practice is for Kimi. Saturday night is for George.
+
+Sources: @F1 pole post, Q1 and Q2 classification posts, first-run Q3 order.
