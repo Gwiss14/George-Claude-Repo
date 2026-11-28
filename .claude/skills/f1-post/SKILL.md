@@ -8,6 +8,10 @@ description: Draft George's F1 posts for X (@UtdCapo, "F1 with the backstory"). 
 Produce a fact-checked **approval pack** of X drafts for George to post by hand.
 The full plan, voice and agent prompts are in `x-account/BLUEPRINT.md`. Read it first if it isn't in context.
 
+## Man United posts (added 28 Nov at George's request)
+
+The account also posts about Manchester United. Same method: quote an official @ManUtd post (Firecrawl x-com `users/posts`, username `ManUtd`), opinion voice as a United fan, facts from 2 sources, post-ready Slack message. Never post transfer rumors as fact, and no match footage uploads. Save drafts under `x-account/packs/` and track quoted IDs in the same `quoted-ids.txt`. Keep F1 the majority of the timeline.
+
 ## Hard rules
 
 - **Never post, reply, like or follow on X.** George posts by hand. X's payout rules exclude automated posting.
