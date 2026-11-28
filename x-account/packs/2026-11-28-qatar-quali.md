@@ -135,3 +135,16 @@ Title won, front row locked out, nothing to prove, and Antonelli is still unhapp
 https://x.com/SkySportsF1/status/2126760079533994371
 
 Sources: Mercedes front-row lockout from @MercedesAMGF1 and @F1's qualifying report headline (Russell, Antonelli, Norris); sixth pole of the season from @F1; Antonelli unhappy with P2 from @SkySportsF1; titles decided from formula1.com and motorsport.com. Reddit searches skipped this run (returned nothing usable last run).
+
+
+## 21:07 UTC hourly run
+
+Bearman celebrating P11 like a pole, and he's right to.
+
+Q3 was five teams, two cars each. When the top ten is decided by the car, P11 is the best anyone else can do.
+
+That's pole for the rest of the grid.
+
+https://x.com/F1/status/2126783760003637685
+
+Sources: @F1 Bearman post; Q2 elimination lists from @F1 and @SkySportsF1 (Bearman P11); top ten from @redbullracing and @F1's qualifying report. Also noted, not drafted: Camara three-place grid penalty, starts P18 (@F1).
