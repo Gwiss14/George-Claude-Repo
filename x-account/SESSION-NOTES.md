@@ -14,7 +14,7 @@ Original Content Rewards program.
   on the last line so pasting the draft attaches the media.
 - Our own stat graphics carry **no AI label** (George's choice). Images: own graphics → quote-posts → Wikimedia
   Commons with a confirmed license → team media sites only with George's OK.
-- Posts stay at 280 characters or fewer (links count as 23) until he has Premium.
+- George is verified on X (Premium, confirmed 28 Nov), so posts can exceed 280 characters. Lead with the take, since only the opening shows before "Show more".
 - Drafts are delivered in chat, **by Slack DM to himself** (user ID `U0CML2FE33K`, workspace twitterworkflow), and by
   push notification. Gmail was used briefly on 27 Nov and is no longer used.
 
@@ -32,7 +32,7 @@ Original Content Rewards program.
 - Nothing is scheduled yet for the Abu Dhabi GP (4–6 Dec) or the off-season series.
 
 ## Open items
-1. **X Premium** (not Basic) + ID verification: George will subscribe once he is happy with the drafts. Needed to earn.
+1. X Premium: done (verified). Still to do for payouts: ID verification under Monetization, 500 verified followers, 500k verified impressions in 90 days.
 2. Rebrand @UtdCapo by hand: display name, bio, optional handle change (suggested text is in the blueprint).
 3. Voice feedback on the drafts, to turn into a style guide.
 4. Four history claims in the off-season demo drafts still need a second source (Vettel's pass in Brazil 2008,
