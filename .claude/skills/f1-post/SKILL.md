@@ -18,6 +18,10 @@ The account also posts about Manchester United. Same method: quote an official @
 - **Reddit:** r/formula1 and r/reddevils. Reddit pages cannot be scraped; use `firecrawl_search` with `site:reddit.com/r/<sub> <topic>` and `tbs: qdr:d` and work from thread titles and snippets. Reddit is a lead for what fans are arguing about, never a source of facts or wording.
 - The hourly task "F1 + Man United hourly drafts (X + Reddit)" does this automatically, 8am-11pm Eastern. One hour is the fastest a recurring task can run.
 
+## Replies (added 28 Nov)
+
+George also wants reply drafts. Pick fresh posts from big accounts (@F1, @SkySportsF1, teams, @ManUtd), write a short reply (one or two lines, a take or a sharp question, never an insult), and give a link built as `https://x.com/intent/post?in_reply_to=<post id>&text=<URL-encoded reply>`, which opens X with the reply typed under that post. Replies earn no payout but drive discovery, so favour posts under 30 minutes old. He posts them himself.
+
 ## Hard rules
 
 - **Never post, reply, like or follow on X.** George posts by hand. X's payout rules exclude automated posting.
