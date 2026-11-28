@@ -8,6 +8,10 @@ description: Draft George's F1 posts for X (@UtdCapo, "F1 with the backstory"). 
 Produce a fact-checked **approval pack** of X drafts for George to post by hand.
 The full plan, voice and agent prompts are in `x-account/BLUEPRINT.md`. Read it first if it isn't in context.
 
+## Man United posts (added 28 Nov at George's request)
+
+The account also posts about Manchester United. Same method: quote an official @ManUtd post (Firecrawl x-com `users/posts`, username `ManUtd`), opinion voice as a United fan, facts from 2 sources, post-ready Slack message. Never post transfer rumors as fact, and no match footage uploads. Save drafts under `x-account/packs/` and track quoted IDs in the same `quoted-ids.txt`. Keep F1 the majority of the timeline.
+
 ## Hard rules
 
 - **Never post, reply, like or follow on X.** George posts by hand. X's payout rules exclude automated posting.
@@ -15,7 +19,8 @@ The full plan, voice and agent prompts are in `x-account/BLUEPRINT.md`. Read it 
 - **Every factual claim needs 2 sources.** Lap times, gaps, points, years and grid positions are checked digit by digit. "First", "most" and "only" claims need extra proof, or get cut.
 - **Every race-weekend draft is a quote-post of an official @F1 post**, so the media comes with it. Put the @F1 post's URL on the last line of the draft text: pasting it into X attaches the quote automatically. Get real URLs from Firecrawl `x-com` `users/posts` (username `F1`, today's date). Never invent a URL. Only drafts with our own graphic go without a quote.
 - **Whenever @F1 has new posts worth reacting to, draft quote-posts for them.** Record each quoted post ID in `x-account/packs/quoted-ids.txt` and skip IDs already there.
-- **After sending drafts, email them to George** with the Gmail connector (`send_message`, to his own address, plain-text body, each draft whole with its link on the last line), then send a push notification (PushNotification tool) saying how many drafts are ready. He plans to move this to Slack later.
+- **After sending drafts in chat, send every draft to George on Slack**, post-ready, as a direct message to himself (`slack_send_message`, channel_id `U0CML2FE33K`; the DM's channel ID is `D0CMBUDSDAP`). For each draft: show the text as a quote block, then a "Tap to open in X" link built as `https://x.com/intent/post?text=<URL-encoded draft text>`. For a quote-post, the draft text ends with the @F1 post URL, so the link opens X with the text typed and the quote (and its media) attached. For a draft with our own graphic, upload the image into the DM (`slack_get_file_upload_url` → POST the bytes with curl → `slack_complete_file_upload` with channel_id `D0CMBUDSDAP` and the draft as `initial_comment`); X cannot pre-attach an image from a link, so say he must save and attach it. `files.slack.com` is on the environment's network allowlist.
+- **Then always notify him**: send a push notification (PushNotification tool) saying how many drafts are ready. Gmail is no longer used for drafts.
 - **Each post is 280 characters or fewer, counting the link as 23** until George confirms he has X Premium.
 - No team logos, no realistic AI images of real drivers, no AI label on stat graphics.
 - Stay off host-country politics and anything conflict-related.
@@ -27,7 +32,7 @@ The full plan, voice and agent prompts are in `x-account/BLUEPRINT.md`. Read it 
    - Race weekend (Thu–Sun): which session just ended or is next?
    - Otherwise: the day's off-season series (Mon iconic race, Tue On This Day, Wed era debate, Thu rivalry, Fri stat card, Sat backstory, Sun roundup).
 2. **Scout.** With Firecrawl, get the results or news from formula1.com plus one major outlet. Find one history hook for each story. For each quote-post, find the **direct URL of the official post** (@F1, team or broadcaster) and include it.
-3. **Write.** 2–4 posts for a session, 2–3 for an off-season day. Voice: a paddock journalist with a historian's memory. Specific numbers, fair to every driver, at most one hashtag, no "🧵👇". Leave a "Your take:" line for George on every post.
+3. **Write.** 2–4 posts for a session, 2–3 for an off-season day. Voice (George's choice, 27 Nov): an opinionated F1 fan who knows the sport's history, writing in the first person ("I"). Lead with a take, not a results summary. Sound like a person talking: casual, a bit of feeling, the odd one-word sentence. Use at most one or two numbers per post, only where they make the point. Criticise performances and decisions freely; never insult drivers as people or mock fans. Facts still have to be right. No journalist phrasing ("arrives on", "best of the rest", "the question is"). At most one hashtag, no "🧵👇".
 4. **Fact-check.** List every claim and confirm it against 2 sources. Fix or cut anything unconfirmed. Say plainly which claims, if any, are not yet sourced.
 5. **Visuals (optional, at most one per post).** Higgsfield `gpt_image_2_6`, quality high, 2k, 16:9, about 2 credits each. Estimate the cost first. Style: dark charcoal or navy, bold white condensed type, muted colored bars. Read the finished image and check every word and number; regenerate if anything is wrong. Save to `x-account/assets/`.
    Historic photos: Wikimedia Commons only, with the license confirmed on the file's own page and a credit line in the post.
