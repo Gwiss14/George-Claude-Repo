@@ -12,6 +12,12 @@ The full plan, voice and agent prompts are in `x-account/BLUEPRINT.md`. Read it 
 
 The account also posts about Manchester United. Same method: quote an official @ManUtd post (Firecrawl x-com `users/posts`, username `ManUtd`), opinion voice as a United fan, facts from 2 sources, post-ready Slack message. Never post transfer rumors as fact, and no match footage uploads. Save drafts under `x-account/packs/` and track quoted IDs in the same `quoted-ids.txt`. Keep F1 the majority of the timeline.
 
+## Listening sources (added 28 Nov)
+
+- **X:** official accounts through Firecrawl `x-com` `users/posts` (F1, SkySportsF1, fia, the teams, ManUtd).
+- **Reddit:** r/formula1 and r/reddevils. Reddit pages cannot be scraped; use `firecrawl_search` with `site:reddit.com/r/<sub> <topic>` and `tbs: qdr:d` and work from thread titles and snippets. Reddit is a lead for what fans are arguing about, never a source of facts or wording.
+- The hourly task "F1 + Man United hourly drafts (X + Reddit)" does this automatically, 8am-11pm Eastern. One hour is the fastest a recurring task can run.
+
 ## Hard rules
 
 - **Never post, reply, like or follow on X.** George posts by hand. X's payout rules exclude automated posting.
