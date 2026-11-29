@@ -38,3 +38,32 @@ The fastest car can still lose this one if the pit wall blinks. Watch the first 
 https://x.com/SkySportsF1/status/2127054545721200740
 
 Sources: Bearman quote from @SkySportsF1; 27-lap limit and 57 laps from formula1.com.
+
+
+## Opinionated rewrites (owner asked again for less journalistic tone, 15:10 UTC)
+
+### 1. Pole means nothing here (quotes @F1's grid post) — post this one first
+Pole means nothing in Qatar and Russell's about to find out.
+
+Max has won here three years straight and I'd still back him from sixth. P6 isn't a problem for Verstappen. It's a head start for everyone else.
+
+https://x.com/F1/status/2127008421593727410
+
+### 2. Prediction (original)
+Antonelli wins today and I don't care who's on pole.
+
+Russell is a Saturday driver in a season that got won on Sundays. He'll lead into Turn 1 and he'll have lost it by the first stops.
+
+### 3. Mercedes and the pit wall (quotes Sky's Bearman post)
+Mercedes are going to find a way to make this awkward.
+
+Two mandatory stops, two drivers who both want the win, one pit wall. That's not a strategy. That's an argument waiting to happen.
+
+https://x.com/SkySportsF1/status/2127054545721200740
+
+### 4. Ferrari (original)
+Hamilton did not leave Mercedes to qualify behind a Racing Bull.
+
+Ferrari have two of the biggest names in the sport and a car that can't get out of the fourth row. Somebody at Maranello should be embarrassed.
+
+Facts used: Verstappen won at Lusail 2023-25 and starts sixth; Russell on pole; two-stop minimum; Hamilton qualified ninth behind Lindblad's Racing Bull, Leclerc seventh (formula1.com qualifying report).

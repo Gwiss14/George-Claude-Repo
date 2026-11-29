@@ -44,7 +44,17 @@ George also wants reply drafts. Pick fresh posts from big accounts (@F1, @SkySpo
    - Race weekend (Thu–Sun): which session just ended or is next?
    - Otherwise: the day's off-season series (Mon iconic race, Tue On This Day, Wed era debate, Thu rivalry, Fri stat card, Sat backstory, Sun roundup).
 2. **Scout.** With Firecrawl, get the results or news from formula1.com plus one major outlet. Find one history hook for each story. For each quote-post, find the **direct URL of the official post** (@F1, team or broadcaster) and include it.
-3. **Write.** 2–4 posts for a session, 2–3 for an off-season day. Voice (George's choice, 27 Nov): an opinionated F1 fan who knows the sport's history, writing in the first person ("I"). Lead with a take, not a results summary. Sound like a person talking: casual, a bit of feeling, the odd one-word sentence. Use at most one or two numbers per post, only where they make the point. Criticise performances and decisions freely; never insult drivers as people or mock fans. Facts still have to be right. No journalist phrasing ("arrives on", "best of the rest", "the question is"). At most one hashtag, no "🧵👇".
+3. **Write.** 2–4 posts for a session, 2–3 for an off-season day. Voice (George asked twice, 27 and 29 Nov: "more opinionated, not journalistic"). Write as a fan with strong opinions, not a reporter. Rules:
+   - **The first sentence is the opinion**, stated flat out. Never open with a fact, a stat, a result or a quote.
+   - **Pick a side and commit.** No "but", "however", "to be fair", "time will tell", "it remains to be seen", no balanced both-sides endings.
+   - **One fact at most**, used as ammunition for the take, never a list of numbers or a recap of what happened. If the post still works with the fact removed, remove it.
+   - **Sound like someone talking to mates**: "I", "we" (for United), contractions, short blunt sentences, a bit of heat or humour. Say who was good, who was bad, who is to blame.
+   - **Make a call**: a prediction, a ranking, a verdict. Being wrong later is fine; being bland is not.
+   - Banned reporter phrasing: "X says", "according to", "arrives on", "that means", "the question is", "watch the", "it's worth noting", stat-then-conclusion layouts.
+   - Still true: facts must be right, criticise performances and decisions not people's character, never mock fans, no slurs.
+   - Reporter (don't): "The pole-sitter hasn't won in Qatar for two years running. 2024: Russell on pole. Verstappen won."
+   - Fan (do): "Pole means nothing in Qatar and Russell's about to find out. Max has won here three years straight and I'd still back him from sixth."
+   At most one hashtag, no "🧵👇".
 4. **Fact-check.** List every claim and confirm it against 2 sources. Fix or cut anything unconfirmed. Say plainly which claims, if any, are not yet sourced.
 5. **Visuals (optional, at most one per post).** Higgsfield `gpt_image_2_6`, quality high, 2k, 16:9, about 2 credits each. Estimate the cost first. Style: dark charcoal or navy, bold white condensed type, muted colored bars. Read the finished image and check every word and number; regenerate if anything is wrong. Save to `x-account/assets/`.
    Historic photos: Wikimedia Commons only, with the license confirmed on the file's own page and a credit line in the post.
