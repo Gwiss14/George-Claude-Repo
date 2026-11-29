@@ -67,3 +67,22 @@ Hamilton did not leave Mercedes to qualify behind a Racing Bull.
 Ferrari have two of the biggest names in the sport and a car that can't get near the front of the grid. Somebody at Maranello should be embarrassed.
 
 Facts used: Verstappen won at Lusail 2023-25 and starts sixth; Russell on pole; two-stop minimum; Hamilton qualified ninth behind Lindblad's Racing Bull, Leclerc seventh (formula1.com qualifying report).
+
+
+## Hourly check, 16:07 UTC (race start)
+
+### 1. United x F1 crossover (quotes Sky: Rio Ferdinand with Brundle on the grid)
+Rio's leaving WhatsApp groups. Smart man.
+
+I can't open mine without someone posting the table. 19th. Even the F1 grid walk can't escape United now.
+
+https://x.com/SkySportsF1/status/2127071981363224623
+
+### 2. Lights out (quotes F1). Post only while Russell still leads
+That's the race done at Turn 1.
+
+Russell in clean air around Lusail is not getting caught on pace. The only question left is whether Mercedes let Antonelli have a go at him. I say they don't.
+
+https://x.com/F1/status/2127071398837338115
+
+Facts used: United 19th after the 0-4 home defeat to Brentford; Russell led Antonelli into Turn 1 (@F1).
