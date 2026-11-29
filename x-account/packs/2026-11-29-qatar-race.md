@@ -122,3 +122,41 @@ Let them race. Both titles are already won. There's nothing left to protect exce
 https://x.com/SkySportsF1/status/2127074220148400385
 
 Facts used: Russell's long stop to clear polystyrene debris cost him the lead to Antonelli (@F1, @MercedesAMGF1); near-miss on lap four with Wolff on the radio (@SkySportsF1). The 16:07 'race done at Turn 1' draft is withdrawn.
+
+
+## Race pack, 17:50 UTC
+Result: Antonelli, Russell, Piastri, Verstappen, Norris, Hamilton, Leclerc.
+
+### 1. The radio call (story of the race) - post this one first
+Kimi offering to hand George the win is the classiest thing I've seen all season.
+
+And Mercedes were right to say no. You don't gift a Grand Prix because of a bit of polystyrene. That's racing. Would you have swapped them?
+
+https://x.com/F1/status/2127088527376834599
+
+### 2. Winner reaction
+Ten wins in a season and people still talk about him like he's the kid in the other Mercedes.
+
+Antonelli isn't the future of this sport. He's the present, and everyone else is racing for second.
+
+https://x.com/F1/status/2127092153419780241
+
+### 3. History stat: Verstappen's Lusail streak ends
+Verstappen's Lusail streak is dead.
+
+First Qatar GP since 2021 that he hasn't won, and he never looked like winning it. Fourth, behind a damaged Mercedes. That's Red Bull's 2026 in one race.
+
+https://x.com/F1/status/2127092858599494110
+
+### 4. What it means for Abu Dhabi
+The only fight left in Abu Dhabi is P3 and I'm calling it now: Russell holds on.
+
+Russell 282
+Hamilton 275
+Norris 274
+
+After today he's owed one. Who's your pick?
+
+https://x.com/F1/status/2127095648436797918
+
+Facts used: Antonelli's 10th win of 2026, Russell P2 after debris damage, Piastri P3 (@F1; gpblog; racingnews365). Verstappen P4, won Lusail 2023-25, Hamilton won 2021. Standings after Qatar: Antonelli 427, Verstappen 316 (P2 sealed), Russell 282, Hamilton 275, Norris 274, Leclerc 256 (gpblog; matches pre-race totals plus points scored).
