@@ -203,3 +203,15 @@ That's not a celebration, that's a warning. Second best team in F1 and they spen
 https://x.com/ScuderiaFerrari/status/2127094373040947418
 
 Facts used: Piastri's podium-room line (@F1); Antonelli's 10th win joins the 10-wins-in-a-season list (@fia), prior members Schumacher, Vettel, Hamilton, Verstappen (from memory of season records, not re-sourced today); Antonelli born Aug 2006; Ferrari sealed P2 with Hamilton P6, Leclerc P7 (@SkySportsF1, @ScuderiaFerrari), Verstappen P4, Norris P5.
+
+
+## Hourly check, 21:07 UTC
+
+### 1. Driver of the Day (quotes F1)
+Driver of the Day was Russell and it isn't close.
+
+Second place with polystyrene jammed in the car, losing a second a lap, and he still kept Piastri behind him. The vote got it wrong. Who did you pick?
+
+https://x.com/F1/status/2127145827332165775
+
+Facts used: Piastri won the vote 19.11% to Antonelli's 19.09% (@F1); Russell finished second with debris damage, about a second a lap slower, ahead of Piastri (gpblog, @MercedesAMGF1).
