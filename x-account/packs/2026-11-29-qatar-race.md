@@ -160,3 +160,20 @@ After today he's owed one. Who's your pick?
 https://x.com/F1/status/2127095648436797918
 
 Facts used: Antonelli's 10th win of 2026, Russell P2 after debris damage, Piastri P3 (@F1; gpblog; racingnews365). Verstappen P4, won Lusail 2023-25, Hamilton won 2021. Standings after Qatar: Antonelli 427, Verstappen 316 (P2 sealed), Russell 282, Hamilton 275, Norris 274, Leclerc 256 (gpblog; matches pre-race totals plus points scored).
+
+
+## Arsenal 2-2 Man City, full time
+
+### 1. "Priceless point" (quotes Arsenal) - post this one first
+A "priceless point". At home. As champions.
+
+City had them beaten until the 83rd minute and Arsenal are relieved to get a draw. That title is going back to Manchester. Wrong half of it, sadly.
+
+https://x.com/Arsenal/status/2127107353094820148
+
+### 2. The gap (original)
+The worst part of Arsenal 2-2 City was how good it was.
+
+Two teams going at each other for 90 minutes. We lost 4-0 at home to Brentford yesterday. United aren't a bad run away from that level. We're years away.
+
+Facts used: 2-2; Haaland 34', Havertz 40', Fernandez 48', Timber 83' (@premierleague, @Arsenal). United lost 0-4 at home to Brentford on 28 Nov.
