@@ -103,3 +103,22 @@ Arsenal v City is the biggest game in England and United aren't even in the conv
 This used to be our fixture. United v Arsenal decided titles. Now I'm watching it like a tourist.
 
 Facts used: Arsenal are reigning champions (2025/26); United 19th.
+
+
+## Hourly check, 17:07 UTC (lap 40)
+
+### 1. Russell loses the lead in the pits (quotes F1) - post this one first
+Beaten by a piece of polystyrene. Russell has been robbed.
+
+Pole, led from the lights, did everything right, and a bit of packaging stuck in the car does what the rest of the grid couldn't. Cruel way to lose a race.
+
+https://x.com/F1/status/2127085420643000513
+
+### 2. Toto on the radio by lap four (quotes Sky)
+Toto on the radio by lap four. Told you Mercedes would make this awkward.
+
+Let them race. Both titles are already won. There's nothing left to protect except egos.
+
+https://x.com/SkySportsF1/status/2127074220148400385
+
+Facts used: Russell's long stop to clear polystyrene debris cost him the lead to Antonelli (@F1, @MercedesAMGF1); near-miss on lap four with Wolff on the radio (@SkySportsF1). The 16:07 'race done at Turn 1' draft is withdrawn.
