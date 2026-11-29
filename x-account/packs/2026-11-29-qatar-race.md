@@ -25,3 +25,16 @@ Sources: 2024 (Russell inherited pole after Verstappen's penalty, Verstappen won
 ## 14:07 UTC hourly run
 
 Reply to @SkySportsF1 2127039882539520395 ("Who leads into Turn 1?"): 'Russell. Pole, the inside line, and a teammate with a title already won and nothing to gain from a Turn 1 crash.\n\nAsk me again at the first pit stops.'
+
+
+## 15:07 UTC hourly run
+
+Bearman says today will be won and lost in the pits. He's right.
+
+27 laps maximum on any set of tyres, 57 laps to run. Everyone stops twice at least.
+
+The fastest car can still lose this one if the pit wall blinks. Watch the first stop window.
+
+https://x.com/SkySportsF1/status/2127054545721200740
+
+Sources: Bearman quote from @SkySportsF1; 27-lap limit and 57 laps from formula1.com.
