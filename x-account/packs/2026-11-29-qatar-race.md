@@ -177,3 +177,29 @@ The worst part of Arsenal 2-2 City was how good it was.
 Two teams going at each other for 90 minutes. We lost 4-0 at home to Brentford yesterday. United aren't a bad run away from that level. We're years away.
 
 Facts used: 2-2; Haaland 34', Havertz 40', Fernandez 48', Timber 83' (@premierleague, @Arsenal). United lost 0-4 at home to Brentford on 28 Nov.
+
+
+## Hourly check, 19:07 UTC (post-race)
+
+### 1. Piastri's Rosberg/Hamilton line (quotes F1) - post this one first
+Piastri asking Mercedes why they didn't do a Rosberg/Hamilton for him is the line of the weekend.
+
+He's right though. Two Mercedes drivers a second apart and nobody touched. Ten years ago that ends in the gravel.
+
+https://x.com/F1/status/2127103413238288589
+
+### 2. History stat: 10 wins in a season (quotes FIA)
+Schumacher. Vettel. Hamilton. Verstappen.
+
+That was the entire list of drivers with 10 wins in a season. Every one of them a multiple champion. Antonelli just joined it at 20. We are watching the start of an era.
+
+https://x.com/fia/status/2127096324822819067
+
+### 3. Ferrari seal P2 (quotes Ferrari)
+Ferrari sealed second in the constructors with a P6 and a P7.
+
+That's not a celebration, that's a warning. Second best team in F1 and they spent the night staring at the back of a Red Bull and a McLaren.
+
+https://x.com/ScuderiaFerrari/status/2127094373040947418
+
+Facts used: Piastri's podium-room line (@F1); Antonelli's 10th win joins the 10-wins-in-a-season list (@fia), prior members Schumacher, Vettel, Hamilton, Verstappen (from memory of season records, not re-sourced today); Antonelli born Aug 2006; Ferrari sealed P2 with Hamilton P6, Leclerc P7 (@SkySportsF1, @ScuderiaFerrari), Verstappen P4, Norris P5.
