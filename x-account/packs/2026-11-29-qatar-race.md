@@ -215,3 +215,15 @@ Second place with polystyrene jammed in the car, losing a second a lap, and he s
 https://x.com/F1/status/2127145827332165775
 
 Facts used: Piastri won the vote 19.11% to Antonelli's 19.09% (@F1); Russell finished second with debris damage, about a second a lap slower, ahead of Piastri (gpblog, @MercedesAMGF1).
+
+
+## Hourly check, 23:07 UTC
+
+### 1. Ferrari's team orders for P6 (quotes Sky)
+Team orders for sixth place. That's where Ferrari are.
+
+Of course Hamilton thinks it was the smartest decision, he's the one it protected. Leclerc was on his gearbox and got told to sit there. Let them race.
+
+https://x.com/SkySportsF1/status/2127163976752521224
+
+Facts used: Leclerc told to hold position behind Hamilton, who finished P6 with Leclerc P7 on his tail (@F1 lap 55 post, @SkySportsF1); Hamilton called it 'the smartest decision' (@SkySportsF1).
