@@ -171,3 +171,16 @@ That tells you how this season was won. Not by owning Saturdays. By turning up e
 https://x.com/F1/status/2126796273324015826
 
 Sources: formula1.com qualifying report (full order); @SkySportsF1 (Vasseur quote, Leclerc 7th, Hamilton 9th); @F1 (first front-row lockout since Montreal; Russell's 13th career pole).
+
+
+## 00:07 UTC (29 Nov) hourly run
+
+0.128 seconds. That's all that split two identical cars over a full lap of Lusail.
+
+Antonelli was quicker in every practice session. Russell found the time on the one lap that counted.
+
+That's the difference between being fast all weekend and being on pole.
+
+https://x.com/F1/status/2126818922598957512
+
+Sources: lap times 1:21.695 and 1:21.823 from formula1.com's qualifying report; @F1 ghost-car post.
