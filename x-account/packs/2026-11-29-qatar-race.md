@@ -86,3 +86,20 @@ Russell in clean air around Lusail is not getting caught on pace. The only quest
 https://x.com/F1/status/2127071398837338115
 
 Facts used: United 19th after the 0-4 home defeat to Brentford; Russell led Antonelli into Turn 1 (@F1).
+
+
+## Arsenal v Man City (live, kicked off 16:30 UTC), on request
+
+### 1. Arsenal v City, the United fan's view (quotes Premier League)
+I want City to win this. There, I said it.
+
+Arsenal fans after one title were bad enough. Give them a second and we'll never hear the end of it. And we're 19th, so we can't even answer back.
+
+https://x.com/premierleague/status/2127077745943589153
+
+### 2. Arsenal v City, what we lost (original)
+Arsenal v City is the biggest game in England and United aren't even in the conversation.
+
+This used to be our fixture. United v Arsenal decided titles. Now I'm watching it like a tourist.
+
+Facts used: Arsenal are reigning champions (2025/26); United 19th.
