@@ -64,6 +64,6 @@ https://x.com/SkySportsF1/status/2127054545721200740
 ### 4. Ferrari (original)
 Hamilton did not leave Mercedes to qualify behind a Racing Bull.
 
-Ferrari have two of the biggest names in the sport and a car that can't get out of the fourth row. Somebody at Maranello should be embarrassed.
+Ferrari have two of the biggest names in the sport and a car that can't get near the front of the grid. Somebody at Maranello should be embarrassed.
 
 Facts used: Verstappen won at Lusail 2023-25 and starts sixth; Russell on pole; two-stop minimum; Hamilton qualified ninth behind Lindblad's Racing Bull, Leclerc seventh (formula1.com qualifying report).
