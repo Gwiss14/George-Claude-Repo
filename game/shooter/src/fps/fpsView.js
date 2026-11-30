@@ -141,6 +141,16 @@ export class FpsView extends View {
   onFpsEvent(ev) {
     if (ev.type === 'powerBuy') { this.burst(ev.x, 1.0, ev.z, 12, CONFIG.powerups[ev.power]?.color ?? 0xffd23f); this.sfx.chime(); } // ammo has no power-up colour
     if (ev.type === 'powerFail') this.sfx.nope();
+    if (ev.type === 'arc') { // the Tesla bolt jumping between zombies: a jagged blue line
+      const pts = [];
+      for (let i = 0; i < ev.points.length - 1; i++) { const a = ev.points[i], b = ev.points[i + 1]; for (let k = 0; k < 5; k++) { const t = k / 5; pts.push(new THREE.Vector3(a.x + (b.x - a.x) * t + (k ? (Math.random() - 0.5) * 0.35 : 0), a.y + (b.y - a.y) * t + (k ? (Math.random() - 0.5) * 0.35 : 0), a.z + (b.z - a.z) * t + (k ? (Math.random() - 0.5) * 0.35 : 0))); } }
+      const last = ev.points[ev.points.length - 1]; pts.push(new THREE.Vector3(last.x, last.y, last.z));
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x8fe8ff, transparent: true }));
+      this.scene.add(line); this.tracers.push({ line, life: 0.16 });
+      for (const q of ev.points.slice(1)) this.burst(q.x, q.y, q.z, 5, 0x8fe8ff);
+    }
+    if (ev.type === 'summon') { this.burst(ev.x, 0.3, ev.z, 14, 0x9a6ad6); this.sfx.whoosh(false); }
+    if (ev.type === 'enrage') { this.burst(ev.x, 1.6, ev.z, 30, 0xc04aff); this.shake = Math.max(this.shake, 0.4); this.sfx.boom(); }
     if (ev.type === 'dash') this.sfx.whoosh(true);
     if (ev.type === 'land') this.shake = Math.max(this.shake, 0.08);
     if (ev.type === 'upgrade') { this.burst(ev.x, 1.0, ev.z, 14, 0xc79bff); this.sfx.chime(); }
@@ -148,7 +158,7 @@ export class FpsView extends View {
     if (ev.type === 'reset') { for (const o of this.drops?.values() || []) this.scene.remove(o); this.drops?.clear(); }
     if (ev.type === 'reset') { for (const o of this.thrown.values()) this.scene.remove(o); this.thrown.clear(); }
     if (ev.type === 'shot') {
-      this.kick = Math.min(1, this.kick + (ev.gun === 'shotgun' || ev.gun === 'launcher' ? 1 : ev.gun === 'rifle' ? 0.8 : 0.35));
+      this.kick = Math.min(1, this.kick + (ev.gun === 'shotgun' || ev.gun === 'launcher' ? 1 : ev.gun === 'rifle' || ev.gun === 'revolver' ? 0.8 : ev.gun === 'flamethrower' ? 0.05 : 0.35));
       this.flashTime = 0.045;
       this.sfx.shot(ev.gun);
       // the muzzle sits in the gun's own scene, which shares the camera's view: carry it into the world
@@ -159,10 +169,10 @@ export class FpsView extends View {
       for (const end of ev.ends) {
         if (ev.gun === 'launcher') continue;
         const geo = new THREE.BufferGeometry().setFromPoints([muzzle, new THREE.Vector3(end.x, end.y, end.z)]);
-        const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfff3b0, transparent: true }));
+        const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: ev.gun === 'flamethrower' ? 0xff7a1a : ev.gun === 'tesla' ? 0x6fe0ff : 0xfff3b0, transparent: true }));
         this.scene.add(line);
         this.tracers.push({ line, life: 0.06 });
-        this.burst(end.x, end.y, end.z, 2, 0xdcd2c0);
+        this.burst(end.x, end.y, end.z, 2, ev.gun === 'flamethrower' ? 0xff9a2a : ev.gun === 'tesla' ? 0x8fe8ff : 0xdcd2c0);
       }
     } else if (ev.type === 'boom') {
       const ring = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: ev.zombie ? 0x9aff3c : 0xff9a3c, transparent: true, opacity: 0.8 })); // green for a boomer
@@ -203,7 +213,7 @@ export class FpsView extends View {
     }
     for (const [id, o] of this.thrown) if (!seen.has(id)) { this.scene.remove(o); this.thrown.delete(id); }
 
-    for (const t of this.tracers) { t.life -= dt; t.line.material.opacity = Math.max(0, t.life / 0.06); if (t.life <= 0) { this.scene.remove(t.line); t.line.geometry.dispose(); } }
+    for (const t of this.tracers) { t.life -= dt; t.line.material.opacity = Math.min(1, Math.max(0, t.life / 0.06)); if (t.life <= 0) { this.scene.remove(t.line); t.line.geometry.dispose(); } }
     this.tracers = this.tracers.filter((t) => t.life > 0);
     for (const b of this.booms) {
       b.life -= dt;

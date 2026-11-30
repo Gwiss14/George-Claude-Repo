@@ -53,6 +53,9 @@ export class Sfx {
   shot(gun) {
     if (gun === 'shotgun') { this.noise(0.14, 0.32); this.tone(160, 60, 0.12, 'square', 0.14); }
     else if (gun === 'rifle') { this.noise(0.1, 0.3); this.tone(900, 120, 0.12, 'sawtooth', 0.1); }
+    else if (gun === 'revolver') { this.noise(0.09, 0.3); this.tone(240, 70, 0.14, 'square', 0.14); }
+    else if (gun === 'flamethrower') { this.noise(0.09, 0.07); }
+    else if (gun === 'tesla') { this.tone(1400, 300, 0.12, 'sawtooth', 0.09); this.tone(90, 60, 0.15, 'square', 0.08); this.noise(0.05, 0.1); }
     else if (gun === 'launcher') { this.tone(300, 120, 0.15, 'triangle', 0.15); this.noise(0.06, 0.15); }
     else { this.noise(0.04, gun === 'minigun' ? 0.12 : 0.2); this.tone(gun === 'smg' || gun === 'minigun' ? 700 : 520, 200, 0.05, 'square', 0.07); }
   }

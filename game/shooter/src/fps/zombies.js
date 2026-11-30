@@ -1,5 +1,5 @@
 // Zombie bodies for the enemies (player asked: "use higgsfield to make the player models look like zombies").
-// Five rigged, walking models (regular, boss, runner, boomer, tank) were generated with Higgsfield
+// Six rigged, walking models (regular, Grudge, runner, boomer, tank, the Reaper) were generated with Higgsfield
 // (Meshy text-to-3D, Monster_Walk clip) and are
 // packed into the page. Each enemy keeps its game logic and hit circle; only its look is swapped: the
 // placeholder body is hidden and an animated zombie copy rides on the same object.
@@ -13,12 +13,14 @@ import bruteUrl from './models/zombie_brute.glb?url';
 import runnerUrl from './models/zombie_runner.glb?url';
 import boomerUrl from './models/zombie_boomer.glb?url';
 import tankUrl from './models/zombie_tank.glb?url';
+import reaperUrl from './models/zombie_reaper.glb?url';
 
 // which model each enemy kind wears, and a colour tint to tell them apart
 const LOOKS = {
   crow:       { model: 'zombie', tint: null },
   crow_elite: { model: 'zombie', tint: 0xffa060 }, // the wrench throwers: orange-tinged
   grudge:     { model: 'brute',  tint: null },
+  reaper:     { model: 'reaper', tint: null, glow: 0x2a0e4a },        // the second boss: a hooded reaper, faint purple glow
   runner:     { model: 'runner', tint: null, pace: 1.9 },     // wiry, red hoodie, quick steps
   boomer:     { model: 'boomer', tint: null, glow: 0x3d8a00 }, // bloated, pulsing green: keep away
   tank:       { model: 'tank',   tint: null },                 // a hulk in riot armour
@@ -30,8 +32,8 @@ export class Zombies {
     this.ready = false;
     const loader = new GLTFLoader();
     const load = (key, url) => new Promise((res) => loader.load(url, (g) => { this.models[key] = g; res(); }, undefined, (e) => { console.warn('zombie model failed', key, e); res(); }));
-    this.loading = Promise.all([load('zombie', zombieUrl), load('brute', bruteUrl), load('runner', runnerUrl), load('boomer', boomerUrl), load('tank', tankUrl)])
-      .then(() => { this.ready = Object.keys(this.models).length === 5; });
+    this.loading = Promise.all([load('zombie', zombieUrl), load('brute', bruteUrl), load('runner', runnerUrl), load('boomer', boomerUrl), load('tank', tankUrl), load('reaper', reaperUrl)])
+      .then(() => { this.ready = Object.keys(this.models).length === 6; });
   }
 
   // a fresh animated zombie for one enemy, sized to that enemy's height
@@ -86,7 +88,8 @@ export class Zombies {
     z.t += dt;
     for (const m of z.materials) {
       m.emissive.setScalar(flash);
-      if (z.glow && !flash) m.emissive.copy(z.glow).multiplyScalar(0.18 + 0.16 * Math.sin(z.t * (f.state === 'attack' ? 22 : 5))); // pulses, faster when about to blow
+      if (f.burnT > 0 && !flash) m.emissive.setRGB(0.55, 0.22, 0.02).multiplyScalar(0.7 + 0.3 * Math.sin(z.t * 18)); // on fire
+      else if (z.glow && !flash) m.emissive.copy(z.glow).multiplyScalar(0.18 + 0.16 * Math.sin(z.t * (f.state === 'attack' ? 22 : 5))); // pulses, faster when about to blow
     }
     const fade = f.state === 'defeated' ? Math.max(0, 1 - Math.max(0, f.stateTime - 1.2) / 0.7) : 1;
     if (fade !== z.fade) {

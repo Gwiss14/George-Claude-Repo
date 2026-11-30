@@ -3,7 +3,7 @@
 // ARMORY: a skin and three mod slots (sight, barrel, magazine). Nothing here draws anything.
 
 export const XP = {
-  kill: { crow: 10, crow_elite: 15, runner: 12, boomer: 18, tank: 40, grudge: 150 },
+  kill: { crow: 10, crow_elite: 15, runner: 12, boomer: 18, tank: 40, grudge: 150, reaper: 250 },
   headshot: 4,         // extra on a headshot kill
   wave: 25,            // x the wave number, when a wave is cleared
   // XP for the next level: 120 for level 2, then 70 more for each level after
@@ -11,8 +11,8 @@ export const XP = {
   maxLevel: 15,
 };
 
-export const GUN_IDS = ['pistol', 'smg', 'shotgun', 'rifle', 'launcher', 'minigun'];
-export const GUN_NAMES = { pistol: 'PISTOL', smg: 'SMG', shotgun: 'SHOTGUN', rifle: 'RIFLE', launcher: 'SPLAT LAUNCHER', minigun: 'MINIGUN' };
+export const GUN_IDS = ['pistol', 'revolver', 'smg', 'shotgun', 'rifle', 'flamethrower', 'launcher', 'tesla', 'minigun'];
+export const GUN_NAMES = { pistol: 'PISTOL', smg: 'SMG', shotgun: 'SHOTGUN', rifle: 'RIFLE', launcher: 'SPLAT LAUNCHER', minigun: 'MINIGUN', revolver: 'REVOLVER', flamethrower: 'FLAMETHROWER', tesla: 'TESLA GUN' };
 
 // Gun skins. `level` = the player level that unlocks it. Look: see skins.js.
 export const SKINS = {

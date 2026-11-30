@@ -164,7 +164,7 @@ await page.close();
   z.selfBlast = await p.evaluate((uid) => ({ junoHp: window.__game.juno.hp, gone: !window.__game.fighters.some((f) => f.uid === uid && f.state !== 'defeated') }), z.b2);
   out.zombies = z; out.zombies.errors = errs();
   const kinds = (c) => (c.crow || 0) + (c.crow_elite || 0);
-  if (z.wave2.runner || !z.wave4.runner || !z.wave4.boomer || z.wave4.tank || !z.wave8.tank || !z.wave8.boomer || !z.wave8.runner || !z.wave10.tank || !z.wave10.grudge || kinds(z.wave8) < 1 || kinds(z.wave10) < 1) fail(`rosters: ${JSON.stringify([z.wave2, z.wave4, z.wave8, z.wave10])}`);
+  if (z.wave2.runner || !z.wave4.runner || !z.wave4.boomer || z.wave4.tank || !z.wave8.tank || !z.wave8.boomer || !z.wave8.runner || !z.wave10.tank || !z.wave10.reaper || kinds(z.wave8) < 1 || kinds(z.wave10) < 1) fail(`rosters: ${JSON.stringify([z.wave2, z.wave4, z.wave8, z.wave10])}`);
   if (!(z.shotBoomer.junoHp < 100 && z.shotBoomer.junoHp >= 86 && z.shotBoomer.nearDead && z.shotBoomer.farHp === z.shotBoomer.farMax)) fail(`shot boomer: ${JSON.stringify(z.shotBoomer)}`);
   if (!(z.knock.crow === 'knocked_down' && z.knock.tank !== 'knocked_down' && z.knock.tankHp >= 170)) fail(`tank: ${JSON.stringify(z.knock)}`);
   if (!(z.selfBlast.gone && z.selfBlast.junoHp <= 85)) fail(`boomer attack: ${JSON.stringify(z.selfBlast)}`);
@@ -282,6 +282,59 @@ for (const map of ['junkyard', 'arctic']) {
   if (!(air.y > 0.5 && air.dodged && air.eye > 2 && landed === 0)) fail(`jump: ${JSON.stringify([air, landed])}`);
   if (!(M.dash.moved > 2.5 && M.dash.safe && M.dash.dashes === 1 && after.count === 2 && after.dashes === 0 && recharged >= 1 && M.pips === 2)) fail(`dash: ${JSON.stringify(M)}`);
   if (M.errors.length) fail(`movement errors: ${M.errors}`);
+  await p.close();
+}
+
+// ---- 7d. new guns (revolver, flamethrower, Tesla gun) and the second boss (the Reaper) ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh');
+  await p.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
+  const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
+  const clear = () => p.evaluate(() => { const g = window.__game, j = g.juno; g.waveTimer = 999; g.waveIndex = 0; g.closeOffer(); g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); j.x = j.px = 0; j.z = j.pz = 1; j.hp = j.maxHp; window.__input.state.yaw = Math.PI; window.__input.state.pitch = -0.15; });
+  // a row of still zombies north of Juno, the first 3 m away, 2 m apart
+  const row = (n) => p.evaluate((n) => { const g = window.__game, j = g.juno; for (let i = 0; i < n; i++) { g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; e.x = e.px = 0; e.z = e.pz = j.z - 3 - i * 2; e.state = 'circle'; e.cooldown = 999; e.hp = e.maxHp = 200; } }, n);
+  // buying from the new pads
+  await clear();
+  const bought = await p.evaluate(() => { const g = window.__game, j = g.juno, r = {}; g.wavesCleared = 9; j.coins = 200;
+    for (const w of ['revolver', 'flamethrower', 'tesla']) { const pad = window.__layout.WEAPON_PADS.find((x) => x.weapon === w); j.x = j.px = pad.x; j.z = j.pz = pad.z; g.tryBuy(g.padUnder(j)); r[w] = g.gun.id === w && g.penetration(j) <= 0; }
+    return { ...r, pads: window.__layout.WEAPON_PADS.length, shown: window.__view.padWeapons.length }; });
+  // revolver: one heavy shot
+  await clear(); await row(1);
+  await p.evaluate(() => { window.__game.gun = window.__game.makeGun('revolver'); }); await wait(0.1);
+  const rev = await p.evaluate(() => { const g = window.__game, e = g.liveEnemies()[0]; g.tryFire(); return { dmg: e.maxHp - e.hp, mag: g.gun.mag }; });
+  // flamethrower: sets it on fire; it keeps losing health after the trigger is let go
+  await clear(); await row(1);
+  await p.evaluate(() => { window.__game.gun = window.__game.makeGun('flamethrower'); }); await wait(0.1);
+  await p.keyboard.down('KeyF'); await wait(0.5); await p.keyboard.up('KeyF'); await wait(0.1);
+  const f1 = await p.evaluate(() => { const e = window.__game.liveEnemies()[0]; return { hp: e.hp, burning: e.burnT > 0 }; });
+  await wait(1.6);
+  const f2 = await p.evaluate(() => window.__game.liveEnemies()[0].hp);
+  // Tesla gun: one shot, the bolt jumps down the row
+  await clear(); await row(4);
+  await p.evaluate(() => { const g = window.__game; g.gun = g.makeGun('tesla'); window.__arcs = []; g.on((e) => { if (e.type === 'arc') window.__arcs.push(e.points.length); }); }); await wait(0.1);
+  const tes = await p.evaluate(() => { const g = window.__game; g.tryFire(); return { hurt: g.liveEnemies().map((e) => Math.round(e.maxHp - e.hp)), arcs: window.__arcs }; });
+  await p.screenshot({ path: OUT + 'tesla.png' });
+  // the Reaper: takes every other boss wave, calls runners, enrages at half health
+  await clear();
+  const boss = await p.evaluate(() => { const g = window.__game, G = g.constructor, j = g.juno; j.z = j.pz = 3;
+    g.spawnEnemy('reaper'); const b = g.fighters[g.fighters.length - 1]; b.x = b.px = 0; b.z = b.pz = -2; b.state = 'circle'; b.cooldown = 999; window.__boss = b;
+    return { w5: G.roster(5)[0], w10: G.roster(10)[0], w15: G.roster(15)[0], w20: G.roster(20)[0], hp: b.maxHp }; });
+  await wait(4.2);
+  const summoned = await p.evaluate(() => ({ runners: window.__game.fighters.filter((f) => f.kind === 'runner' && f.summonedBy === window.__boss.uid).length, bar: document.querySelector('#boss .name').textContent, shown: getComputedStyle(document.getElementById('boss')).display !== 'none' }));
+  await p.evaluate(() => { const b = window.__boss; b.hp = b.maxHp * 0.45; }); await wait(0.5);
+  const enraged = await p.evaluate(() => ({ enraged: !!window.__boss.enraged, banner: document.getElementById('banner').textContent }));
+  await p.evaluate(() => { const g = window.__game, j = g.juno, b = window.__boss; window.__input.state.yaw = Math.atan2(b.x - j.x, b.z - j.z); window.__input.state.pitch = 0; }); await wait(0.3);
+  await p.screenshot({ path: OUT + 'reaper.png' });
+  out.guns = { bought, rev, flame: [f1, f2], tes }; out.reaper = { ...boss, summoned, enraged, errors: errs() };
+  if (!(bought.revolver && bought.flamethrower && bought.tesla && bought.pads === 8 && bought.shown === 8)) fail(`new gun pads: ${JSON.stringify(bought)}`);
+  if (!(rev.dmg >= 34 && rev.mag === 5)) fail(`revolver: ${JSON.stringify(rev)}`);
+  if (!(f1.burning && f1.hp < 200 && f2 < f1.hp - 8)) fail(`flamethrower: ${JSON.stringify([f1, f2])}`);
+  if (!(tes.hurt.length === 4 && tes.hurt.every((d) => d > 0) && tes.hurt[0] > tes.hurt[3] && tes.arcs[0] === 4)) fail(`tesla: ${JSON.stringify(tes)}`);
+  if (!(boss.w5 === 'grudge' && boss.w10 === 'reaper' && boss.w15 === 'grudge' && boss.w20 === 'reaper')) fail(`boss turns: ${JSON.stringify(boss)}`);
+  if (!(summoned.runners >= 2 && summoned.bar === 'THE REAPER' && summoned.shown && enraged.enraged && /ENRAGED/.test(enraged.banner))) fail(`reaper: ${JSON.stringify([summoned, enraged])}`);
+  if (out.reaper.errors.length) fail(`guns/boss errors: ${out.reaper.errors}`);
   await p.close();
 }
 

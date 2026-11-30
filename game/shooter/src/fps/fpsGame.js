@@ -43,6 +43,7 @@ export class FpsGame extends Game {
   // the base roster, with some regular zombies swapped for runners, boomers and tanks as waves go on
   static roster(n) {
     const list = super.roster(n);
+    if (list[0] === 'grudge' && (n / CONFIG.waves.bossEvery) % 2 === 0) list[0] = 'reaper'; // bosses take turns
     // rarest first, so tanks and boomers get their places before runners; regular zombies are swapped
     // first, then elites, and at least one of the originals always stays
     let left = list.filter((k) => k === 'crow' || k === 'crow_elite').length - 1;
@@ -76,6 +77,63 @@ export class FpsGame extends Game {
     }
   }
 
+  // ---- new guns: the Tesla bolt jumps on; flames keep burning ---------------------------------
+  chainFrom(first, def, dmgMul) {
+    const hit = new Set([first]), points = [{ x: first.x, y: 1.1, z: first.z }];
+    let from = first, dmg = def.damage * dmgMul;
+    for (let i = 0; i < def.chain.jumps; i++) {
+      let next = null, nd = def.chain.range;
+      for (const e of this.fighters) {
+        if (e.team !== 'enemy' || e.state === 'defeated' || hit.has(e)) continue;
+        const d = Math.hypot(e.x - from.x, e.z - from.z);
+        if (d < nd) { nd = d; next = e; }
+      }
+      if (!next) break;
+      dmg *= def.chain.keep; hit.add(next);
+      points.push({ x: next.x, y: 1.1, z: next.z });
+      this.applyShot(next, dmg, false, { push: 0.2 }, 1, { x: next.x, y: 1.1, z: next.z }, from);
+      from = next;
+    }
+    if (points.length > 1) this.emit({ type: 'arc', points });
+    return hit.size - 1;
+  }
+
+  updateBurns(dt) {
+    for (const e of this.fighters) {
+      if (!(e.burnT > 0) || e.state === 'defeated') continue;
+      e.burnT -= dt; e.burnTick = (e.burnTick || 0) + dt;
+      if (e.burnTick >= 0.5) { e.burnTick = 0; this.applyShot(e, e.burnDps * 0.5, false, { push: 0 }, 1, { x: e.x, y: 1, z: e.z }, e); }
+    }
+  }
+
+  // ---- the Reaper: calls runners, enrages at half health -------------------------------------
+  updateEnemy(e, dt) {
+    super.updateEnemy(e, dt);
+    if (e.enraged) { e.vx *= CONFIG.reaper.enrageSpeed; e.vz *= CONFIG.reaper.enrageSpeed; }
+  }
+
+  updateReaper(dt) {
+    const R = CONFIG.reaper;
+    for (const b of this.fighters) {
+      if (b.kind !== 'reaper' || b.state === 'defeated' || this.phase !== 'playing') continue;
+      if (!b.enraged && b.hp <= b.maxHp * R.enrageAt) { b.enraged = true; b.summonT = Math.min(b.summonT ?? 1, 1); this.emit({ type: 'enrage', x: b.x, z: b.z }); }
+      if (b.state === 'enter') continue;
+      b.summonT = (b.summonT ?? R.summonEvery * 0.5) - dt;
+      if (b.summonT > 0) continue;
+      b.summonT = b.enraged ? R.enrageSummonEvery : R.summonEvery;
+      let n = 0;
+      for (let i = 0; i < R.summon && (b.summoned || 0) < R.maxSummons && this.liveEnemies().length < R.maxAlive; i++) {
+        this.spawnEnemy('runner');
+        const e = this.fighters[this.fighters.length - 1], a = Math.random() * TAU;
+        e.x = e.px = b.x + Math.cos(a) * 1.3; e.z = e.pz = b.z + Math.sin(a) * 1.3;
+        this.keepOut(e); if (this.penetration(e) > 0.005) { e.x = e.px = b.x; e.z = e.pz = b.z; }
+        e.state = 'circle'; e.stateTime = 0; e.summonedBy = b.uid;
+        b.summoned = (b.summoned || 0) + 1; n++;
+        this.emit({ type: 'summon', x: e.x, z: e.z });
+      }
+    }
+  }
+
   // ---- gun upgrades ------------------------------------------------------------------
   // a gun's numbers with this run's upgrades and the ARMORY mods of its saved loadout
   defFor(id) {
@@ -96,6 +154,8 @@ export class FpsGame extends Game {
       if (m.blastMul) d.blast *= m.blastMul;
       if (m.moveMul) d.moveMul = m.moveMul;
       if (m.scope) d.scope = true;
+      if (m.burnMul) d.burn = { ...d.burn, dps: d.burn.dps * m.burnMul };
+      if (m.chainAdd) d.chain = { ...d.chain, jumps: d.chain.jumps + m.chainAdd };
     }
     return d;
   }
@@ -122,7 +182,7 @@ export class FpsGame extends Game {
   // ---- power-ups dropped by enemies --------------------------------------------------
   maybeDrop(e) {
     const D = CONFIG.powerDrops;
-    if (Math.random() > (e.kind === 'grudge' ? D.bossChance : D.chance)) return;
+    if (Math.random() > (CONFIG.bosses.includes(e.kind) ? D.bossChance : D.chance)) return;
     const keys = Object.keys(CONFIG.powerups);
     const power = keys[Math.floor(Math.random() * keys.length)];
     this.pickups.push({ id: this.pickupUid++, power, x: e.x, z: e.z, age: 0 });
@@ -220,6 +280,8 @@ export class FpsGame extends Game {
   step(dt, input) {
     super.step(dt, input);
     this.updatePickups(dt);
+    this.updateBurns(dt);
+    this.updateReaper(dt);
     for (const k in this.powers) if (this.powers[k] > 0) this.powers[k] = Math.max(0, this.powers[k] - dt);
     for (const f of this.fighters) if (f.staggerCd > 0) f.staggerCd -= dt;
     this.updateProjectiles(dt);
@@ -374,6 +436,8 @@ export class FpsGame extends Game {
     for (const [t, rec] of perTarget) {
       this.applyShot(t, rec.damage, rec.head, def, rec.pellets, rec.point);
     }
+    if (def.burn) for (const t of perTarget.keys()) if (t.state !== 'defeated') { t.burnT = def.burn.time; t.burnDps = def.burn.dps * this.power('damage'); }
+    if (def.chain && perTarget.size) this.chainFrom([...perTarget.keys()][0], def, dmgMul);
     const landed = blastAt ? this.lastBlastHits > 0 : perTarget.size > 0;
     if (landed) {
       this.streak++;

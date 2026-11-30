@@ -46,7 +46,10 @@
 
 - Rooftop Shootout: unique Higgsfield models for the runner, boomer and tank (75 credits); two more maps (junkyard, ice station; four in total); sprint, jump and dash (player asked for each). Shooting moved from Space to F. Tests cover every map's layout with a bot run on each, and the movement.
 
+- Rooftop Shootout: three more guns (revolver, flamethrower with burning, Tesla gun with chain lightning) and a second boss, the Reaper, who summons runners and enrages at half health; bosses alternate every 5 waves (player asked). Tests cover each gun, the boss turns, summoning and the enrage.
+
 ## Known / open
+- The runner zombie's generated model has two heads (a generation flaw). Regenerating costs 25 Higgsfield credits: ask the player.
 - Tripo (player: "connect to tripo.ai"): an API key for api.tripo3d.ai is saved on the cloud environment (never in the repo), and the connection works. The account has 0 credits, so no models can be made through the API until credits are added.
 - Survivor difficulty is tuned against a simple bot (first runs 1:30–3:00 with no shop upgrades). Needs real playtesting on a phone.
 - The Home Screen web app needs a public https address; no host chosen yet (must ask the player before creating any public page or account).

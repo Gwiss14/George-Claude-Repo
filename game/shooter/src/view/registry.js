@@ -366,6 +366,16 @@ const GUNS = {
     extra: (k, r) => { for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const t = k.mesh(cyl(0.012, 0.012, 0.47, 6), k.toon(0x1d1f26), { outline: false }); t.rotation.x = Math.PI / 2; t.position.set(Math.cos(a) * 0.035, 0.03 + Math.sin(a) * 0.035, 0.55); r.add(t); } } }),
 };
 
+// Added with the shooter's second rack row: a revolver, a flamethrower and a Tesla gun.
+Object.assign(GUNS, {
+  revolver: buildGun({ body: { w: 0.05, h: 0.08, l: 0.24, color: 0xb9bec8 }, barrel: { r: 0.016, l: 0.14, color: 0x8d929c },
+    extra: (k, r) => { const c = k.mesh(cyl(0.04, 0.04, 0.07, 8), k.toon(0x6b6f7a)); c.rotation.x = Math.PI / 2; c.position.set(0, 0.02, 0.06); r.add(c); const g = k.mesh(box(0.045, 0.1, 0.05), k.toon(0x6b3f22)); g.position.set(0, -0.07, -0.03); r.add(g); } }),
+  flamethrower: buildGun({ body: { w: 0.09, h: 0.1, l: 0.42, color: 0xd9541e }, barrel: { r: 0.03, l: 0.3, color: 0x2c2f38 },
+    extra: (k, r) => { const t = k.mesh(cyl(0.06, 0.06, 0.3, 10), k.toon(0xc9282d)); t.rotation.x = Math.PI / 2; t.position.set(0, -0.09, 0.14); r.add(t); const p = k.mesh(box(0.02, 0.02, 0.05), k.toon(0x4ab3ff, { emissive: 0x2060ff, emissiveIntensity: 1 }), { outline: false }); p.position.set(0, 0.0, 0.66); r.add(p); } }),
+  tesla: buildGun({ body: { w: 0.08, h: 0.1, l: 0.4, color: 0x3a4a9a }, barrel: { r: 0.02, l: 0.26, color: 0xc9cdd6 },
+    extra: (k, r) => { for (let i = 0; i < 3; i++) { const c = k.mesh(cyl(0.045, 0.045, 0.025, 12), k.toon(0xe0a020), { outline: false }); c.rotation.x = Math.PI / 2; c.position.set(0, 0.03, 0.38 + i * 0.07); r.add(c); } const o = k.mesh(new THREE.SphereGeometry(0.035, 10, 8), k.toon(0x8fe8ff, { emissive: 0x39c8ff, emissiveIntensity: 1 }), { outline: false }); o.position.set(0, 0.03, 0.6); r.add(o); } }),
+});
+
 const PEOPLE = {
   juno:       { height: CONFIG.juno.height, width: 0.6, skin: 0xe8b48a, top: 0x2fb6a8, bottom: 0x27324a, accent: 0xf2d14b, visor: 0x111111 },
   crow:       { height: CONFIG.enemies.crow.height, width: 0.6, skin: 0xc9a27e, top: 0x3d4a6b, bottom: 0x23262e, accent: 0x9aa3b5, visor: 0xd7e0f0 },
@@ -374,6 +384,7 @@ const PEOPLE = {
 };
 
 export const REGISTRY = {
+  revolver: GUNS.revolver, flamethrower: GUNS.flamethrower, tesla: GUNS.tesla,
   juno: () => buildPerson(PEOPLE.juno),
   crow: () => buildPerson(PEOPLE.crow),
   crow_elite: () => buildPerson(PEOPLE.crow_elite),
@@ -397,7 +408,7 @@ export const REGISTRY = {
 
 // Swappable parts hang on named attach points and are scaled to fit the slot.
 export const SLOTS = {
-  hand_r: { length: { pipe: 1.0, hammer: 1.1, wrench: 0.75, shovel: 1.15, axe: 1.0, smg: 0.48, shotgun: 0.78, rifle: 1.0, launcher: 0.75, minigun: 0.85 } },
+  hand_r: { length: { pipe: 1.0, hammer: 1.1, wrench: 0.75, shovel: 1.15, axe: 1.0, smg: 0.48, shotgun: 0.78, rifle: 1.0, launcher: 0.75, minigun: 0.85, revolver: 0.4, flamethrower: 0.8, tesla: 0.75 } },
 };
 
 export function attach(owner, slot, id) {

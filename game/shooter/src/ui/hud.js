@@ -70,7 +70,8 @@ export class Hud {
     this.hpFill.style.width = `${(j.hp / j.maxHp) * 100}%`;
     this.hpText.textContent = `${Math.ceil(j.hp)}`;
     this.wave.textContent = g.waveIndex < 0 ? 'Get ready' : `Wave ${g.waveIndex + 1}${g.best > 1 ? ` · best ${g.best}` : ''}`;
-    const boss = g.fighters.find((f) => f.kind === 'grudge');
+    const boss = g.fighters.find((f) => (CONFIG.bosses || ['grudge']).includes(f.kind) && f.state !== 'defeated') || g.fighters.find((f) => (CONFIG.bosses || ['grudge']).includes(f.kind));
+    if (boss && this.bossNamed !== boss.kind) { this.bossNamed = boss.kind; this.boss.querySelector('.name').textContent = (CONFIG.bossNames || {})[boss.kind] || 'GRUDGE'; }
     this.boss.style.display = boss ? 'block' : 'none';
     if (boss) this.bossFill.style.width = `${(boss.hp / boss.maxHp) * 100}%`;
 

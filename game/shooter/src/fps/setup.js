@@ -132,3 +132,37 @@ CONFIG.move = {
   dashCharges: 2,
   dashRecharge: 2.6,    // s for each charge
 };
+
+// Three more guns on a third row of pads in front of the rack (player asked: "add new guns").
+//   revolver: six heavy, accurate shots       flamethrower: short range, sets zombies on fire
+//   tesla: the bolt jumps on to nearby zombies
+// burn: damage per second and seconds, refreshed by every hit.  chain: jumps, metres per jump, damage kept per jump.
+Object.assign(CONFIG.guns, {
+  revolver:     { damage: 34, pellets: 1, rate: 2.2, mag: 6,   reload: 1.5, spread: 0.006, range: 45,  push: 1.0,  headMul: 2.5, moveMul: 1,   ammo: 36 },
+  flamethrower: { damage: 3,  pellets: 3, rate: 14,  mag: 100, reload: 2.4, spread: 0.13,  range: 6.5, push: 0.04, headMul: 1,   moveMul: 0.9, ammo: 200, burn: { dps: 9, time: 3 } },
+  tesla:        { damage: 26, pellets: 1, rate: 2.5, mag: 12,  reload: 2.0, spread: 0.01,  range: 30,  push: 0.4,  headMul: 1.5, moveMul: 0.95, ammo: 48, chain: { jumps: 3, range: 4.5, keep: 0.7 } },
+});
+Object.assign(CONFIG.weapons, { revolver: { unlockWave: 3, cost: 10 }, flamethrower: { unlockWave: 5, cost: 20 }, tesla: { unlockWave: 8, cost: 28 } });
+{ // the new pads continue the rack's pattern, one row further out
+  const rackX = 4.6, rackZ = -4.45;
+  [['revolver', -0.95], ['flamethrower', 0], ['tesla', 0.95]].forEach(([weapon, dx]) => WEAPON_PADS.push({ weapon, x: rackX + dx, z: rackZ + 2.75 }));
+}
+Object.assign(CONFIG.gunUpgrades, {
+  revolver:     [{ name: 'SPEED LOADER', cost: 9,  text: 'reload twice as fast',          mod: { reloadMul: 0.5 } },
+                 { name: 'MAGNUM ROUNDS', cost: 14, text: '+50% damage, goes through 2',   mod: { damageMul: 1.5, pierce: 2 } }],
+  flamethrower: [{ name: 'PRESSURE VALVE', cost: 14, text: '40% more reach',                mod: { rangeMul: 1.4 } },
+                 { name: 'NAPALM',        cost: 18, text: 'fire burns twice as hard',       mod: { burnMul: 2 } }],
+  tesla:        [{ name: 'CAPACITOR',     cost: 16, text: '2 more jumps',                  mod: { chainAdd: 2 } },
+                 { name: 'OVERCHARGE',    cost: 20, text: '+40% damage',                   mod: { damageMul: 1.4 } }],
+});
+
+// A second boss (player asked: "a new boss"): THE REAPER takes every other boss wave (10, 20, ...).
+// It calls runners out of the ground, and below half health it speeds up and calls more often.
+CONFIG.enemies.reaper = { health: 300, speed: 2.3, radius: 0.45, height: 2.4, hurtTime: 0.2, downTime: 0, attacks: ['reaperSwipe', 'reaperSlam'], smashEvery: 3 };
+CONFIG.attacks.reaperSwipe = { length: 0.6, lands: 0.55, ends: 0.75, damage: 14, reach: 1.9, push: 0.8, knockdown: false };
+CONFIG.attacks.reaperSlam  = { length: 1.1, lands: 0.62, ends: 0.76, damage: 24, reach: 2.2, push: 2.2, knockdown: true };
+CONFIG.coins.drop.reaper = 16;
+CONFIG.reaper = { summonEvery: 7, summon: 2, maxSummons: 10, maxAlive: 6, enrageAt: 0.5, enrageSpeed: 1.45, enrageSummonEvery: 4.5 };
+CONFIG.bosses = ['grudge', 'reaper'];
+CONFIG.bossNames = { grudge: 'GRUDGE', reaper: 'THE REAPER' };
+REGISTRY.reaper = REGISTRY.grudge;

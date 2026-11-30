@@ -3,7 +3,7 @@
 import { CONFIG } from '../config.js';
 import { Hud } from '../ui/hud.js';
 
-const NAMES = { pistol: 'PISTOL', smg: 'SMG', shotgun: 'SHOTGUN', rifle: 'RIFLE', launcher: 'SPLAT LAUNCHER', minigun: 'MINIGUN' };
+import { GUN_NAMES as NAMES } from './progress.js';
 
 export class FpsHud extends Hud {
   constructor(game, onRestart, view, input, profile) {
@@ -45,6 +45,8 @@ export class FpsHud extends Hud {
       if (ev.type === 'pickup') this.popAt(ev.x, 1.6, ev.z, `${CONFIG.powerups[ev.power].name}!`, 'coin', 0);
       if (ev.type === 'offer') this.openOffer();
       if (ev.type === 'offerClosed') this.closeOfferPanel();
+      if (ev.type === 'wave' && ev.boss && game.fighters.some((f) => f.kind === 'reaper')) this.show(`Wave ${ev.wave}: THE REAPER!`);
+      if (ev.type === 'enrage') this.show('THE REAPER IS ENRAGED!');
       if (ev.type === 'gunEmpty') this.show(`${NAMES[ev.gun]} is empty`);
       if (ev.type === 'unlock') setTimeout(() => this.show(`New gun: ${NAMES[ev.weapon]}!`), 1700);
     });
