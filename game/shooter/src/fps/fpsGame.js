@@ -27,6 +27,7 @@ export class FpsGame extends Game {
     this.solids.push({ type: 'box', hx: P.hx, hz: P.hz, x: P.x, z: P.z, id: 'power_station' });
     const B = UPGRADE_BENCH;
     this.solids.push({ type: 'box', hx: B.hx, hz: B.hz, x: B.x, z: B.z, id: 'upgrade_bench' });
+    Object.assign(this.juno, { y: 0, vy: 0, stamina: 1, sprintRest: 0, sprinting: false, dashT: 0, dashX: 0, dashZ: 0, dashes: CONFIG.move.dashCharges, dashCd: 0, jumps: 0, dashCount: 0 });
     this.gunUps = {};   // upgrades bought per gun this run
     this.pickups = [];  // power-ups dropped by knocked-out enemies
     this.pickupUid = 1;
@@ -236,8 +237,10 @@ export class FpsGame extends Game {
     const buy = input.buyPresses, reload = input.reloadPresses, fire = input.fireHeld || input.firePresses > 0;
     input.buyPresses = input.reloadPresses = input.firePresses = 0;
     this.tickGun(dt);
+    const m = Math.hypot(input.forward, input.strafe);
+    const boost = this.mobility(dt, input, m > 0.08); // also keeps a jump falling while she is hurt
     if (j.frozen || this.phase !== 'playing') return;
-    if (!['idle', 'run', 'win'].includes(j.state)) return; // hurt or knocked down: no control
+    if (!['idle', 'run', 'win'].includes(j.state)) { j.dashT = 0; return; } // hurt or knocked down: no control
 
     if (buy > 0) {
       const pad = this.padUnder(j), pow = this.powerPadUnder(j);
@@ -247,10 +250,13 @@ export class FpsGame extends Game {
     if (reload > 0) this.startReload();
     if (fire) this.tryFire();
 
-    const m = Math.hypot(input.forward, input.strafe);
-    if (m > 0.08) {
+    if (j.dashT > 0) { // a dash carries her, whatever the stick says
+      const k = CONFIG.move.dashSpeed * (0.5 + 0.5 * j.dashT / CONFIG.move.dashTime);
+      j.dashT -= dt; j.vx = j.dashX * k; j.vz = j.dashZ * k;
+      if (j.state === 'idle') this.setState(j, 'run');
+    } else if (m > 0.08) {
       const fx = Math.sin(j.yaw), fz = Math.cos(j.yaw), rx = -Math.cos(j.yaw), rz = Math.sin(j.yaw);
-      const s = (CONFIG.juno.speed * F.moveMul * this.gunDef.moveMul * this.power('speed')) / Math.max(1, m);
+      const s = (CONFIG.juno.speed * F.moveMul * this.gunDef.moveMul * this.power('speed') * boost) / Math.max(1, m);
       j.vx = (fx * input.forward + rx * input.strafe) * s;
       j.vz = (fz * input.forward + rz * input.strafe) * s;
       if (j.state === 'idle') this.setState(j, 'run');
@@ -295,7 +301,46 @@ export class FpsGame extends Game {
 
   eye() {
     const j = this.juno;
-    return { x: j.x, y: CONFIG.fps.eyeHeight, z: j.z };
+    return { x: j.x, y: CONFIG.fps.eyeHeight + (j.y || 0), z: j.z };
+  }
+
+  // mid-dash nothing can hurt Juno; high enough in a jump, swipes and slams miss her
+  canBeHit(t) {
+    if (t === this.juno && (t.dashSafeT > 0 || (this.meleeCheck && t.y > CONFIG.move.airDodge))) return false;
+    return super.canBeHit(t);
+  }
+
+  // ---- movement: sprint, jump, dash -----------------------------------------------------------
+  // returns the speed multiplier for this step; a dash takes over the velocity itself
+  mobility(dt, input, moving) {
+    const j = this.juno, M = CONFIG.move, free = ['idle', 'run', 'win'].includes(j.state) && this.phase === 'playing' && !j.frozen;
+    // jump
+    if (input.jumpPresses > 0 && free && j.y <= 0) { j.vy = M.jumpSpeed; j.y = 0.001; j.jumps++; this.emit({ type: 'jump' }); }
+    input.jumpPresses = 0;
+    if (j.y > 0) { j.vy -= M.gravity * dt; j.y += j.vy * dt; if (j.y <= 0) { j.y = 0; j.vy = 0; this.emit({ type: 'land' }); } }
+    // dash charges come back one at a time
+    if (j.dashes < M.dashCharges) { j.dashCd -= dt; if (j.dashCd <= 0) { j.dashes++; j.dashCd = M.dashRecharge; } }
+    j.dashSafeT = Math.max(0, (j.dashSafeT || 0) - dt);
+    if (input.dashPresses > 0 && free && j.dashes > 0 && j.dashT <= 0) {
+      // the way you are moving, or straight back from where you look when standing still
+      const fx = Math.sin(j.yaw), fz = Math.cos(j.yaw), rx = -Math.cos(j.yaw), rz = Math.sin(j.yaw);
+      let dx = fx * input.forward + rx * input.strafe, dz = fz * input.forward + rz * input.strafe;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.08) { dx /= d; dz /= d; } else { dx = -fx; dz = -fz; }
+      if (j.dashes === M.dashCharges) j.dashCd = M.dashRecharge;
+      j.dashes--; j.dashT = M.dashTime; j.dashX = dx; j.dashZ = dz; j.dashSafeT = M.dashSafe; j.dashCount++;
+      this.emit({ type: 'dash', x: j.x, z: j.z });
+    }
+    input.dashPresses = 0;
+    // sprint: forward-ish only, not while scoped, drains stamina
+    const want = !!input.sprint && moving && input.forward > 0.2 && !j.aiming && free;
+    if (want && j.stamina > 0 && (j.sprinting || j.stamina > 0.15)) {
+      j.sprinting = true; j.stamina = Math.max(0, j.stamina - dt / M.stamina); j.sprintRest = M.staminaDelay;
+    } else {
+      j.sprinting = false; j.sprintRest -= dt;
+      if (j.sprintRest <= 0) j.stamina = Math.min(1, j.stamina + (dt * M.staminaRegen) / M.stamina);
+    }
+    return j.sprinting ? M.sprintMul : 1;
   }
 
   tryFire() {
@@ -416,7 +461,7 @@ export class FpsGame extends Game {
 
   checkHits(att, a) {
     if (att.kind === 'boomer') { this.detonate(att, false); return; } // its attack is blowing itself up
-    if (!a.ranged) { super.checkHits(att, a); return; }
+    if (!a.ranged) { this.meleeCheck = true; super.checkHits(att, a); this.meleeCheck = false; return; }
     if (att.thrown) return;
     att.thrown = true;
     const F = CONFIG.fps, j = this.juno;

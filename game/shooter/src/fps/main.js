@@ -10,6 +10,8 @@ import { FpsHud } from './fpsHud.js';
 import { Debug } from '../ui/debug.js';
 import { Profile, XP } from './progress.js';
 import { Armory } from './armory.js';
+import { WEAPON_PADS, SPAWN_X } from '../game/level.js';
+import { POWER_PADS, UPGRADE_PAD } from './setup.js';
 import { MAPS, MAP_SOLID_HEIGHT, applyMap } from './maps.js';
 
 const params = new URLSearchParams(location.search);
@@ -106,4 +108,4 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId });
+Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId, __layout: { WEAPON_PADS, POWER_PADS, UPGRADE_PAD, SPAWN_X } });

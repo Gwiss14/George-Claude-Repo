@@ -30,8 +30,14 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
   - **Runner** (from wave 3, up to 3): small, reddish, 4.6 m/s, 18 health, quick weak swipes.
   - **Boomer** (from wave 4, up to 2): bloated, glowing green. Blows itself up when it reaches you (22 damage), and when shot dead: the blast (2.4 m) hurts other zombies for 45 and you for up to 14 if you are close. Shoot it from far away, or next to its friends.
   - **Tank** (from wave 6, up to 2): a steel-blue hulk with 170 health, slow, cannot be knocked down, slams for 18 and floors you.
-  - They reuse the two Higgsfield models with tints, sizes and a glow (`zombies.js`): no new credits spent.
+  - Each has its own Higgsfield model (player asked: "generate unique models for the new zombies"; 75 credits): a wiry runner in a red hoodie, a bloated boomer with glowing boils, a tank in riot armour. Five models in `src/fps/models/`, textures shrunk to 1024 px; the one-file page is about 9 MB with them.
 - **Graveyard map** ("a new map"): the MAP button (or M) opens a chooser; picking a map reloads the page into it and is remembered (`?map=graveyard` also works). A walled graveyard at night, 22 x 16 m (the roof is 16 x 10): moon, stars, fog, ten gravestones and a crypt to take cover behind, dead trees, lamp glows. The rack is in the north-east corner, the power-up machine and upgrade bench on the south wall. Each map keeps its own best wave. Layout and look in `src/fps/maps.js`; a new map is one more entry there.
+- **More maps** ("add more maps"): **Junkyard** (24 x 14 m, dusk: car wrecks, a shipping container, tyre stacks, a rusty fence, a crane on the horizon) and **Ice Station** (20 x 18 m: ice rocks, a red radio hut, fuel barrels, northern lights, falling snow). Four maps in the chooser. Each map is one entry in `DEFS` in `src/fps/maps.js`.
+- **Movement** ("add better mobility"), numbers in `CONFIG.move`:
+  - **Sprint** (hold Shift, or push the touch stick all the way forward): 1.6x speed going forward, 4 s of stamina that refills after 0.7 s of rest. Not while scoped.
+  - **Jump** (Space, JUMP on touch): about 1 m high. Above 0.45 m, zombie swipes and slams miss; blasts and thrown wrenches still hit.
+  - **Dash** (C, DASH on touch): 2.4 m in the direction you are moving (backward when standing still), nothing can hurt you for 0.3 s. Two charges, 2.6 s each to come back.
+  - Shooting moved from Space to F (clicking still shoots). The stamina bar and dash charges are bottom-left.
 
 ## Core loop
 
@@ -43,7 +49,8 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
 |---|---|---|
 | Aim | Mouse (click to lock it, Esc to free it; dragging also aims) · left/right arrows turn | Drag on the right half |
 | Move | WASD / up and down arrows, relative to where you look | Drag on the left half (thumb-stick) |
-| Shoot | Click or Space (hold for automatic fire) | Tap anywhere (a quick touch that doesn't drag) · or, while one finger aims or moves, put another finger down (hold to keep firing) · or hold FIRE |
+| Sprint / Jump / Dash | Shift / Space / C | Stick all the way forward / JUMP / DASH |
+| Shoot | Click or F (hold for automatic fire) | Tap anywhere (a quick touch that doesn't drag) · or, while one finger aims or moves, put another finger down (hold to keep firing) · or hold FIRE |
 | Reload | R (also automatic when the magazine is empty) | RELOAD (shown when it helps) |
 | Buy | E on a pad, the power-up machine or the upgrade bench | BUY (shown on a pad) |
 | Scope (rifle with SCOPE) | Hold right-click, or Q to toggle | SCOPE |

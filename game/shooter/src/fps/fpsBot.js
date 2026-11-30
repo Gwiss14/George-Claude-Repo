@@ -87,6 +87,7 @@ export class FpsBot extends Bot {
     const d = dist(t, j);
     let mx = 0, mz = 0;
     if (d < 3.5) { mx = j.x - t.x; mz = j.z - t.z; }
+    if (d < 1.5 && j.dashes > 0 && j.dashT <= 0) this.b.dash = true; // too close: dash away
     else if (d > 6) { mx = t.x - j.x; mz = t.z - j.z; }
     for (const p of g.projectiles) {
       const to = Math.hypot(p.x - j.x, p.z - j.z);

@@ -66,6 +66,13 @@ export class FpsView extends View {
       } else if (o.isHemisphereLight) { o.color.setHex(env.hemi.sky); o.groundColor.setHex(env.hemi.ground); o.intensity = env.hemi.intensity; }
     }
     for (const l of env.lamps) { const p = new THREE.PointLight(l.color, 14, 11, 1.6); p.position.set(l.x, 2.6, l.z); this.scene.add(p); }
+    if (env.snow) { // falling snow in a box that follows the camera (one draw call)
+      const n = 700, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 24; pos[i * 3 + 1] = Math.random() * 9; pos[i * 3 + 2] = (Math.random() - 0.5) * 24; }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      this.snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false }));
+      this.snow.frustumCulled = false; this.scene.add(this.snow);
+    }
   }
 
   // the power-up station: a comic vending machine against the south wall, four glowing pads in front
@@ -134,6 +141,8 @@ export class FpsView extends View {
   onFpsEvent(ev) {
     if (ev.type === 'powerBuy') { this.burst(ev.x, 1.0, ev.z, 12, CONFIG.powerups[ev.power]?.color ?? 0xffd23f); this.sfx.chime(); } // ammo has no power-up colour
     if (ev.type === 'powerFail') this.sfx.nope();
+    if (ev.type === 'dash') this.sfx.whoosh(true);
+    if (ev.type === 'land') this.shake = Math.max(this.shake, 0.08);
     if (ev.type === 'upgrade') { this.burst(ev.x, 1.0, ev.z, 14, 0xc79bff); this.sfx.chime(); }
     if (ev.type === 'pickup') { this.burst(ev.x, 0.6, ev.z, 10, CONFIG.powerups[ev.power].color); this.sfx.coin(); }
     if (ev.type === 'reset') { for (const o of this.drops?.values() || []) this.scene.remove(o); this.drops?.clear(); }
@@ -211,6 +220,12 @@ export class FpsView extends View {
       p.disc.material.opacity = can ? 0.9 : 0.3;
       p.gem.scale.setScalar(can ? 1 : 0.75);
     }
+    if (this.snow) {
+      const a = this.snow.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (1.1 + (i % 5) * 0.2); if (y < 0) y += 9; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(now + i) * dt * 0.25); }
+      a.needsUpdate = true;
+      this.snow.position.set(this.camera.position.x, 0, this.camera.position.z);
+    }
     const u = g.nextUpgrade();
     this.benchDisc.material.opacity = u && g.juno.coins >= u.cost ? 0.9 : 0.3;
     // power-ups dropped by enemies: spin, bob, and blink before they vanish
@@ -249,9 +264,11 @@ export class FpsView extends View {
 
   updateCamera(jx, jz, dt) {
     const C = CONFIG.fps, cam = this.camera, j = this.game.juno, gun = this.game.gun;
-    const wantFov = j.aiming ? C.scopeFov : C.fov; // the rifle scope zooms in
+    // the scope zooms in; sprinting and dashing widen the view a little, eased so it does not snap
+    this.fovKick = (this.fovKick || 0) + ((j.dashT > 0 ? 12 : j.sprinting ? 7 : 0) - (this.fovKick || 0)) * Math.min(1, dt * 10);
+    const wantFov = j.aiming ? C.scopeFov : C.fov + Math.round(this.fovKick * 4) / 4;
     if (cam.fov !== wantFov) { cam.fov = wantFov; cam.updateProjectionMatrix(); }
-    let eye = C.eyeHeight, roll = 0;
+    let eye = C.eyeHeight + (j.y || 0), roll = 0;
     if (j.state === 'knocked_down' || j.state === 'defeated') {
       const down = j.state === 'defeated' ? 1 : Math.min(1, j.stateTime / 0.25) * (1 - Math.max(0, (j.stateTime / CONFIG.juno.downTime - 0.75) / 0.25));
       eye = lerp(eye, 0.35, down); roll = 0.6 * down;

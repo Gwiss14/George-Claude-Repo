@@ -116,3 +116,19 @@ CONFIG.zombieMix = {
 };
 // until the zombie models load, the new kinds borrow the old placeholder bodies
 REGISTRY.runner = REGISTRY.crow; REGISTRY.boomer = REGISTRY.crow_elite; REGISTRY.tank = REGISTRY.grudge;
+
+// Movement (player asked: "add better mobility"): sprint, jump, and a dodge dash.
+CONFIG.move = {
+  sprintMul: 1.6,       // speed while sprinting (hold Shift, or push the touch stick all the way)
+  stamina: 4.0,         // seconds of sprint in a full bar
+  staminaRegen: 1.4,    // seconds of sprint regained per second, after staminaDelay without sprinting
+  staminaDelay: 0.7,
+  jumpSpeed: 5.4,       // m/s upward: about 1 m high, 0.75 s in the air
+  gravity: 14.5,
+  airDodge: 0.45,       // higher than this, zombie swipes and slams miss (blasts and wrenches do not)
+  dashSpeed: 15,        // m/s, easing off
+  dashTime: 0.2,        // s: about 2.4 m
+  dashSafe: 0.3,        // s you cannot be hurt, from the start of the dash
+  dashCharges: 2,
+  dashRecharge: 2.6,    // s for each charge
+};

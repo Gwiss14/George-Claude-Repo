@@ -214,6 +214,77 @@ await page.close();
   await q.close();
 }
 
+// ---- 7b. the other maps: laid out inside their walls, pads reachable, playable by the bot ----
+out.maps = {};
+for (const map of ['junkyard', 'arctic']) {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh&map=' + map);
+  await p.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
+  const r = await p.evaluate(() => {
+    const g = window.__game, j = g.juno, L = window.__layout, A = window.__config.arena, hw = A.width / 2 - A.wallThickness, hd = A.depth / 2 - A.wallThickness;
+    const inside = (o) => Math.abs(o.x) <= hw && Math.abs(o.z) <= hd;
+    g.waveTimer = 999; g.waveIndex = 0;
+    const spawns = []; for (let i = 0; i < L.SPAWN_X.length; i++) { g.spawnEnemy('grudge'); const e = g.fighters[g.fighters.length - 1]; const at = g.penetration(e) <= 0.005; e.x = e.entryX; e.z = e.entryZ; spawns.push(at && inside(e) && g.penetration(e) <= 0.005); }
+    g.fighters = g.fighters.filter((f) => f.team !== 'enemy');
+    const free = (o) => { j.x = j.px = o.x; j.z = j.pz = o.z; return inside(o) && g.penetration(j) <= 0; };
+    const start = g.penetration(j) <= 0;
+    return { map: window.__map, arena: [A.width, A.depth], solids: g.solids.length, solidsInside: g.solids.every(inside), start, spawns: spawns.every(Boolean),
+      pads: [...L.WEAPON_PADS, ...L.POWER_PADS, L.UPGRADE_PAD].every(free), props: window.__view.props.length };
+  });
+  await p.evaluate(() => { const j = window.__game.juno, A = window.__config.arena; j.x = j.px = 0; j.z = j.pz = A.depth / 2 - 2; window.__input.state.yaw = Math.PI; });
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: OUT + map + '.png' });
+  r.errors = errs();
+  await p.close();
+  const q = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const e2 = watch(q);
+  await q.goto(PAGE + `?bot=good&speed=6&waves=4&fresh&map=${map}`);
+  await q.waitForFunction(() => window.__botReport && window.__botReport.done, null, { timeout: 600000 });
+  r.bot = await q.evaluate(() => window.__botReport.wavesCleared); r.botErrors = e2();
+  await q.close();
+  out.maps[map] = r;
+  if (!(r.map === map && r.solids >= 14 && r.solidsInside && r.start && r.spawns && r.pads && r.bot >= 4) || r.errors.length || r.botErrors.length) fail(`${map}: ${JSON.stringify(r)}`);
+}
+
+// ---- 7c. movement: sprint with stamina, jump over a swipe, dash with charges ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh&map=graveyard'); // the biggest floor to run on
+  await p.waitForFunction(() => window.__game);
+  const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
+  const reset = () => p.evaluate(() => { const g = window.__game, j = g.juno; g.waveTimer = 999; g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); j.x = j.px = 0; j.z = j.pz = 6; j.stamina = 1; j.dashes = 2; window.__input.state.yaw = Math.PI; });
+  const run = async (keys, sec) => { await reset(); const z0 = await p.evaluate(() => window.__game.juno.z); for (const k of keys) await p.keyboard.down(k); await wait(sec); const r = await p.evaluate(() => ({ z: window.__game.juno.z, stamina: window.__game.juno.stamina })); for (const k of keys) await p.keyboard.up(k); return { dist: +(z0 - r.z).toFixed(2), stamina: +r.stamina.toFixed(2) }; };
+  const walk = await run(['KeyW'], 1), sprint = await run(['KeyW', 'ShiftLeft'], 1);
+  // jump: up and back down; a swipe that would land misses while she is high
+  await reset();
+  await p.keyboard.press('Space'); await wait(0.3);
+  const air = await p.evaluate(() => { const g = window.__game, j = g.juno, hp = j.hp; g.waveIndex = 0; g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; e.x = e.px = j.x; e.z = e.pz = j.z - 0.8; e.yaw = 0; e.state = 'circle';
+    g.meleeCheck = true; const dodged = !g.canBeHit(j); g.meleeCheck = false; g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); return { y: +j.y.toFixed(2), dodged, eye: +g.eye().y.toFixed(2) }; });
+  await wait(0.8);
+  const landed = await p.evaluate(() => window.__game.juno.y);
+  // dash: C moves her fast, uses a charge, is safe for a moment; a third dash has to wait for a recharge
+  await reset(); await p.keyboard.down('KeyW'); await wait(0.05);
+  const d0 = await p.evaluate(() => window.__game.juno.z);
+  await p.keyboard.press('KeyC'); await wait(0.1);
+  const mid = await p.evaluate(() => ({ safe: !window.__game.canBeHit(window.__game.juno), dashes: window.__game.juno.dashes }));
+  await wait(0.2);
+  const d1 = await p.evaluate(() => window.__game.juno.z);
+  await p.keyboard.press('KeyC'); await wait(0.3); await p.keyboard.press('KeyC'); await wait(0.1);
+  const after = await p.evaluate(() => ({ dashes: window.__game.juno.dashes, count: window.__game.juno.dashCount }));
+  await p.keyboard.up('KeyW');
+  await wait(3);
+  const recharged = await p.evaluate(() => window.__game.juno.dashes);
+  out.movement = { walk, sprint, air, landed, dash: { moved: +(d0 - d1).toFixed(2), ...mid }, after, recharged, pips: await p.locator('#dash-pips i').count(), errors: errs() };
+  const M = out.movement;
+  if (!(sprint.dist > walk.dist * 1.4 && sprint.stamina < 0.85 && walk.stamina === 1)) fail(`sprint: ${JSON.stringify([walk, sprint])}`);
+  if (!(air.y > 0.5 && air.dodged && air.eye > 2 && landed === 0)) fail(`jump: ${JSON.stringify([air, landed])}`);
+  if (!(M.dash.moved > 2.5 && M.dash.safe && M.dash.dashes === 1 && after.count === 2 && after.dashes === 0 && recharged >= 1 && M.pips === 2)) fail(`dash: ${JSON.stringify(M)}`);
+  if (M.errors.length) fail(`movement errors: ${M.errors}`);
+  await p.close();
+}
+
 // ---- 8. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----
 {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });

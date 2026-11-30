@@ -1,6 +1,7 @@
 // First-person controls.
 // Desktop: click to lock the mouse for aiming (Esc frees it; dragging also aims), WASD / arrows
-// to move (left/right arrows turn), click or Space to shoot, R to reload, E to buy.
+// to move (left/right arrows turn), click or F to shoot, R to reload, E to buy,
+// Shift to sprint, Space to jump, C to dash.
 // Touch: drag on the left to move, drag on the right to aim. Shoot with a quick tap on the right,
 // with a second finger anywhere while the first one aims or moves (hold to keep firing), or FIRE.
 
@@ -9,7 +10,7 @@ import { CONFIG } from '../config.js';
 export class FpsInput {
   constructor({ canvas, onDebug }) {
     this.keys = new Set();
-    this.state = { forward: 0, strafe: 0, yaw: Math.PI, pitch: 0, fireHeld: false, firePresses: 0, buyPresses: 0, reloadPresses: 0, aim: false };
+    this.state = { forward: 0, strafe: 0, yaw: Math.PI, pitch: 0, fireHeld: false, firePresses: 0, buyPresses: 0, reloadPresses: 0, aim: false, sprint: false, jumpPresses: 0, dashPresses: 0 };
     this.aimHeld = false; this.aimToggle = false; this.lookMul = 1; // lookMul: slower aiming through a scope
     this.mouseFire = false; this.touchFire = false;
     this.bot = null;
@@ -30,7 +31,9 @@ export class FpsInput {
       if (e.code === 'KeyE') S.buyPresses++;
       if (e.code === 'KeyR') S.reloadPresses++;
       if (e.code === 'KeyQ') this.aimToggle = !this.aimToggle; // scope on / off
-      if (e.code === 'Space') { S.firePresses++; e.preventDefault(); }
+      if (e.code === 'Space') { S.jumpPresses++; e.preventDefault(); }
+      if (e.code === 'KeyF') S.firePresses++;
+      if (e.code === 'KeyC') S.dashPresses++;
       this.keys.add(e.code);
       if (e.code.startsWith('Arrow')) e.preventDefault();
     });
@@ -115,6 +118,8 @@ export class FpsInput {
     hold('attack-btn', () => { this.touchFire = true; S.firePresses++; }, () => { this.touchFire = false; });
     hold('buy-btn', () => { S.buyPresses++; }, () => {});
     hold('reload-btn', () => { S.reloadPresses++; }, () => {});
+    hold('jump-btn', () => { S.jumpPresses++; }, () => {});
+    hold('dash-btn', () => { S.dashPresses++; }, () => {});
     hold('scope-btn', () => { this.aimToggle = !this.aimToggle; }, () => {});
   }
 
@@ -127,7 +132,9 @@ export class FpsInput {
       const b = this.bot;
       Object.assign(S, { forward: b.forward, strafe: b.strafe, yaw: b.yaw, pitch: b.pitch, fireHeld: b.fire });
       if (b.buy) { S.buyPresses++; b.buy = false; }
-      S.aim = !!b.aim;
+      S.aim = !!b.aim; S.sprint = !!b.sprint;
+      if (b.dash) { S.dashPresses++; b.dash = false; }
+      if (b.jump) { S.jumpPresses++; b.jump = false; }
       return S;
     }
     const k = this.keys;
@@ -138,7 +145,9 @@ export class FpsInput {
     S.forward = fwd + this.stick.y;
     S.strafe = str + this.stick.x;
     S.aim = this.aimHeld || this.aimToggle;
-    S.fireHeld = this.mouseFire || this.touchFire || this.fireTouches.size > 0 || k.has('Space');
+    S.fireHeld = this.mouseFire || this.touchFire || this.fireTouches.size > 0 || k.has('KeyF');
+    // sprint: hold Shift, or push the touch stick (nearly) all the way forward
+    S.sprint = k.has('ShiftLeft') || k.has('ShiftRight') || (this.stick.id !== null && this.stick.y > 0.92);
     return S;
   }
 }

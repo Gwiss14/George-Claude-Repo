@@ -93,6 +93,11 @@ export class FpsHud extends Hud {
       if (this.end.classList.contains('show') && !this.endSub.dataset.xp) { this.endSub.dataset.xp = '1'; this.endSub.textContent += `  ·  +${this.runXp} XP (level ${P.level})`; }
       if (!this.end.classList.contains('show')) delete this.endSub.dataset.xp;
     }
+    // stamina and dash charges
+    const jn = g.juno, sf = document.getElementById('stamina-fill');
+    sf.style.width = `${Math.round(jn.stamina * 100)}%`; sf.classList.toggle('low', jn.stamina < 0.2);
+    const pips = Array.from({ length: CONFIG.move.dashCharges }, (_, i) => `<i class="${i < jn.dashes ? '' : 'used'}"></i>`).join('');
+    if (pips !== this.pipsHtml) { document.getElementById('dash-pips').innerHTML = pips; this.pipsHtml = pips; }
     if (g.offer) { document.getElementById('offer-time').textContent = `next wave in ${Math.ceil(g.offer.t)} s`; this.refreshOffer(); }
     document.body.classList.toggle('scoped', !!g.juno.aiming);
     document.getElementById('scope-btn').classList.toggle('show', !!def.scope && document.body.classList.contains('touch'));
