@@ -133,3 +133,25 @@ body.touch #scope-btn.show { display: block; position: fixed; right: calc(132px 
 #armory-perks li { padding: 4px 0; opacity: 0.5; }
 #armory-perks li.on { opacity: 1; }
 #armory-perks b { font-family: var(--font); font-weight: 400; font-size: 15px; letter-spacing: 0.04em; }
+
+/* MAP button and chooser */
+#map-btn { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(172px + env(safe-area-inset-right)); pointer-events: auto;
+  height: 44px; padding: 0 12px; font-family: var(--font); font-size: 18px; color: var(--ink); background: #9be0a8; border: 3px solid var(--ink); border-radius: 8px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; white-space: nowrap; }
+@media (max-width: 600px) { #map-btn { top: calc(60px + env(safe-area-inset-top)); right: calc(16px + env(safe-area-inset-right)); height: 36px; font-size: 14px; padding: 0 8px; } }
+#maps { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(11, 11, 16, 0.7); }
+#maps[hidden] { display: none; }
+#maps .panel { width: min(680px, 100%); max-height: 100%; overflow-y: auto; padding: 16px 18px 18px; text-align: center; color: var(--ink); background: var(--paper); border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); }
+#maps h2 { margin: 0; font-size: 38px; font-weight: 400; color: #2f8a4a; text-shadow: 2px 2px 0 var(--ink); }
+#maps .sub { margin: 2px 0 12px; font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: 0; }
+#maps-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { #maps-list { grid-template-columns: 1fr; } }
+#maps-list button { display: flex; flex-direction: column; gap: 5px; align-items: center; padding: 10px; color: var(--ink); background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); cursor: pointer; }
+#maps-list button.on { background: #9be0a8; }
+#maps-list b { font-family: var(--font); font-weight: 400; font-size: 24px; }
+#maps-list span { font-family: system-ui, sans-serif; font-size: 12px; letter-spacing: 0; }
+#maps-list small { font-family: var(--font); font-size: 14px; opacity: 0.75; }
+#maps-list i { width: 100%; height: 84px; border: 3px solid var(--ink); }
+#maps-list i.rooftop { background: linear-gradient(#2b2a5e 0 25%, #e0627a 55%, #ffc26b 72%, #8d8a86 72%); }
+#maps-list i.graveyard { background: radial-gradient(circle at 28% 30%, #f4f1d8 0 9%, transparent 10%), linear-gradient(#05060f 0 30%, #14233c 60%, #2c4254 72%, #2f4a34 72%); }
+#maps-close { margin-top: 14px; font-family: var(--font); font-size: 20px; padding: 6px 18px; color: var(--ink); background: var(--accent); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
+#maps-close small { font-size: 13px; opacity: 0.6; }

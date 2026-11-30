@@ -3,7 +3,7 @@
 // ARMORY: a skin and three mod slots (sight, barrel, magazine). Nothing here draws anything.
 
 export const XP = {
-  kill: { crow: 10, crow_elite: 15, grudge: 150 },
+  kill: { crow: 10, crow_elite: 15, runner: 12, boomer: 18, tank: 40, grudge: 150 },
   headshot: 4,         // extra on a headshot kill
   wave: 25,            // x the wave number, when a wave is cleared
   // XP for the next level: 120 for level 2, then 70 more for each level after

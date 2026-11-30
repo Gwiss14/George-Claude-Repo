@@ -15,6 +15,7 @@ export class FpsView extends View {
   constructor(container, game) {
     super(container, game);
     const cam = this.camera;
+    this.applyMapLook(FpsView.mapEnv);
     cam.near = 0.03;
     cam.rotation.order = 'YXZ';
     this.scene.add(cam);
@@ -52,6 +53,19 @@ export class FpsView extends View {
     this.thrown = new Map();
     this.booms = [];
     game.on((ev) => this.onFpsEvent(ev));
+  }
+
+  // a map's own light and fog (see maps.js): moonlight, thicker fog, lamp glows
+  applyMapLook(env) {
+    if (!env || !env.fog) return;
+    this.scene.fog = new THREE.Fog(env.fog.color, env.fog.near, env.fog.far);
+    for (const o of this.scene.children) {
+      if (o.isDirectionalLight) {
+        o.color.setHex(env.sun.color); o.intensity = env.sun.intensity; o.position.set(...env.sun.position);
+        Object.assign(o.shadow.camera, env.shadow, { far: 60 }); o.shadow.camera.updateProjectionMatrix(); o.shadow.mapSize.set(2048, 2048);
+      } else if (o.isHemisphereLight) { o.color.setHex(env.hemi.sky); o.groundColor.setHex(env.hemi.ground); o.intensity = env.hemi.intensity; }
+    }
+    for (const l of env.lamps) { const p = new THREE.PointLight(l.color, 14, 11, 1.6); p.position.set(l.x, 2.6, l.z); this.scene.add(p); }
   }
 
   // the power-up station: a comic vending machine against the south wall, four glowing pads in front
@@ -142,7 +156,7 @@ export class FpsView extends View {
         this.burst(end.x, end.y, end.z, 2, 0xdcd2c0);
       }
     } else if (ev.type === 'boom') {
-      const ring = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0.8 }));
+      const ring = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), new THREE.MeshBasicMaterial({ color: ev.zombie ? 0x9aff3c : 0xff9a3c, transparent: true, opacity: 0.8 })); // green for a boomer
       ring.position.set(ev.x, Math.max(0.3, ev.y), ev.z);
       this.scene.add(ring);
       this.booms.push({ ring, life: 0.35, radius: ev.radius });

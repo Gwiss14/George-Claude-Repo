@@ -28,4 +28,5 @@ export const JUNO_START = { x: 0, z: 1.0 };
 
 // Enemies climb in over the back wall at these x positions (cycled).
 export const SPAWN_X = [-1.5, 2.0, 0.2, 6.2, -2.4]; // clear of the weapon rack (x 3.7..5.5)
-export const SPAWN_Z = -4.15; // far enough from the wall for Grudge (radius 0.45)
+export let SPAWN_Z = -4.15; // far enough from the wall for Grudge (radius 0.45)
+export function setSpawnZ(z) { SPAWN_Z = z; } // another map (see src/fps/maps.js) moves the back wall

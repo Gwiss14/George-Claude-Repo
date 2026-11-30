@@ -15,6 +15,9 @@ const LOOKS = {
   crow:       { model: 'zombie', tint: null },
   crow_elite: { model: 'zombie', tint: 0xffa060 }, // the wrench throwers: orange-tinged
   grudge:     { model: 'brute',  tint: null },
+  runner:     { model: 'zombie', tint: 0xff9a9a, pace: 1.9 },             // small, reddish, quick steps
+  boomer:     { model: 'zombie', tint: 0xb6ff5a, wide: 1.45, glow: 0x3d8a00 }, // bloated and glowing green: keep away
+  tank:       { model: 'brute',  tint: 0xc4d6f2, wide: 1.15 },            // a steel-blue hulk
 };
 
 export class Zombies {
@@ -48,20 +51,20 @@ export class Zombies {
     const want = CONFIG.enemies[kind].height;
     const s = want / (size.y || 1);
     const holder = new THREE.Group(), pivot = new THREE.Group();
-    body.scale.setScalar(s);
-    body.position.set(-(box.min.x + size.x / 2) * s, -box.min.y * s, -(box.min.z + size.z / 2) * s);
+    body.scale.set(s * (look.wide || 1), s, s * (look.wide || 1));
+    body.position.set(-(box.min.x + size.x / 2) * s * (look.wide || 1), -box.min.y * s, -(box.min.z + size.z / 2) * s * (look.wide || 1));
     pivot.add(body); holder.add(pivot);
     const mixer = new THREE.AnimationMixer(body);
     const clip = g.animations[0];
     const walk = clip ? mixer.clipAction(clip) : null;
     if (walk) { walk.play(); walk.time = Math.random() * clip.duration; } // out of step with each other
-    return { holder, pivot, mixer, walk, materials, fade: 1 };
+    return { holder, pivot, mixer, walk, materials, fade: 1, pace: look.pace || 1, glow: look.glow ? new THREE.Color(look.glow) : null, t: Math.random() * 6 };
   }
 
   // pose one zombie from its fighter's state, every frame
   pose(z, f, dt, flash) {
     const moving = Math.min(1.6, f.speedNow / 1.4);
-    if (z.walk) z.walk.timeScale = f.state === 'defeated' || f.state === 'knocked_down' ? 0 : 0.35 + moving;
+    if (z.walk) z.walk.timeScale = f.state === 'defeated' || f.state === 'knocked_down' ? 0 : (0.35 + moving) * z.pace;
     z.mixer.update(dt);
     const P = z.pivot;
     P.rotation.set(0, 0, 0); P.position.set(0, 0, 0);
@@ -75,7 +78,11 @@ export class Zombies {
       const a = CONFIG.attacks[f.attack], u = Math.min(1, f.stateTime / a.length);
       P.rotation.x = u < a.lands ? -0.2 * (u / a.lands) : 0.45 * Math.sin(((u - a.lands) / (1 - a.lands)) * Math.PI); // rear back, lunge
     }
-    for (const m of z.materials) m.emissive.setScalar(flash);
+    z.t += dt;
+    for (const m of z.materials) {
+      m.emissive.setScalar(flash);
+      if (z.glow && !flash) m.emissive.copy(z.glow).multiplyScalar(0.3 + 0.25 * Math.sin(z.t * (f.state === 'attack' ? 22 : 5))); // pulses, faster when about to blow
+    }
     const fade = f.state === 'defeated' ? Math.max(0, 1 - Math.max(0, f.stateTime - 1.2) / 0.7) : 1;
     if (fade !== z.fade) {
       z.fade = fade;

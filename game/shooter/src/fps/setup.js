@@ -3,6 +3,7 @@
 
 import { CONFIG } from '../config.js';
 import { WEAPON_PADS } from '../game/level.js';
+import { REGISTRY } from '../view/registry.js';
 
 CONFIG.fps = {
   eyeHeight: 1.55,
@@ -92,3 +93,26 @@ CONFIG.powerDrops = { chance: 0.14, bossChance: 1, heal: 25, timeMul: 0.5, life:
 // After every cleared wave the next wave waits while 3 deals are offered (player asked).
 CONFIG.waveOffer = { count: 3, discount: 0.8, time: 20, ammoCost: 6 };
 CONFIG.fps.scopeFov = 24;
+
+// More zombie types (player asked: "add more zombie types"). They join the waves from the wave given
+// in CONFIG.zombieMix; looks are in zombies.js.
+//   runner: fast and fragile, rushes in        boomer: explodes when it reaches you or is shot dead
+//   tank:   slow, very tough, cannot be knocked down, hits hard
+CONFIG.enemies.runner = { health: 18, speed: 4.6, radius: 0.26, height: 1.5, hurtTime: 0.2, downTime: 0.9, attacks: ['runnerSwipe'] };
+CONFIG.enemies.boomer = { health: 34, speed: 2.9, radius: 0.36, height: 1.6, hurtTime: 0.25, downTime: 0, attacks: ['boomerBlast'] };
+CONFIG.enemies.tank   = { health: 170, speed: 1.5, radius: 0.42, height: 2.0, hurtTime: 0.15, downTime: 0, attacks: ['tankSlam'] };
+CONFIG.attacks.runnerSwipe = { length: 0.45, lands: 0.5, ends: 0.75, damage: 6, reach: 1.2, push: 0.3, knockdown: false };
+CONFIG.attacks.boomerBlast = { length: 0.7, lands: 0.7, ends: 0.8, damage: 22, reach: 1.4, push: 2, knockdown: false }; // it blows itself up
+CONFIG.attacks.tankSlam    = { length: 1.0, lands: 0.6, ends: 0.75, damage: 18, reach: 1.7, push: 1.6, knockdown: true };
+Object.assign(CONFIG.coins.drop, { runner: 3, boomer: 4, tank: 8 });
+// blast: metres; toYou: damage to Juno when shot dead nearby (its own attack does boomerBlast.damage); toZombies: damage to other zombies
+CONFIG.boomer = { blast: 2.4, toYou: 14, toZombies: 45 };
+// from: first wave it appears; every: one more each this many waves; max: at most this many in a wave.
+// They take the places of regular zombies (then elites) in the wave, so waves do not get longer.
+CONFIG.zombieMix = {
+  runner: { from: 3, every: 2, max: 3 },
+  boomer: { from: 4, every: 4, max: 2 },
+  tank:   { from: 6, every: 4, max: 2 },
+};
+// until the zombie models load, the new kinds borrow the old placeholder bodies
+REGISTRY.runner = REGISTRY.crow; REGISTRY.boomer = REGISTRY.crow_elite; REGISTRY.tank = REGISTRY.grudge;

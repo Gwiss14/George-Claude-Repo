@@ -13,6 +13,7 @@ const SOLID_HEIGHT = { water_tank: 2.5, lamp_post: 3.5, crate: 1.0, weapon_rack:
 
 export class FpsGame extends Game {
   static bestKey = 'trs-best-wave-fps';
+  static solidHeight = SOLID_HEIGHT; // maps add their own props' heights (main.js)
 
   reset() {
     super.reset();
@@ -35,6 +36,43 @@ export class FpsGame extends Game {
     if (pro?.perk('cash')) me.coins += 10;
     if (pro?.perk('tough')) { me.maxHp += 20; me.hp = me.maxHp; }
     if (pro?.perk('smg')) this.gun = this.makeGun('smg');
+  }
+
+  // ---- more zombie types ---------------------------------------------------------------
+  // the base roster, with some regular zombies swapped for runners, boomers and tanks as waves go on
+  static roster(n) {
+    const list = super.roster(n);
+    // rarest first, so tanks and boomers get their places before runners; regular zombies are swapped
+    // first, then elites, and at least one of the originals always stays
+    let left = list.filter((k) => k === 'crow' || k === 'crow_elite').length - 1;
+    for (const kind of ['tank', 'boomer', 'runner']) {
+      const M = CONFIG.zombieMix[kind];
+      if (n < M.from) continue;
+      let want = Math.min(M.max, 1 + Math.floor((n - M.from) / M.every));
+      for (const swap of ['crow', 'crow_elite']) {
+        for (let i = list.length - 1; i >= 0 && want > 0 && left > 0; i--) if (list[i] === swap) { list[i] = kind; want--; left--; }
+      }
+    }
+    return [list[0], ...list.slice(1).sort(() => Math.random() - 0.5)];
+  }
+
+  // a boomer goes off: hurts Juno and every zombie in the blast. byShot = it was shot dead (weaker on Juno).
+  detonate(e, byShot) {
+    if (e.blown) return;
+    e.blown = true;
+    const B = CONFIG.boomer, j = this.juno;
+    if (e.state !== 'defeated') { e.hp = 0; if (e.token) this.releaseToken(e, 1); this.setState(e, 'defeated'); }
+    this.emit({ type: 'boom', x: e.x, y: 0.9, z: e.z, radius: B.blast, zombie: true });
+    const dj = Math.hypot(j.x - e.x, j.z - e.z);
+    if (dj < B.blast + j.radius && this.canBeHit(j)) {
+      const dmg = (byShot ? B.toYou : CONFIG.attacks.boomerBlast.damage * (e.dmgMul || 1)) * (1 - 0.5 * Math.min(1, dj / B.blast));
+      this.hurtJuno(Math.round(dmg), { vx: j.x - e.x, vz: j.z - e.z, push: CONFIG.attacks.boomerBlast.push, owner: e.uid });
+    }
+    for (const o of this.fighters) {
+      if (o === e || o.team !== 'enemy' || o.state === 'defeated') continue;
+      if (Math.hypot(o.x - e.x, o.z - e.z) > B.blast + o.radius) continue;
+      this.applyShot(o, B.toZombies, false, { push: 2, knockdownPellets: 1 }, 1, { x: o.x, y: 1, z: o.z }, e);
+    }
   }
 
   // ---- gun upgrades ------------------------------------------------------------------
@@ -354,6 +392,7 @@ export class FpsGame extends Game {
       this.setState(t, 'defeated');
       this.dropCoins(t.x, t.z, CONFIG.coins.drop[t.kind] || 0);
       this.maybeDrop(t);
+      if (t.kind === 'boomer') this.detonate(t, true);
     } else if (knock && t.state !== 'knocked_down') {
       if (t.token) this.releaseToken(t, rand(0.8, 1.5));
       this.setState(t, 'knocked_down');
@@ -376,6 +415,7 @@ export class FpsGame extends Game {
   }
 
   checkHits(att, a) {
+    if (att.kind === 'boomer') { this.detonate(att, false); return; } // its attack is blowing itself up
     if (!a.ranged) { super.checkHits(att, a); return; }
     if (att.thrown) return;
     att.thrown = true;

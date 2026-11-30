@@ -26,6 +26,12 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
   - Sight: Red Dot 2 (20 % tighter), Scope 5 (zoom on any gun). Barrel: Long 3 (+10 % damage, +30 % range), Suppressor 7 (+25 % headshot damage, steadier). Magazine: Extended 4 (+50 % rounds), Fast Mag 6 (reload 30 % faster).
   - Perks: Starting Cash 9 (10 coins), Thick Skin 11 (+20 max health), Loaded Up 13 (start with an SMG).
   - ARMORY mods are permanent and stack with the in-run upgrades from the bench.
+- **More zombie types** ("add more zombie types"): they take the places of regular zombies as waves go on, so waves do not get longer. All numbers in `src/fps/setup.js` (`CONFIG.zombieMix`, `CONFIG.boomer`).
+  - **Runner** (from wave 3, up to 3): small, reddish, 4.6 m/s, 18 health, quick weak swipes.
+  - **Boomer** (from wave 4, up to 2): bloated, glowing green. Blows itself up when it reaches you (22 damage), and when shot dead: the blast (2.4 m) hurts other zombies for 45 and you for up to 14 if you are close. Shoot it from far away, or next to its friends.
+  - **Tank** (from wave 6, up to 2): a steel-blue hulk with 170 health, slow, cannot be knocked down, slams for 18 and floors you.
+  - They reuse the two Higgsfield models with tints, sizes and a glow (`zombies.js`): no new credits spent.
+- **Graveyard map** ("a new map"): the MAP button (or M) opens a chooser; picking a map reloads the page into it and is remembered (`?map=graveyard` also works). A walled graveyard at night, 22 x 16 m (the roof is 16 x 10): moon, stars, fog, ten gravestones and a crypt to take cover behind, dead trees, lamp glows. The rack is in the north-east corner, the power-up machine and upgrade bench on the south wall. Each map keeps its own best wave. Layout and look in `src/fps/maps.js`; a new map is one more entry there.
 
 ## Core loop
 
@@ -41,6 +47,7 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
 | Reload | R (also automatic when the magazine is empty) | RELOAD (shown when it helps) |
 | Buy | E on a pad, the power-up machine or the upgrade bench | BUY (shown on a pad) |
 | Scope (rifle with SCOPE) | Hold right-click, or Q to toggle | SCOPE |
+| Map | M, or the MAP button | MAP button |
 | Armory | G, or the ARMORY button | ARMORY button |
 | Wave deals | Click, or 1 / 2 / 3; Enter for the next wave | Tap |
 | Debug panel | ` | add `?debug` |

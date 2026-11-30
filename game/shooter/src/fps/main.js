@@ -10,12 +10,19 @@ import { FpsHud } from './fpsHud.js';
 import { Debug } from '../ui/debug.js';
 import { Profile, XP } from './progress.js';
 import { Armory } from './armory.js';
+import { MAPS, MAP_SOLID_HEIGHT, applyMap } from './maps.js';
 
 const params = new URLSearchParams(location.search);
 if (params.has('speed')) CONFIG.sim.timeScale = Number(params.get('speed')) || 1;
 
 const profile = new Profile();
 if (params.has('fresh')) profile.reset(); // start over at level 1 (tests)
+// the map: ?map=... in the address, else the one picked last time. Set up before the game and view exist.
+const mapId = MAPS[params.get('map')] ? params.get('map') : MAPS[profile.data.map] ? profile.data.map : 'rooftop';
+const mapEnv = applyMap(mapId);
+Object.assign(FpsGame.solidHeight, MAP_SOLID_HEIGHT);
+if (mapId !== 'rooftop') FpsGame.bestKey = `trs-best-wave-fps-${mapId}`; // each map keeps its own best wave
+FpsView.mapEnv = mapEnv;
 const game = new FpsGame();
 game.profile = profile;
 game.reset(); // again, now that perks and saved mods can apply
@@ -26,6 +33,29 @@ const debug = new Debug(game, view, restart);
 const input = new FpsInput({ canvas: view.renderer.domElement, onDebug: () => debug.toggle() });
 const hud = new FpsHud(game, restart, view, input, profile);
 const armory = new Armory(profile);
+
+// MAP chooser: pick a map; the page reloads into it (a run in progress is given up)
+const mapsEl = document.getElementById('maps');
+const mapChooser = { open: false };
+const showMaps = (on) => { mapChooser.open = on; mapsEl.hidden = !on; if (on) { try { document.exitPointerLock?.(); } catch { /* fine */ } } };
+document.getElementById('map-btn').textContent = `MAP: ${MAPS[mapId].name}`;
+document.getElementById('map-btn').addEventListener('click', (e) => { e.stopPropagation(); showMaps(true); });
+document.getElementById('maps-close').addEventListener('click', () => showMaps(false));
+window.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) showMaps(!mapChooser.open); else if (e.code === 'Escape') showMaps(false); });
+document.getElementById('maps-list').innerHTML = Object.entries(MAPS).map(([id, m]) => {
+  let best = 0; try { best = Number(localStorage.getItem(id === 'rooftop' ? 'trs-best-wave-fps' : `trs-best-wave-fps-${id}`)) || 0; } catch { /* no storage */ }
+  return `<button data-map="${id}" class="${id === mapId ? 'on' : ''}"><i class="${id}"></i><b>${m.name}</b><span>${m.text}</span><small>${id === mapId ? 'PLAYING NOW' : 'PLAY HERE'}${best ? ` · best wave ${best}` : ''}</small></button>`;
+}).join('');
+for (const b of document.querySelectorAll('#maps-list button')) b.addEventListener('click', () => {
+  const id = b.dataset.map;
+  if (id === mapId) { showMaps(false); return; }
+  profile.data.map = id; profile.save();
+  const u = new URL(location.href);
+  u.searchParams.delete('fresh');
+  if (u.protocol === 'about:') { location.reload(); return; }
+  u.searchParams.set('map', id);
+  location.replace(u.href);
+});
 
 // XP: every knocked-out zombie, more for headshots and the boss, and a bonus for each cleared wave
 game.on((ev) => {
@@ -61,7 +91,7 @@ function frame(now) {
   const maxSteps = Math.ceil(14 * CONFIG.sim.timeScale);
   let n = 0;
   if (!bot) input.sample(dt);
-  if (armory.open) acc = 0; // the run waits while the ARMORY is open
+  if (armory.open || mapChooser.open) acc = 0; // the run waits while the ARMORY or the map chooser is open
   while (acc >= step && n < maxSteps) {
     if (bot) { bot.think(step); input.sample(step); }
     game.step(step, input.state);
@@ -76,4 +106,4 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory });
+Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId });

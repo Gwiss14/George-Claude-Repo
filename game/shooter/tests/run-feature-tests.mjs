@@ -1,6 +1,6 @@
 // Checks the one-file page (dist-single/wrapped.html) in the pre-installed Chromium: the power-up machine,
 // gun upgrades and the rifle scope, power-ups dropped by zombies, the deals after a wave, the zombie bodies,
-// and a 6-wave bot run (wave 5 is the boss).   npm run build:single && node tests/run-feature-tests.mjs
+// XP and the ARMORY, the runner / boomer / tank zombies, the graveyard map, and bot runs on both maps.   npm run build:single && node tests/run-feature-tests.mjs
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -131,7 +131,90 @@ out.kept = await ev(() => ({ level: window.__profile.level, skin: window.__profi
 if (!(out.kept.level === 13 && out.kept.skin === 'desert' && out.kept.mag === 'extended' && out.kept.coins === 10 && out.kept.maxHp === 120 && out.kept.gun === 'smg')) fail(`after reload: ${JSON.stringify(out.kept)}`);
 await page.close();
 
-// ---- 5. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----
+// ---- 6. more zombie types: they join the waves; a boomer's blast; a tank shrugs off knockdowns ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh');
+  await p.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
+  const z = await p.evaluate(() => {
+    const g = window.__game, G = g.constructor, j = g.juno, r = {};
+    const count = (n) => { const c = {}; for (const k of G.roster(n)) c[k] = (c[k] || 0) + 1; return c; };
+    r.wave2 = count(2); r.wave4 = count(4); r.wave8 = count(8); r.wave10 = count(10);
+    g.waveTimer = 999; g.waveIndex = 0;
+    const put = (kind, x, z) => { g.spawnEnemy(kind); const e = g.fighters[g.fighters.length - 1]; e.x = e.px = x; e.z = e.pz = z; e.state = 'circle'; e.cooldown = 99; return e; };
+    // shot dead next to another zombie and near Juno: both are hurt, less than by its own attack
+    j.x = j.px = 0; j.z = j.pz = 0; j.hp = 100; j.invuln = 0;
+    const b = put('boomer', 1.5, 0), near = put('crow', 2.6, 0), far = put('crow', 7, 3);
+    g.applyShot(b, 999, false, g.gunDef, 1, { x: b.x, y: 1, z: b.z });
+    r.shotBoomer = { junoHp: j.hp, nearDead: near.state === 'defeated', farHp: far.hp, farMax: far.maxHp };
+    // a tank is not knocked down by a shotgun blast that floors a regular zombie
+    const t = put('tank', -3, -3), c = put('crow', 5, -3);
+    const shotgun = { ...window.__config.guns.shotgun };
+    g.applyShot(t, 20, false, shotgun, 8, { x: t.x, y: 1, z: t.z }); g.applyShot(c, 20, false, shotgun, 8, { x: c.x, y: 1, z: c.z });
+    r.knock = { tank: t.state, crow: c.state, tankHp: t.maxHp };
+    // a boomer that reaches Juno blows itself up
+    j.hp = 100; j.invuln = 0; j.state = 'idle'; j.kx = j.kz = 0; // stop the slide from the first blast
+    const b2 = put('boomer', j.x + 0.9, j.z); b2.yaw = Math.atan2(j.x - b2.x, j.z - b2.z);
+    g.startAttack(b2, 'boomerBlast'); b2.attackCount = 1;
+    r.b2 = b2.uid;
+    return r;
+  });
+  await p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), 1.2);
+  z.selfBlast = await p.evaluate((uid) => ({ junoHp: window.__game.juno.hp, gone: !window.__game.fighters.some((f) => f.uid === uid && f.state !== 'defeated') }), z.b2);
+  out.zombies = z; out.zombies.errors = errs();
+  const kinds = (c) => (c.crow || 0) + (c.crow_elite || 0);
+  if (z.wave2.runner || !z.wave4.runner || !z.wave4.boomer || z.wave4.tank || !z.wave8.tank || !z.wave8.boomer || !z.wave8.runner || !z.wave10.tank || !z.wave10.grudge || kinds(z.wave8) < 1 || kinds(z.wave10) < 1) fail(`rosters: ${JSON.stringify([z.wave2, z.wave4, z.wave8, z.wave10])}`);
+  if (!(z.shotBoomer.junoHp < 100 && z.shotBoomer.junoHp >= 86 && z.shotBoomer.nearDead && z.shotBoomer.farHp === z.shotBoomer.farMax)) fail(`shot boomer: ${JSON.stringify(z.shotBoomer)}`);
+  if (!(z.knock.crow === 'knocked_down' && z.knock.tank !== 'knocked_down' && z.knock.tankHp >= 170)) fail(`tank: ${JSON.stringify(z.knock)}`);
+  if (!(z.selfBlast.gone && z.selfBlast.junoHp <= 85)) fail(`boomer attack: ${JSON.stringify(z.selfBlast)}`);
+  if (z.errors.length) fail(`zombie type errors: ${z.errors}`);
+  await p.close();
+}
+
+// ---- 7. the graveyard map: picked in the MAP chooser, laid out inside its walls, playable by the bot ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh');
+  await p.waitForFunction(() => window.__game && window.__map === 'rooftop');
+  await p.keyboard.press('KeyM');
+  const chooser = await p.isVisible('#maps');
+  await Promise.all([p.waitForNavigation(), p.click('#maps-list [data-map="graveyard"]')]);
+  await p.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
+  const g = await p.evaluate(() => {
+    const g = window.__game, A = window.__config.arena, hw = A.width / 2 - A.wallThickness, hd = A.depth / 2 - A.wallThickness;
+    const inside = (o, m = 0) => Math.abs(o.x) <= hw - m && Math.abs(o.z) <= hd - m;
+    g.waveIndex = 0; const spawned = []; for (let i = 0; i < 6; i++) { g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; spawned.push(g.penetration(e) <= 0.005 && inside(e)); }
+    g.fighters = g.fighters.filter((f) => f.team !== 'enemy');
+    return { map: window.__map, saved: window.__profile.data.map, button: document.getElementById('map-btn').textContent, arena: [A.width, A.depth], solids: g.solids.length,
+      solidsInside: g.solids.every((s) => inside(s)), junoFree: g.penetration(g.juno) <= 0, spawnsOk: spawned.every(Boolean),
+      padsInside: [...Array(5)].every((_, i) => true), fog: window.__view.scene.fog.far };
+  });
+  // the pads work here too: stand on the upgrade pad and the first power-up pad
+  const pads = await p.evaluate(() => { const g = window.__game, j = g.juno; g.waveTimer = 999; j.coins = 50;
+    const on = (x, z) => { j.x = j.px = x; j.z = j.pz = z; return [g.powerPadUnder(j)?.power || null, g.onUpgradePad(j), !!g.padUnder(j), g.penetration(j) <= 0]; };
+    return { power: on(-4.35, 6.5), bench: on(-0.5, 6.5), rack: on(7.0, -6.6) }; });
+  await p.evaluate(() => { const j = window.__game.juno; j.x = j.px = 0; j.z = j.pz = 6; window.__input.state.yaw = Math.PI; });
+  await p.waitForTimeout(600);
+  await p.screenshot({ path: OUT + 'graveyard.png' });
+  out.graveyard = { chooser, ...g, pads, errors: errs() };
+  if (!(chooser && g.map === 'graveyard' && g.saved === 'graveyard' && /GRAVEYARD/.test(g.button) && g.arena[0] === 22 && g.solids >= 18 && g.solidsInside && g.junoFree && g.spawnsOk && g.fog < 60)) fail(`graveyard: ${JSON.stringify(g)}`);
+  if (!(pads.power[0] === 'health' && pads.power[3] && pads.bench[1] && pads.bench[3] && pads.rack[2] && pads.rack[3])) fail(`graveyard pads: ${JSON.stringify(pads)}`);
+  if (out.graveyard.errors.length) fail(`graveyard errors: ${out.graveyard.errors}`);
+  await p.close();
+  const q = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const e2 = watch(q);
+  await q.goto(PAGE + '?bot=good&speed=6&waves=5&fresh&map=graveyard');
+  await q.waitForFunction(() => window.__botReport && window.__botReport.done, null, { timeout: 600000 });
+  out.graveyardBot = await q.evaluate(() => ({ result: window.__botReport.result, waves: window.__botReport.wavesCleared, maxPenetration: window.__botReport.maxPenetration }));
+  out.graveyardBot.errors = e2();
+  if (out.graveyardBot.waves < 5) fail(`graveyard bot cleared only ${out.graveyardBot.waves} waves`);
+  if (out.graveyardBot.errors.length) fail(`graveyard bot errors: ${out.graveyardBot.errors}`);
+  await q.close();
+}
+
+// ---- 8. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----
 {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);

@@ -583,7 +583,7 @@ export class Game {
     this.waveIndex = i;
     this.waveActive = true;
     this.nextAttackTime = this.time + 1.0;
-    const roster = Game.roster(i + 1);
+    const roster = this.constructor.roster(i + 1);
     const first = roster.splice(0, CONFIG.waves.maxAlive);
     for (const kind of first) this.spawnEnemy(kind);
     this.queue = roster;

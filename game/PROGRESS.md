@@ -42,6 +42,8 @@
 
 - Rooftop Shootout: XP and 15 levels kept between runs, and an ARMORY menu (11 skins, 3 mod slots per gun, 3 perks) unlocked by level (player asked). Tests cover XP, level-ups, the armory, and saving.
 
+- Rooftop Shootout: three more zombie types (runner, boomer, tank) and a second map, the graveyard, picked from a MAP chooser (player asked). Tests cover the wave mix, the boomer's blast, the tank, the graveyard layout and a bot run on each map.
+
 ## Known / open
 - Tripo (player: "connect to tripo.ai"): an API key for api.tripo3d.ai is saved on the cloud environment (never in the repo), and the connection works. The account has 0 credits, so no models can be made through the API until credits are added.
 - Survivor difficulty is tuned against a simple bot (first runs 1:30–3:00 with no shop upgrades). Needs real playtesting on a phone.
