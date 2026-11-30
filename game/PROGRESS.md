@@ -40,6 +40,8 @@
 
 - Rooftop Shootout is back as its own project in `game/shooter/` (player asked to commit its source). Its published page got, from the player's comments: a power-up vending machine, zombie enemies made with Higgsfield (2 models, 50 credits), gun upgrades with a rifle scope, power-ups dropped by zombies, and 3 discounted deals after every wave. Both test suites pass (`cd game/shooter && npm test`).
 
+- Rooftop Shootout: XP and 15 levels kept between runs, and an ARMORY menu (11 skins, 3 mod slots per gun, 3 perks) unlocked by level (player asked). Tests cover XP, level-ups, the armory, and saving.
+
 ## Known / open
 - Tripo (player: "connect to tripo.ai"): an API key for api.tripo3d.ai is saved on the cloud environment (never in the repo), and the connection works. The account has 0 credits, so no models can be made through the API until credits are added.
 - Survivor difficulty is tuned against a simple bot (first runs 1:30–3:00 with no shop upgrades). Needs real playtesting on a phone.

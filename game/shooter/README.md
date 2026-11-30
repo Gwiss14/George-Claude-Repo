@@ -20,6 +20,12 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
 - **Gun upgrades** ("make the guns upgradeable, for example a scope on the rifle"): the purple UPGRADE bench next to the machine upgrades the gun in hand; two upgrades per gun, bought in order, kept for the run. Rifle: SCOPE (right-click, Q, or SCOPE on touch: zooms to 24°, perfect aim, +25 % damage, slower aiming) then AP ROUNDS. Pistol: hollow points, quick mag. SMG: drum mag, laser sight. Shotgun: tight choke, extra shells. Launcher: big blast, auto loader. Minigun: light frame, hot barrel. All numbers in `src/fps/setup.js`.
 - **Power-ups from kills** ("when player kills enemy enemy drops power ups"): 14 % of knocked-out zombies (the boss always) drop a spinning power-up; walk over it to take it. Free, but half the machine's strength (heal 25, or half the time). Gone after 12 s.
 - **Deals every wave** ("every wave offer powerups to buy with coins"): after each cleared wave, 3 deals at 20 % off (power-ups, the next upgrade for your gun, an ammo refill). Click or press 1 / 2 / 3; the next wave waits until NEXT WAVE / Enter, or 20 s.
+- **XP and levels** ("add an xp system where things are unlocked progressively"): 10 XP a zombie, 15 an elite, 150 the boss, +4 for a headshot kill, and 25 x the wave number for clearing a wave. Level 2 needs 120 XP, each level after 70 more, up to level 15. Kept on the device between runs. The level and bar sit under the health bar; a banner names what each level unlocks. `src/fps/progress.js`.
+- **ARMORY** ("add skins to the game with a menu where guns can be modified"): the ARMORY button, G, or the end screen. The run pauses. Per gun: a skin and one mod in each of three slots, shown on a turning 3D preview and on the gun in hand, saved per gun. `src/fps/armory.js`, looks in `src/fps/skins.js`.
+  - Skins (level): Factory 1, Desert Camo 2, Comic Pop 3, Arctic 4, Toxic 5, Crimson 6, Neon 7, Zombie Hunter 8, Gold 10, Diamond 12, Galaxy 15.
+  - Sight: Red Dot 2 (20 % tighter), Scope 5 (zoom on any gun). Barrel: Long 3 (+10 % damage, +30 % range), Suppressor 7 (+25 % headshot damage, steadier). Magazine: Extended 4 (+50 % rounds), Fast Mag 6 (reload 30 % faster).
+  - Perks: Starting Cash 9 (10 coins), Thick Skin 11 (+20 max health), Loaded Up 13 (start with an SMG).
+  - ARMORY mods are permanent and stack with the in-run upgrades from the bench.
 
 ## Core loop
 
@@ -35,6 +41,7 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
 | Reload | R (also automatic when the magazine is empty) | RELOAD (shown when it helps) |
 | Buy | E on a pad, the power-up machine or the upgrade bench | BUY (shown on a pad) |
 | Scope (rifle with SCOPE) | Hold right-click, or Q to toggle | SCOPE |
+| Armory | G, or the ARMORY button | ARMORY button |
 | Wave deals | Click, or 1 / 2 / 3; Enter for the next wave | Tap |
 | Debug panel | ` | add `?debug` |
 

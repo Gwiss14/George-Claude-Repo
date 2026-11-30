@@ -6,9 +6,16 @@ import { Hud } from '../ui/hud.js';
 const NAMES = { pistol: 'PISTOL', smg: 'SMG', shotgun: 'SHOTGUN', rifle: 'RIFLE', launcher: 'SPLAT LAUNCHER', minigun: 'MINIGUN' };
 
 export class FpsHud extends Hud {
-  constructor(game, onRestart, view, input) {
+  constructor(game, onRestart, view, input, profile) {
     super(game, onRestart, view);
     this.input = input;
+    this.profile = profile;
+    this.runXp = 0;
+    if (profile) profile.on((ev) => {
+      if (ev.type === 'xp') { this.runXp += ev.amount; if (ev.reason === 'wave') { const j = game.juno; this.popAt(j.x, 2.2, j.z, `+${ev.amount} XP`, 'coin', 0); } }
+      if (ev.type === 'levelup') setTimeout(() => this.show(`LEVEL ${ev.level}!${ev.unlocks.length ? ` Unlocked: ${ev.unlocks.join(', ')}` : ''}`), 300);
+    });
+    game.on((ev) => { if (ev.type === 'reset') this.runXp = 0; });
     document.getElementById('offer-go').addEventListener('click', () => game.closeOffer());
     window.addEventListener('keydown', (e) => { // 1 / 2 / 3 buy a deal, Enter starts the next wave
       if (!game.offer) return;
@@ -79,6 +86,13 @@ export class FpsHud extends Hud {
   update(dt) {
     super.update(dt);
     const g = this.game, gun = g.gun, def = g.gunDef;
+    if (this.profile) {
+      const P = this.profile;
+      document.getElementById('xp-level').textContent = `LV ${P.level}`;
+      document.getElementById('xp-fill').style.width = P.level >= 15 ? '100%' : `${Math.min(100, (P.xp / P.need) * 100)}%`;
+      if (this.end.classList.contains('show') && !this.endSub.dataset.xp) { this.endSub.dataset.xp = '1'; this.endSub.textContent += `  ·  +${this.runXp} XP (level ${P.level})`; }
+      if (!this.end.classList.contains('show')) delete this.endSub.dataset.xp;
+    }
     if (g.offer) { document.getElementById('offer-time').textContent = `next wave in ${Math.ceil(g.offer.t)} s`; this.refreshOffer(); }
     document.body.classList.toggle('scoped', !!g.juno.aiming);
     document.getElementById('scope-btn').classList.toggle('show', !!def.scope && document.body.classList.contains('touch'));

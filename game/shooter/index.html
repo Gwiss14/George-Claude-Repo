@@ -28,10 +28,11 @@
     <div id="pad-prompt"></div>
     <div id="pops"></div>
     <button id="restart-btn" aria-label="Restart">↻</button>
-    <a id="menu-btn" href="./index.html" aria-label="Back to the menu">☰</a>
+    <button id="armory-btn" aria-label="Armory">ARMORY</button>
+    <div id="xpbar"><b id="xp-level">LV 1</b><div class="bar"><div id="xp-fill"></div></div></div>
     <div id="boss"><span class="name">GRUDGE</span><div class="bar"><div id="boss-fill"></div></div></div>
     <div id="banner"></div>
-    <div id="hint" class="desktop-only">Mouse aims (click to lock, Esc to free) · WASD move · click or Space shoot · R reload · E buy on a pad, the POWER-UPS machine or the UPGRADE bench · right-click or Q scope · ` debug</div>
+    <div id="hint" class="desktop-only">Mouse aims (click to lock, Esc to free) · WASD move · click or Space shoot · R reload · E buy on a pad, the POWER-UPS machine or the UPGRADE bench · right-click or Q scope · G armory · ` debug</div>
     <div id="crosshair"></div>
     <div id="ammo"><div id="ammo-name">PISTOL</div><div id="ammo-count">10 / ∞</div><div id="reload-bar"><div id="reload-fill"></div></div></div>
     <div id="aim-hint">Click to aim with the mouse</div>
@@ -59,8 +60,34 @@
       <h1 id="end-title">Knocked out</h1>
       <p id="end-sub"></p>
       <button id="end-restart">Play again</button>
+      <button id="end-armory" class="ghost">ARMORY</button>
     </div>
   </div>
+
+  <section id="armory" hidden>
+    <div class="panel">
+      <header>
+        <h2>ARMORY</h2>
+        <div class="lv"><b id="armory-level">LEVEL 1</b><div class="bar"><div id="armory-xp-fill"></div></div><span id="armory-xp-text"></span></div>
+        <button id="armory-close">BACK TO THE FIGHT <small>(G)</small></button>
+      </header>
+      <p id="armory-next"></p>
+      <nav id="armory-guns"></nav>
+      <div class="body">
+        <div class="left">
+          <canvas id="armory-preview"></canvas>
+          <h3>SKIN</h3>
+          <div id="armory-skins"></div>
+        </div>
+        <div class="right">
+          <h3>MODS</h3>
+          <div id="armory-mods"></div>
+          <h3>PERKS</h3>
+          <ul id="armory-perks"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <div id="debug"></div>
   <script type="module" src="./src/fps/main.js"></script>

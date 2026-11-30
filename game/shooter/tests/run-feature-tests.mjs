@@ -16,7 +16,7 @@ const out = {};
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = watch(page);
-await page.goto(PAGE);
+await page.goto(PAGE + '?fresh');
 await page.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
 const ev = (f, a) => page.evaluate(f, a);
 const simWait = (sec) => ev((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
@@ -88,15 +88,54 @@ await page.keyboard.press('Enter');
 await page.waitForFunction(() => window.__game.waveActive, null, { timeout: 30000 }).catch(() => {});
 out.afterDeals = await ev(() => ({ offer: !!window.__game.offer, panel: !document.getElementById('offer').hidden, wave: window.__game.waveIndex + 1, active: window.__game.waveActive }));
 if (!(out.offer.items.length === 3 && out.offer.panel && sold && held && out.afterDeals.active && !out.afterDeals.panel)) fail(`deals: ${JSON.stringify([out.offer, sold, held, out.afterDeals])}`);
+// ---- 5. XP, levels and the ARMORY (skins and mods), kept after a reload ----
+await ev(() => { const g = window.__game; g.closeOffer(); g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); g.queue = []; g.waveActive = false; g.waveTimer = 999; });
+const xp0 = await ev(() => ({ level: window.__profile.level, xp: window.__profile.xp }));
+await ev(() => { const g = window.__game; g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; g.applyShot(e, 9999, false, g.gunDef, 1, { x: e.x, y: 1, z: e.z }); });
+const xp1 = await ev(() => ({ level: window.__profile.level, xp: window.__profile.xp }));
+out.xpForKill = (xp1.level - xp0.level) * 1000 + xp1.xp - xp0.xp;
+if (out.xpForKill !== 10) fail(`a zombie kill gave ${out.xpForKill} XP, not 10`);
+await ev(() => window.__profile.add(5000, 'test')); // straight to level 11
+await simWait(0.6);
+out.levelUp = { level: await ev(() => window.__profile.level), banner: await page.textContent('#banner'), hud: await page.textContent('#xp-level') };
+if (!(out.levelUp.level >= 5 && /LEVEL \d+!/.test(out.levelUp.banner) && out.levelUp.hud === `LV ${out.levelUp.level}`)) fail(`level up: ${JSON.stringify(out.levelUp)}`);
+// open the ARMORY with G: the run pauses
+await page.keyboard.press('KeyG'); await page.waitForTimeout(300);
+const t0 = await ev(() => window.__game.time); await page.waitForTimeout(500); const t1 = await ev(() => window.__game.time);
+out.armory = { open: await page.isVisible('#armory'), paused: t1 === t0 };
+await page.click('#armory-guns [data-gun="pistol"]');
+await page.click('#armory .skin[data-skin="desert"]');
+await page.click('#armory .mod[data-slot="mag"][data-mod="extended"]');
+out.armory.goldLocked = await page.isDisabled('#armory .skin[data-skin="galaxy"]'); // level 15: still locked
+await page.click('#armory-guns [data-gun="smg"]');
+await page.click('#armory .mod[data-slot="sight"][data-mod="scope"]');
+await page.waitForTimeout(400);
+await page.screenshot({ path: OUT + 'armory.png' });
+await page.keyboard.press('KeyG'); await page.waitForTimeout(300);
+const t2 = await ev(() => window.__game.time); await page.waitForTimeout(400);
+out.armory.closed = !(await page.isVisible('#armory')); out.armory.resumed = (await ev(() => window.__game.time)) > t2;
+out.armory.effects = await ev(() => { const g = window.__game; g.gun = g.makeGun('pistol'); return { pistolMag: g.gunDef.mag, smgScope: !!g.defFor('smg').scope, loadout: window.__profile.loadout('pistol') }; });
+await simWait(0.2);
+out.armory.dressed = await ev(() => window.__view.gunModel('pistol').userData.dressed);
+await page.screenshot({ path: OUT + 'skin-in-hand.png' });
+const A = out.armory;
+if (!(A.open && A.paused && A.closed && A.resumed)) fail(`armory open/pause: ${JSON.stringify(A)}`);
+if (!(A.goldLocked && A.effects.pistolMag === 15 && A.effects.smgScope && A.effects.loadout.skin === 'desert' && /desert/.test(A.dressed || ''))) fail(`armory choices: ${JSON.stringify(A)}`);
 out.errors = errors();
 if (out.errors.length) fail(`errors: ${out.errors}`);
+// kept after a reload; perks at level 13: 10 coins, +20 health, an SMG in hand
+await ev(() => { window.__profile.data.level = 13; window.__profile.save(); });
+await page.goto(PAGE); // without ?fresh, so the saved profile is read back
+await page.waitForFunction(() => window.__game && window.__profile);
+out.kept = await ev(() => ({ level: window.__profile.level, skin: window.__profile.loadout('pistol').skin, mag: window.__profile.loadout('pistol').mag, coins: window.__game.juno.coins, maxHp: window.__game.juno.maxHp, gun: window.__game.gun.id }));
+if (!(out.kept.level === 13 && out.kept.skin === 'desert' && out.kept.mag === 'extended' && out.kept.coins === 10 && out.kept.maxHp === 120 && out.kept.gun === 'smg')) fail(`after reload: ${JSON.stringify(out.kept)}`);
 await page.close();
 
 // ---- 5. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----
 {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
-  await p.goto(PAGE + '?bot=good&speed=6&waves=6');
+  await p.goto(PAGE + '?bot=good&speed=6&waves=6&fresh');
   await p.waitForFunction(() => window.__botReport && window.__botReport.done, null, { timeout: 600000 });
   out.bot = await p.evaluate(() => ({ result: window.__botReport.result, waves: window.__botReport.wavesCleared, upgrades: window.__game.gunUps }));
   out.bot.errors = errs();

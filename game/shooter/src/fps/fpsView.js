@@ -7,6 +7,7 @@ import { View } from '../view/view.js';
 import { build } from '../view/registry.js';
 import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD } from './setup.js';
 import { Zombies } from './zombies.js';
+import { dressGun } from './skins.js';
 
 const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
 
@@ -257,6 +258,11 @@ export class FpsView extends View {
       this.hand.add(this.gunModel(gun.id));
       this.hand.add(this.muzzleFlash);
       this.shownGun = gun.id;
+    }
+    // the gun in hand wears its ARMORY skin and mods; redressed whenever the loadout changes
+    if (this.profile) {
+      const model = this.gunModel(gun.id), l = this.profile.loadout(gun.id), key = JSON.stringify(l);
+      if (model.userData.dressed !== key) { dressGun(model, l); model.userData.dressed = key; }
     }
     const reload = gun.reloading > 0 ? Math.sin(Math.min(1, 1 - gun.reloading / this.game.gunDef.reload) * Math.PI) : 0;
     // keep the gun on screen on narrow (phone) screens: place it from the visible width at its depth

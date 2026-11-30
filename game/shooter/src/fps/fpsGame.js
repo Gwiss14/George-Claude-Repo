@@ -30,15 +30,23 @@ export class FpsGame extends Game {
     this.pickups = [];  // power-ups dropped by knocked-out enemies
     this.pickupUid = 1;
     this.offer = null;  // the deals offered after a wave
+    // perks unlocked by player level
+    const me = this.juno, pro = this.profile;
+    if (pro?.perk('cash')) me.coins += 10;
+    if (pro?.perk('tough')) { me.maxHp += 20; me.hp = me.maxHp; }
+    if (pro?.perk('smg')) this.gun = this.makeGun('smg');
   }
 
   // ---- gun upgrades ------------------------------------------------------------------
+  // a gun's numbers with this run's upgrades and the ARMORY mods of its saved loadout
   defFor(id) {
     const base = CONFIG.guns[id], lv = this.gunUps?.[id] || 0;
-    if (!lv) return base;
+    const mods = [...CONFIG.gunUpgrades[id].slice(0, lv).map((u) => u.mod), ...(this.profile?.mods(id) || [])];
+    if (!mods.length) return base;
     const d = { ...base };
-    for (const u of CONFIG.gunUpgrades[id].slice(0, lv)) {
-      const m = u.mod;
+    for (const m of mods) {
+      if (m.magMul) d.mag = Math.round(d.mag * m.magMul);
+      if (m.headMulAdd) d.headMul += m.headMulAdd;
       if (m.damageMul) d.damage *= m.damageMul;
       if (m.mag) d.mag = m.mag;
       if (m.reloadMul) d.reload *= m.reloadMul;

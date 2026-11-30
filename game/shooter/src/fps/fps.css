@@ -85,3 +85,51 @@ body.touch #scope-btn.show { display: block; position: fixed; right: calc(132px 
 #offer-items button.sold { background: #c9bfae; }
 #offer-go { margin-top: 14px; font-family: var(--font); font-size: 24px; padding: 8px 22px; color: var(--ink); background: var(--accent); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); cursor: pointer; }
 #offer-go small { font-size: 14px; opacity: 0.7; }
+
+/* ARMORY button (top right) and the XP bar under the health */
+#armory-btn { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(68px + env(safe-area-inset-right)); pointer-events: auto;
+  height: 44px; padding: 0 12px; font-family: var(--font); font-size: 20px; color: var(--ink); background: #c79bff; border: 3px solid var(--ink); border-radius: 8px; box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
+#xpbar { position: absolute; top: calc(44px + env(safe-area-inset-top)); left: calc(118px + env(safe-area-inset-left)); display: flex; align-items: center; gap: 6px; }
+#xpbar b { font-weight: 400; font-size: 18px; color: #c79bff; text-shadow: 2px 2px 0 var(--ink); }
+#xpbar .bar { width: 110px; height: 10px; box-shadow: 2px 2px 0 var(--ink); border-width: 2px; }
+#xp-fill { height: 100%; width: 0; background: #c79bff; transition: width 0.2s; }
+@media (max-width: 600px) { #xpbar { left: calc(16px + env(safe-area-inset-left)); top: calc(108px + env(safe-area-inset-top)); } #powers { top: calc(130px + env(safe-area-inset-top)); } #armory-btn { font-size: 16px; padding: 0 8px; } }
+#end button.ghost { margin-left: 8px; background: #c79bff; }
+
+/* the ARMORY panel */
+#armory { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(11, 11, 16, 0.7); }
+#armory[hidden] { display: none; }
+#armory .panel { width: min(980px, 100%); max-height: 100%; overflow-y: auto; padding: 14px 16px 18px; color: var(--ink); background: var(--paper); border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); touch-action: pan-y; }
+#armory header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+#armory h2 { margin: 0; font-size: 40px; font-weight: 400; color: #8a4dd6; text-shadow: 2px 2px 0 var(--ink); }
+#armory h3 { margin: 12px 0 6px; font-size: 20px; font-weight: 400; }
+#armory h4 { margin: 0 0 4px; font-size: 16px; font-weight: 400; }
+#armory .lv { display: flex; align-items: center; gap: 8px; font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: 0; }
+#armory .lv b { font-family: var(--font); font-weight: 400; font-size: 22px; letter-spacing: 0.04em; }
+#armory .lv .bar { width: 140px; height: 12px; }
+#armory-xp-fill { height: 100%; background: #c79bff; }
+#armory-close { margin-left: auto; font-family: var(--font); font-size: 20px; padding: 6px 14px; color: var(--ink); background: var(--accent); border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); cursor: pointer; }
+#armory-close small { font-size: 13px; opacity: 0.6; }
+#armory-next { margin: 6px 0 10px; font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: 0; }
+#armory-guns { display: flex; gap: 6px; flex-wrap: wrap; }
+#armory-guns button { font-family: var(--font); font-size: 17px; padding: 5px 10px; color: var(--ink); background: #e8ddc8; border: 3px solid var(--ink); cursor: pointer; }
+#armory-guns button.on { background: var(--accent); box-shadow: 3px 3px 0 var(--ink); }
+#armory .body { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 700px) { #armory .body { grid-template-columns: 1fr; } }
+#armory-preview { display: block; width: 100%; height: 170px; margin-top: 10px; background: radial-gradient(ellipse at center, #3a3570, #1b1938); border: 3px solid var(--ink); }
+#armory-skins { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+#armory .skin { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; font-family: var(--font); font-size: 13px; color: var(--ink); background: #fff; border: 3px solid var(--ink); cursor: pointer; }
+#armory .skin i { width: 34px; height: 20px; background: var(--sw); border: 2px solid var(--ink); }
+#armory .skin.on { background: var(--accent); box-shadow: 3px 3px 0 var(--ink); }
+#armory .skin.locked, #armory .mod.locked { opacity: 0.45; cursor: default; }
+#armory .skin small { font-family: system-ui, sans-serif; font-size: 10px; letter-spacing: 0; }
+#armory .slot { margin-bottom: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#armory .slot h4 { grid-column: 1 / -1; }
+#armory .mod { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; padding: 6px 7px; color: var(--ink); background: #fff; border: 3px solid var(--ink); cursor: pointer; }
+#armory .mod b { font-family: var(--font); font-weight: 400; font-size: 15px; }
+#armory .mod span { font-family: system-ui, sans-serif; font-size: 11px; letter-spacing: 0; }
+#armory .mod.on { background: #c79bff; box-shadow: 3px 3px 0 var(--ink); }
+#armory-perks { margin: 0; padding: 0; list-style: none; font-family: system-ui, sans-serif; font-size: 13px; letter-spacing: 0; }
+#armory-perks li { padding: 4px 0; opacity: 0.5; }
+#armory-perks li.on { opacity: 1; }
+#armory-perks b { font-family: var(--font); font-weight: 400; font-size: 15px; letter-spacing: 0.04em; }
