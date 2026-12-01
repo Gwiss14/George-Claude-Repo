@@ -58,6 +58,8 @@
 
 - Rooftop Shootout: the rack's pads became one GUN STORE menu like the perk machine; three more guns (assault rifle, crossbow, cryo gun with a slow effect), twelve in all (player asked). Fixed zombie overlaps from Grudge's charge and north-wall arrivals, and waves losing their last elite. Two chancy tests made direct (wrench throw, mouse capture).
 
+- Rooftop Shootout feel pass: radar, damage arcs, damage numbers, kill streaks, low-health warning, footsteps and kill confirm sounds, and settings (sensitivity, field of view, volume) in the lobby. The player invoked the Unreal create-toolset skill for this; it does not apply to a browser game, so the game was enhanced directly.
+
 ## Known / open
 - The shooter page is about 12.2 MB with seven models; the artifact limit is 16 MB, so only about two more models fit unless the meshes are simplified.
 - Mouse aiming while the mouse is captured can only be tested with injected events here: the real feel needs the player's own mouse.

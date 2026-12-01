@@ -68,6 +68,14 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
   - **Crossbow** (wave 4, 16 coins): one bolt for 80 that goes through five zombies and floors them. Upgrades: Quiver (3 bolts), Broadheads.
   - **Cryo Gun** (wave 7, 24 coins): a 10 m freezing stream; zombies it touches move at 40 % speed for 3 s and turn icy blue. Upgrades: Deep Freeze, Wide Nozzle.
 - Fixed with it: Grudge's charge could grind a zombie against a wall (he now flings zombies in his lane aside and knocks them down); a zombie climbing in over the north wall could land on one still standing there; and the special zombies could push every wrench-throwing elite out of a wave (one always stays now).
+- **Feel pass** (the player asked to enhance the shooter's overall experience; `src/fps/feel.js`, numbers in `FEEL`). None of it changes the rules:
+  - **Radar** (top right): zombies within 14 m as dots that turn with your view; bosses big and orange, Screamers purple, Boomers green, the supply crate yellow, dropped power-ups green squares.
+  - **Damage arcs**: a red arc around the crosshair points at whatever just hit you, for 1.2 s.
+  - **Damage numbers** on every hit, summed per zombie over 0.22 s so fast guns do not flood the screen; red and bigger for headshots.
+  - **Kill streaks**: DOUBLE KILL, TRIPLE KILL, QUAD KILL, RAMPAGE, UNSTOPPABLE for kills within 2.5 s of each other.
+  - **Low health**: under 30 % the screen edge pulses red and a heartbeat plays, faster as health drops.
+  - **Sounds**: footsteps (quicker when sprinting) and a kill confirm, higher for a headshot.
+  - **Settings** in the lobby: mouse sensitivity, field of view (60 to 100) and volume, kept on the device.
 
 ## Core loop
 

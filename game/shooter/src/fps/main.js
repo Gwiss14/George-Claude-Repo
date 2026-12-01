@@ -10,6 +10,7 @@ import { FpsHud } from './fpsHud.js';
 import { Debug } from '../ui/debug.js';
 import { Profile, XP } from './progress.js';
 import { Armory } from './armory.js';
+import { Feel } from './feel.js';
 import { WEAPON_PADS, SPAWN_X } from '../game/level.js';
 import { POWER_PADS, UPGRADE_PAD, MODES, MYSTERY_PAD, PERK_PAD } from './setup.js';
 import { MAPS, MAP_SOLID_HEIGHT, applyMap } from './maps.js';
@@ -48,6 +49,7 @@ input.onSens = (v) => hud.show(`MOUSE SENSITIVITY ${Math.round(v * 100)}%`);
 // closing a panel with a click hands the mouse straight back to aiming (no extra click, no stray shot)
 for (const id of ['offer-go', 'armory-close', 'maps-close', 'end-restart']) document.getElementById(id).addEventListener('click', () => input.lock());
 const armory = new Armory(profile);
+const feel = new Feel({ game, view, hud, input });
 
 // MAP chooser: pick a map; the page reloads into it (a run in progress is given up)
 const mapsEl = document.getElementById('maps');
@@ -155,9 +157,10 @@ function frame(now) {
   input.lookMul = game.juno.aiming ? CONFIG.fps.scopeFov / CONFIG.fps.fov : 1; // slower aim through the scope
   view.render(acc / step, dt, now / 1000);
   hud.update(dt);
+  feel.update(dt);
   debug.update(dt);
 }
 requestAnimationFrame(frame);
 if (!params.has('fresh') && !params.has('bot') && !params.has('nolobby')) showMaps(true);
 
-Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId, __modes: MODES, __lobby: mapChooser, __layout: { WEAPON_PADS, POWER_PADS, UPGRADE_PAD, SPAWN_X, MYSTERY_PAD, PERK_PAD }, __hud: hud });
+Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId, __modes: MODES, __lobby: mapChooser, __feel: feel, __layout: { WEAPON_PADS, POWER_PADS, UPGRADE_PAD, SPAWN_X, MYSTERY_PAD, PERK_PAD }, __hud: hud });

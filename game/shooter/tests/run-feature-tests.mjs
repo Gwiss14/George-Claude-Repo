@@ -700,9 +700,11 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   // the three new guns
   const clear = () => p.evaluate(() => { const g = window.__game, j = g.juno; g.waveTimer = 999; g.waveIndex = 0; g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); j.x = j.px = 0; j.z = j.pz = 1; window.__input.state.yaw = Math.PI; window.__input.state.pitch = -0.15; });
   const row = (n) => p.evaluate((n) => { const g = window.__game, j = g.juno; for (let i = 0; i < n; i++) { g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; e.x = e.px = 0; e.z = e.pz = j.z - 3 - i * 1.5; e.state = 'circle'; e.cooldown = 999; e.hp = e.maxHp = 200; e.side = null; } }, n);
-  await clear(); await row(3);
+  await clear();
   await p.evaluate(() => { window.__game.gun = window.__game.makeGun('crossbow'); }); await wait(0.1);
-  const xbow = await p.evaluate(() => { const g = window.__game; g.tryFire(); return g.liveEnemies().map((e) => [e.maxHp - e.hp, e.state]); });
+  // placed and shot in the same instant: left alone, the zombies strafe out of the line
+  const xbow = await p.evaluate(() => { const g = window.__game, j = g.juno; for (let i = 0; i < 3; i++) { g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; e.x = e.px = 0; e.z = e.pz = j.z - 3 - i * 1.5; e.state = 'circle'; e.hp = e.maxHp = 200; e.side = null; }
+    g.tryFire(); return g.liveEnemies().map((e) => [e.maxHp - e.hp, e.state]); });
   await clear(); await row(1);
   await p.evaluate(() => { window.__game.gun = window.__game.makeGun('cryo'); }); await wait(0.1);
   await p.keyboard.down('KeyF'); await wait(0.4); await p.keyboard.up('KeyF');
@@ -721,6 +723,48 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   if (!(cryo.chilled && cryo.mul === 0.4 && cryo.speed > 0.3 && cryo.speed < 1.5)) fail(`cryo gun: ${JSON.stringify(cryo)}`);
   if (!(ar.shots >= 6 && ar.shots <= 10 && ar.dealt >= 26 && tabs === 12 /* the target strafes, so not every shot lands */)) fail(`assault rifle: ${JSON.stringify([ar, tabs])}`);
   if (S.errors.length) fail(`gun store errors: ${S.errors}`);
+  await p.close();
+}
+
+// ---- 7k. feel: radar, damage arcs and numbers, kill streaks, low health, settings ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh');
+  await p.waitForFunction(() => window.__game && window.__feel && window.__view.zombies.ready, null, { timeout: 60000 });
+  const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
+  // zombies ahead, behind and to the right show on the radar where they are
+  await p.evaluate(() => { const g = window.__game, j = g.juno; g.waveTimer = 999; g.waveIndex = 0; g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); j.x = j.px = 0; j.z = j.pz = 0; window.__input.state.yaw = Math.PI;
+    for (const [x, z] of [[0, -5], [0, 4], [4, 0]]) { g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; e.x = e.px = x; e.z = e.pz = z; e.state = 'circle'; e.cooldown = 999; e.side = null; e.speedHold = true; } });
+  await wait(0.15);
+  const radar = await p.evaluate(() => { const c = document.getElementById('radar'), x = c.getContext('2d'), R = c.width / 2, k = (R - 6) / 14;
+    const red = (px, py) => { const d = x.getImageData(Math.round(px) - 3, Math.round(py) - 3, 7, 7).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 120 && d[i + 2] < 120) n++; return n > 3; };
+    const g = window.__game, j = g.juno, es = g.liveEnemies(), at = (e) => { const a = window.__feel.bearing(e.x, e.z), dd = Math.hypot(e.x - j.x, e.z - j.z) * k; return red(R + Math.sin(a) * dd, R - Math.cos(a) * dd); };
+    // facing north (-z): the zombie at z -5 is ahead (up), z +4 behind (down), and x +4 is to the west of north-facing... the bearing says which side
+    return { dots: es.map(at), ahead: +window.__feel.bearing(0, -5).toFixed(2), behind: +Math.abs(window.__feel.bearing(0, 4)).toFixed(2), side: +window.__feel.bearing(4, 0).toFixed(2) }; });
+  // hurt from behind: a damage arc appears; low health turns the edge red
+  await p.evaluate(() => { const g = window.__game, j = g.juno, e = g.liveEnemies().find((f) => f.z > 3); j.invuln = 0; g.hurtJuno(75, { vx: 0, vz: -1, push: 0.1, owner: e.uid }); });
+  await wait(0.2);
+  const hurt = await p.evaluate(() => ({ arcs: document.querySelectorAll('#arcs i').length, low: document.getElementById('lowhp').classList.contains('show'), hp: window.__game.juno.hp }));
+  await p.screenshot({ path: OUT + 'feel.png' });
+  // three quick kills: damage numbers, and a streak callout
+  await p.evaluate(() => { const g = window.__game; for (const e of g.liveEnemies()) g.applyShot(e, 999, false, g.gunDef, 1, { x: e.x, y: 1.2, z: e.z }); });
+  await wait(0.35);
+  const kills = await p.evaluate(() => ({ streak: document.getElementById('streak').textContent, shown: document.getElementById('streak').classList.contains('show'), numbers: document.querySelectorAll('.pop.dmg').length }));
+  // settings in the lobby change the game and are remembered
+  await p.keyboard.press('KeyM'); await p.waitForSelector('#maps:not([hidden])');
+  await p.evaluate(() => { for (const [id, v] of [['set-sens', 1.8], ['set-fov', 90], ['set-vol', 0.25]]) { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input')); } });
+  const set = await p.evaluate(() => ({ sens: window.__input.sens, fov: window.__config.fps.fov, vol: window.__view.sfx.volume, label: document.getElementById('set-fov-val').textContent, saved: JSON.parse(localStorage.getItem('rts-settings')) }));
+  await p.screenshot({ path: OUT + 'settings.png' });
+  await p.click('#maps-close', { force: true }); await wait(0.3);
+  const fovNow = await p.evaluate(() => window.__view.camera.fov);
+  out.feel = { radar, hurt, kills, set, fovNow, errors: errs() };
+  const F = out.feel;
+  if (!(radar.dots.every(Boolean) && radar.ahead === 0 && radar.behind > 3 && Math.abs(Math.abs(radar.side) - 1.57) < 0.02)) fail(`radar: ${JSON.stringify(radar)}`);
+  if (!(hurt.arcs === 1 && hurt.low && hurt.hp === 25)) fail(`damage arc / low health: ${JSON.stringify(hurt)}`);
+  if (!(kills.streak === 'TRIPLE KILL' && kills.shown && kills.numbers >= 2 /* the third zombie is behind the camera: no number is drawn there */)) fail(`streak / numbers: ${JSON.stringify(kills)}`);
+  if (!(set.sens === 1.8 && set.fov === 90 && set.vol === 0.25 && set.label === '90°' && set.saved.fov === 90 && Math.abs(fovNow - 90) < 1)) fail(`settings: ${JSON.stringify([set, fovNow])}`);
+  if (F.errors.length) fail(`feel errors: ${F.errors}`);
   await p.close();
 }
 

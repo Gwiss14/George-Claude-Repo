@@ -3,6 +3,7 @@
 export class Sfx {
   constructor() {
     this.ctx = null;
+    this.volume = 1; // 0..1, set from the lobby's settings
     const unlock = () => {
       if (!this.ctx) {
         try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { this.ctx = null; }
@@ -25,7 +26,7 @@ export class Sfx {
     o.type = type;
     o.frequency.setValueAtTime(freq, t);
     o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
-    g.gain.setValueAtTime(vol, t);
+    g.gain.setValueAtTime(Math.max(0.0001, vol * this.volume), t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g).connect(c.destination);
     o.start(t); o.stop(t + dur + 0.02);
@@ -38,7 +39,7 @@ export class Sfx {
     const d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
     const s = c.createBufferSource(), g = c.createGain();
-    s.buffer = buf; g.gain.value = vol;
+    s.buffer = buf; g.gain.value = vol * this.volume;
     s.connect(g).connect(c.destination);
     s.start();
   }
