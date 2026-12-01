@@ -40,6 +40,30 @@ export class FpsHud extends Hud {
       const n = Number(e.code.replace('Digit', '')); const id = Object.keys(CONFIG.perks)[n - 1];
       if (id && game.buyPerk(id)) this.drawPerks();
     });
+    // the gun store menu (opened with E at the rack); the run waits while it is open
+    this.gunOpen = false;
+    const gunsEl = document.getElementById('guns');
+    this.drawGuns = () => {
+      const list = document.getElementById('guns-list'); list.innerHTML = '';
+      document.getElementById('guns-coins').textContent = game.juno.coins;
+      CONFIG.store.order.forEach((id, i) => {
+        const w = CONFIG.weapons[id], b = document.createElement('button');
+        const held = game.gun.id === id || game.otherGun?.id === id, open = game.unlocked(id);
+        b.dataset.gun = id; b.className = held ? 'held' : open ? '' : 'locked';
+        b.innerHTML = `<b>${i < 9 ? `${i + 1}. ` : ''}${NAMES[id]}</b><span>${CONFIG.store.text[id]}</span><em>${!open ? (game.gg ? 'GUN GAME' : `wave ${w.unlockWave}`) : `${w.cost} coins${held ? '<br><small>REFILL</small>' : ''}`}</em>`;
+        b.disabled = !open || game.juno.coins < w.cost;
+        b.addEventListener('click', () => { if (game.buyGun(id)) this.drawGuns(); });
+        list.appendChild(b);
+      });
+    };
+    this.showGuns = (on) => { this.gunOpen = on; gunsEl.hidden = !on; if (on) { this.drawGuns(); try { document.exitPointerLock?.(); } catch { /* fine */ } } };
+    document.getElementById('guns-close').addEventListener('click', () => { this.showGuns(false); input.lock?.(); });
+    window.addEventListener('keydown', (e) => {
+      if (!this.gunOpen) return;
+      if (e.code === 'Escape' || e.code === 'KeyE') { if (!e.repeat) setTimeout(() => this.showGuns(false), 0); }
+      const id = CONFIG.store.order[Number(e.code.replace('Digit', '')) - 1];
+      if (id && game.buyGun(id)) this.drawGuns();
+    });
     this.seen = {};
     window.addEventListener('keydown', (e) => { // 1 / 2 / 3 buy a deal, Enter starts the next wave
       if (!game.offer) return;
@@ -85,7 +109,9 @@ export class FpsHud extends Hud {
       if (ev.type === 'reset') { document.getElementById('twist').hidden = true; this.warns = []; }
       if (ev.type === 'sideSpawn') (this.warns ||= []).push({ uid: ev.uid, t: CONFIG.sides.warn });
       if (ev.type === 'perkMenu') this.showPerks(true);
-      if (ev.type === 'reset') { this.showPerks(false); this.chipsHtml = null; }
+      if (ev.type === 'gunMenu') this.showGuns(true);
+      if (ev.type === 'buy') setTimeout(() => this.show(ev.refill ? `${NAMES[ev.weapon]} refilled` : `${NAMES[ev.weapon]}!`), 0);
+      if (ev.type === 'reset') { this.showPerks(false); this.showGuns(false); this.chipsHtml = null; }
       if (ev.type === 'perk') this.show(`${CONFIG.perks[ev.perk].name}!`);
       if (ev.type === 'revive') this.show('SECOND WIND!');
       if (ev.type === 'crate') this.show('SUPPLY CRATE! STAND BY IT');
@@ -193,12 +219,7 @@ export class FpsHud extends Hud {
     // the buy prompt speaks shooter: E or BUY, and gun names
     const pad = g.phase === 'playing' ? g.padUnder(g.juno) : null;
     const touch = document.body.classList.contains('touch');
-    if (pad) {
-      const w = CONFIG.weapons[pad.weapon], name = NAMES[pad.weapon];
-      if (!g.unlocked(pad.weapon)) this.padPrompt.textContent = `${name} unlocks at wave ${w.unlockWave}`;
-      else if (g.juno.coins >= w.cost) this.padPrompt.textContent = `${touch ? 'BUY' : 'E'} to buy ${name} · ${w.cost} coins`;
-      else this.padPrompt.textContent = `${name} costs ${w.cost} coins`;
-    }
+    if (pad) { this.padPrompt.textContent = `${touch ? 'BUY' : 'E'} to open the GUN STORE`; this.padPrompt.classList.remove('poor'); }
     // power-up station pads
     const pow = g.phase === 'playing' && !pad ? g.powerPadUnder(g.juno) : null;
     if (pow) {

@@ -4,6 +4,7 @@
 
 import { CONFIG } from '../config.js';
 import { Game } from '../game/game.js';
+import { SPAWN_X } from '../game/level.js';
 import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD, MYSTERY_BOX, MYSTERY_PAD, PERK_MACHINE, PERK_PAD } from './setup.js';
 
 const TAU = Math.PI * 2;
@@ -73,7 +74,11 @@ export class FpsGame extends Game {
       if (n < M.from) continue;
       let want = Math.min(M.max, 1 + Math.floor((n - M.from) / M.every));
       for (const swap of ['crow', 'crow_elite']) {
-        for (let i = list.length - 1; i >= 0 && want > 0 && left > 0; i--) if (list[i] === swap) { list[i] = kind; want--; left--; }
+        for (let i = list.length - 1; i >= 0 && want > 0 && left > 0; i--) {
+          if (list[i] !== swap) continue;
+          if (swap === 'crow_elite' && list.filter((k) => k === 'crow_elite').length <= 1) break; // one wrench thrower always stays
+          list[i] = kind; want--; left--;
+        }
       }
     }
     return [list[0], ...list.slice(1).sort(() => Math.random() - 0.5)];
@@ -133,6 +138,7 @@ export class FpsGame extends Game {
     if (this.updateCharge(e, dt)) return;
     super.updateEnemy(e, dt);
     if (e.buffed) { e.vx *= CONFIG.screamer.speed; e.vz *= CONFIG.screamer.speed; }
+    if (e.chillT > 0) { e.chillT -= dt; e.vx *= e.chillMul; e.vz *= e.chillMul; } // frozen by the cryo gun
     if (e.enraged) { e.vx *= CONFIG.reaper.enrageSpeed; e.vz *= CONFIG.reaper.enrageSpeed; }
     const sp = this.twistDef?.speed; if (sp) { e.vx *= sp; e.vz *= sp; }
   }
@@ -185,6 +191,7 @@ export class FpsGame extends Game {
       if (m.blastMul) d.blast *= m.blastMul;
       if (m.moveMul) d.moveMul = m.moveMul;
       if (m.scope) d.scope = true;
+      if (m.chillTime) d.chill = { ...d.chill, time: d.chill.time * m.chillTime };
       if (m.burnMul) d.burn = { ...d.burn, dps: d.burn.dps * m.burnMul };
       if (m.chainAdd) d.chain = { ...d.chain, jumps: d.chain.jumps + m.chainAdd };
     }
@@ -350,6 +357,15 @@ export class FpsGame extends Game {
     } else if (c.phase === 'run') {
       e.vx = c.dx * C.speed; e.vz = c.dz * C.speed; e.yaw = Math.atan2(c.dx, c.dz);
       c.grace -= dt;
+      // he tramples his own: zombies in the lane are flung out sideways and knocked down, not ground against a wall
+      for (const o of this.fighters) {
+        if (o === e || o.team !== 'enemy' || o.state === 'defeated') continue;
+        const ox = o.x - e.x, oz = o.z - e.z;
+        if (Math.hypot(ox, oz) > e.radius + o.radius + 0.25) continue;
+        const side = ox * c.dz - oz * c.dx >= 0 ? 1 : -1; // which side of the lane it is on
+        o.kx += c.dz * side * 26; o.kz += -c.dx * side * 26;
+        if (CONFIG.enemies[o.kind].downTime > 0 && o.state !== 'knocked_down') { if (o.token) this.releaseToken(o, 1); this.setState(o, 'knocked_down'); }
+      }
       if (Math.hypot(j.x - e.x, j.z - e.z) < e.radius + j.radius + 0.35 && this.canBeHit(j)) {
         this.hurtJuno(Math.round(C.damage * (e.dmgMul || 1)), { vx: c.dx, vz: c.dz, push: C.push, owner: e.uid });
         if (j.state === 'hurt') this.setState(j, 'knocked_down');
@@ -385,6 +401,8 @@ export class FpsGame extends Game {
   spawnEnemy(kind) {
     super.spawnEnemy(kind);
     const e = this.fighters[this.fighters.length - 1], S = CONFIG.sides, t = this.twistDef;
+    // the north wall: if another zombie is still standing where this one climbs in, take another spot along it
+    for (let i = 0; i < SPAWN_X.length && this.crowded(e, e); i++) { const x = SPAWN_X[(this.spawnCount + i) % SPAWN_X.length]; e.x = e.px = e.entryX = x; }
     if (t?.hp) e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * t.hp));
     if (t?.dmg) e.dmgMul *= t.dmg;
     // over another wall?
@@ -643,13 +661,26 @@ export class FpsGame extends Game {
     this.emit({ type: 'reload', gun: gun.id, time: def.reload });
   }
 
-  tryBuy(pad) {
-    const j = this.juno, w = CONFIG.weapons[pad.weapon];
-    if (!this.unlocked(pad.weapon)) { this.emit({ type: 'buyFail', weapon: pad.weapon, locked: w.unlockWave }); return; }
-    if (j.coins < w.cost) { this.emit({ type: 'buyFail', weapon: pad.weapon, need: w.cost - j.coins }); return; }
+  // the pad in front of the rack opens the GUN STORE menu
+  tryBuy() { this.emit({ type: 'gunMenu' }); }
+
+  // buy a gun from the store menu
+  buyGun(id) {
+    const j = this.juno, w = CONFIG.weapons[id];
+    if (!w || !CONFIG.guns[id]) return false;
+    if (this.gg) { this.emit({ type: 'buyFail', weapon: id, locked: 'GUN GAME' }); return false; }
+    if (!this.unlocked(id)) { this.emit({ type: 'buyFail', weapon: id, locked: w.unlockWave }); return false; }
+    if (j.coins < w.cost) { this.emit({ type: 'buyFail', weapon: id, need: w.cost - j.coins }); return false; }
+    if (this.gun.id === id || this.otherGun?.id === id) { // already carried: a refill instead of a second copy
+      const held = this.gun.id === id ? this.gun : this.otherGun, d = this.defFor(id);
+      j.coins -= w.cost; held.mag = d.mag; held.reserve = d.ammo; held.reloading = 0;
+      this.emit({ type: 'buy', weapon: id, refill: true });
+      return true;
+    }
     j.coins -= w.cost;
-    this.giveGun(pad.weapon);
-    this.emit({ type: 'buy', weapon: pad.weapon });
+    this.giveGun(id);
+    this.emit({ type: 'buy', weapon: id });
+    return true;
   }
 
   eye() {
@@ -728,6 +759,7 @@ export class FpsGame extends Game {
       this.applyShot(t, rec.damage, rec.head, def, rec.pellets, rec.point);
     }
     if (def.burn) for (const t of perTarget.keys()) if (t.state !== 'defeated') { t.burnT = def.burn.time; t.burnDps = def.burn.dps * this.power('damage'); }
+    if (def.chill) for (const t of perTarget.keys()) if (t.state !== 'defeated') { t.chillT = def.chill.time; t.chillMul = def.chill.slow; }
     if (def.chain && perTarget.size) this.chainFrom([...perTarget.keys()][0], def, dmgMul);
     const landed = blastAt ? this.lastBlastHits > 0 : perTarget.size > 0;
     if (landed) {

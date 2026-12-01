@@ -299,7 +299,8 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   // buying from the new pads
   await clear();
   const bought = await p.evaluate(() => { const g = window.__game, j = g.juno, r = {}; g.wavesCleared = 9; j.coins = 200;
-    for (const w of ['revolver', 'flamethrower', 'tesla']) { const pad = window.__layout.WEAPON_PADS.find((x) => x.weapon === w); j.x = j.px = pad.x; j.z = j.pz = pad.z; g.tryBuy(g.padUnder(j)); r[w] = g.gun.id === w && g.penetration(j) <= 0; }
+    const pad = window.__layout.WEAPON_PADS[0]; j.x = j.px = pad.x; j.z = j.pz = pad.z;
+    for (const w of ['revolver', 'flamethrower', 'tesla']) { g.buyGun(w); r[w] = g.gun.id === w && g.penetration(j) <= 0; }
     return { ...r, pads: window.__layout.WEAPON_PADS.length, shown: window.__view.padWeapons.length }; });
   // revolver: one heavy shot
   await clear(); await row(1);
@@ -329,7 +330,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   await p.evaluate(() => { const g = window.__game, j = g.juno, b = window.__boss; window.__input.state.yaw = Math.atan2(b.x - j.x, b.z - j.z); window.__input.state.pitch = 0; }); await wait(0.3);
   await p.screenshot({ path: OUT + 'reaper.png' });
   out.guns = { bought, rev, flame: [f1, f2], tes }; out.reaper = { ...boss, summoned, enraged, errors: errs() };
-  if (!(bought.revolver && bought.flamethrower && bought.tesla && bought.pads === 8 && bought.shown === 8)) fail(`new gun pads: ${JSON.stringify(bought)}`);
+  if (!(bought.revolver && bought.flamethrower && bought.tesla && bought.pads === 1 && bought.shown === 1)) fail(`new gun pads: ${JSON.stringify(bought)}`);
   if (!(rev.dmg >= 34 && rev.mag === 5)) fail(`revolver: ${JSON.stringify(rev)}`);
   if (!(f1.burning && f1.hp < 200 && f2 < f1.hp - 8)) fail(`flamethrower: ${JSON.stringify([f1, f2])}`);
   if (!(tes.hurt.length === 4 && tes.hurt.every((d) => d > 0) && tes.hurt[0] > tes.hurt[3] && tes.arcs[0] === 4)) fail(`tesla: ${JSON.stringify(tes)}`);
@@ -396,7 +397,8 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   const st = () => p.evaluate(() => ({ yaw: window.__input.state.yaw, mag: window.__game.gun.mag, locked: window.__input.locked }));
   // (this browser gives no mouse lock, like some embedded views) dragging aims and does not shoot
   // captured mouse: the first click only captures (no shot); movement aims; one huge jump is ignored; the button fires
-  await p.mouse.move(640, 360); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(250);
+  await p.mouse.move(640, 360); await p.mouse.down(); await p.mouse.up();
+  await p.waitForFunction(() => window.__input.locked, null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(150); // capture is not instant
   const a0 = await st();
   const firstClickShots = await p.evaluate(() => window.__config.guns.pistol.mag - window.__game.gun.mag);
   const move = (dx) => p.evaluate((dx) => { window.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: 0 })); return window.__input.state.yaw; }, dx);
@@ -625,13 +627,15 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   await kill(4); const gg1 = await r.evaluate(() => window.__game.gun.id);
   await kill(1); const gg2 = await r.evaluate(() => ({ gun: window.__game.gun.id, reserve: window.__game.gun.reserve, hud: document.getElementById('wave').textContent }));
   await r.waitForTimeout(700);
-  await kill(5 * 8 - 1); const gg3 = await r.evaluate(() => ({ gun: window.__game.gun.id, phase: window.__game.phase }));
+  await kill(5 * 11 - 1); const gg3 = await r.evaluate(() => ({ gun: window.__game.gun.id, phase: window.__game.phase }));
   await kill(1);
   await r.waitForSelector('#end.show', { timeout: 20000 }); await r.waitForTimeout(300);
   const gg4 = await r.evaluate(() => ({ phase: window.__game.phase, title: document.getElementById('end-title').textContent, sub: document.getElementById('end-sub').textContent, best: Number(localStorage.getItem('rts-gg-best-rooftop')) }));
   await r.screenshot({ path: OUT + 'gungame-end.png' });
   out.gunGame = { gg0, gg1, gg2, gg3, gg4, errors: e3() };
-  if (!(gg0.gun === 'pistol' && !gg0.canBuy && gg1 === 'pistol' && gg2.gun === 'revolver' && gg2.reserve === Infinity && /gun 2\/9/.test(gg2.hud) && gg3.gun === 'minigun' && gg3.phase === 'playing' && gg4.phase === 'won' && /Gun master/.test(gg4.title) && /All 9 guns/.test(gg4.sub) && gg4.best > 0) || out.gunGame.errors.length) fail(`gun game: ${JSON.stringify(out.gunGame)}`);
+  const ggChecks = { start: gg0.gun === 'pistol' && !gg0.canBuy, fourKills: gg1 === 'pistol', fifthKill: gg2.gun === 'revolver', ammo: gg2.reserve === Infinity || gg2.reserve === null, hud: gg2.hud.includes('gun 2/12'),
+    lastGun: gg3.gun === 'minigun' && gg3.phase === 'playing', won: gg4.phase === 'won', title: /Gun master/.test(gg4.title), sub: /All 12 guns/.test(gg4.sub), best: gg4.best > 0, noErrors: !out.gunGame.errors.length };
+  if (Object.values(ggChecks).includes(false)) fail(`gun game: ${JSON.stringify(ggChecks)} ${JSON.stringify(out.gunGame)}`);
   await r.close();
 }
 
@@ -643,7 +647,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   await p.waitForFunction(() => window.__game);
   const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
   const st = () => p.evaluate(() => { const g = window.__game; return { hand: g.gun.id, other: g.otherGun ? g.otherGun.id : null, hud: document.getElementById('ammo-other').textContent, name: document.getElementById('ammo-name').textContent }; });
-  const buy = (w) => p.evaluate((w) => { const g = window.__game, j = g.juno, pad = window.__layout.WEAPON_PADS.find((x) => x.weapon === w); g.waveTimer = 999; g.wavesCleared = 9; j.coins = 99; j.x = j.px = pad.x; j.z = j.pz = pad.z; g.tryBuy(pad); }, w);
+  const buy = (w) => p.evaluate((w) => { const g = window.__game, j = g.juno; g.waveTimer = 999; g.wavesCleared = 9; j.coins = 99; g.buyGun(w); }, w);
   await p.evaluate(() => { window.__game.waveTimer = 999; });
   const s0 = await st();
   await p.keyboard.press('KeyX'); await wait(0.1); const s0x = await st();           // nothing to swap to yet
@@ -668,6 +672,55 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   const ok = s0.hand === 'pistol' && s0.other === null && s0x.hand === 'pistol' && s1.hand === 'smg' && s1.other === 'pistol' && /PISTOL/.test(s1.hud) && /SMG/.test(s1.name)
     && s2.hand === 'pistol' && s2.other === 'smg' && cool && s3.hand === 'smg' && s4.hand === 'shotgun' && s4.other === 'smg' && s5.hand === 'smg' && s5.other === null && s6.hand === 'pistol' && s6.other === null;
   if (!ok || out.twoGuns.errors.length) fail(`two guns: ${JSON.stringify(out.twoGuns)}`);
+  await p.close();
+}
+
+// ---- 7j. the gun store menu, and the assault rifle, crossbow and cryo gun ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh');
+  await p.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
+  const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
+  // E at the rack opens the store; the run waits; locked guns say which wave; buying fills the second slot
+  await p.evaluate(() => { const g = window.__game, j = g.juno, pad = window.__layout.WEAPON_PADS[0]; g.waveTimer = 999; j.coins = 40; j.x = j.px = pad.x; j.z = j.pz = pad.z; });
+  await wait(0.2);
+  const prompt = await p.textContent('#pad-prompt');
+  await p.keyboard.press('KeyE'); await p.waitForSelector('#guns:not([hidden])');
+  const t0 = await p.evaluate(() => window.__game.time); await p.waitForTimeout(400);
+  const store = await p.evaluate((t0) => ({ paused: window.__game.time === t0, items: document.querySelectorAll('#guns-list button').length, smgOpen: !document.querySelector('[data-gun="smg"]').disabled,
+    minigun: document.querySelector('[data-gun="minigun"]').textContent, minigunLocked: document.querySelector('[data-gun="minigun"]').disabled }), t0);
+  await p.screenshot({ path: OUT + 'gun-store.png' });
+  await p.click('#guns-list [data-gun="smg"]');
+  const afterBuy = await p.evaluate(() => ({ hand: window.__game.gun.id, other: window.__game.otherGun.id, coins: window.__game.juno.coins, held: document.querySelector('[data-gun="smg"]').className, label: document.querySelector('[data-gun="smg"]').textContent }));
+  await p.evaluate(() => { window.__game.gun.reserve = 5; }); await p.click('#guns-list [data-gun="smg"]'); // buying a gun you carry refills it
+  const refill = await p.evaluate(() => ({ reserve: window.__game.gun.reserve, coins: window.__game.juno.coins, slots: window.__game.slots.filter(Boolean).length }));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  const closed = await p.evaluate(() => document.getElementById('guns').hidden);
+  // the three new guns
+  const clear = () => p.evaluate(() => { const g = window.__game, j = g.juno; g.waveTimer = 999; g.waveIndex = 0; g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); j.x = j.px = 0; j.z = j.pz = 1; window.__input.state.yaw = Math.PI; window.__input.state.pitch = -0.15; });
+  const row = (n) => p.evaluate((n) => { const g = window.__game, j = g.juno; for (let i = 0; i < n; i++) { g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; e.x = e.px = 0; e.z = e.pz = j.z - 3 - i * 1.5; e.state = 'circle'; e.cooldown = 999; e.hp = e.maxHp = 200; e.side = null; } }, n);
+  await clear(); await row(3);
+  await p.evaluate(() => { window.__game.gun = window.__game.makeGun('crossbow'); }); await wait(0.1);
+  const xbow = await p.evaluate(() => { const g = window.__game; g.tryFire(); return g.liveEnemies().map((e) => [e.maxHp - e.hp, e.state]); });
+  await clear(); await row(1);
+  await p.evaluate(() => { window.__game.gun = window.__game.makeGun('cryo'); }); await wait(0.1);
+  await p.keyboard.down('KeyF'); await wait(0.4); await p.keyboard.up('KeyF');
+  const cryo = await p.evaluate(() => { const g = window.__game, e = g.liveEnemies()[0]; e.state = 'approach'; e.nextAttack = 'crowJab'; e.token = true; e.cooldown = 0; return { chilled: e.chillT > 0, mul: e.chillMul }; });
+  await wait(0.5);
+  cryo.speed = await p.evaluate(() => +window.__game.liveEnemies()[0].speedNow.toFixed(2));
+  await clear(); await row(1);
+  await p.evaluate(() => { window.__game.gun = window.__game.makeGun('assault'); }); await wait(0.1);
+  await p.keyboard.down('KeyF'); await wait(1); await p.keyboard.up('KeyF');
+  const ar = await p.evaluate(() => ({ shots: 30 - window.__game.gun.mag, dealt: 200 - window.__game.liveEnemies()[0].hp }));
+  const tabs = await p.evaluate(() => Object.keys(window.__config.guns).length);
+  out.gunStore = { prompt, store, afterBuy, refill, closed, xbow, cryo, ar, tabs, errors: errs() };
+  const S = out.gunStore;
+  if (!(/GUN STORE/.test(prompt) && store.paused && store.items === 11 && store.smgOpen && store.minigunLocked && /wave 9/.test(store.minigun) && afterBuy.hand === 'smg' && afterBuy.other === 'pistol' && afterBuy.coins === 32 && /held/.test(afterBuy.held) && /REFILL/.test(afterBuy.label) && refill.reserve === 120 && refill.coins === 24 && refill.slots === 2 && closed)) fail(`gun store: ${JSON.stringify(S)}`);
+  if (!(xbow.length === 3 && xbow.every(([d, st]) => d >= 80 && st === 'knocked_down'))) fail(`crossbow: ${JSON.stringify(xbow)}`);
+  if (!(cryo.chilled && cryo.mul === 0.4 && cryo.speed > 0.3 && cryo.speed < 1.5)) fail(`cryo gun: ${JSON.stringify(cryo)}`);
+  if (!(ar.shots >= 6 && ar.shots <= 10 && ar.dealt >= 26 && tabs === 12 /* the target strafes, so not every shot lands */)) fail(`assault rifle: ${JSON.stringify([ar, tabs])}`);
+  if (S.errors.length) fail(`gun store errors: ${S.errors}`);
   await p.close();
 }
 

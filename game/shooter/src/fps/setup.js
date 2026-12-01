@@ -41,7 +41,8 @@ CONFIG.weapons = {
   minigun:  { unlockWave: 9, cost: 30 },
   padRadius: 0.45,
 };
-['smg', 'shotgun', 'rifle', 'launcher', 'minigun'].forEach((w, i) => { WEAPON_PADS[i].weapon = w; });
+// One pad in front of the rack opens the GUN STORE menu (see the end of this file); an SMG turns above it as its sign.
+WEAPON_PADS.splice(0, WEAPON_PADS.length, { weapon: 'smg', x: 4.6, z: -3.6 });
 
 // Orange elites mostly stay back and throw wrenches; every third attack is a jab.
 CONFIG.attacks.eliteThrow = { length: 0.8, lands: 0.55, ends: 0.6, damage: 8, reach: 7, push: 0.6, knockdown: false, ranged: true };
@@ -133,7 +134,7 @@ CONFIG.move = {
   dashRecharge: 2.6,    // s for each charge
 };
 
-// Three more guns on a third row of pads in front of the rack (player asked: "add new guns").
+// Three more guns (player asked: "add new guns").
 //   revolver: six heavy, accurate shots       flamethrower: short range, sets zombies on fire
 //   tesla: the bolt jumps on to nearby zombies
 // burn: damage per second and seconds, refreshed by every hit.  chain: jumps, metres per jump, damage kept per jump.
@@ -143,10 +144,6 @@ Object.assign(CONFIG.guns, {
   tesla:        { damage: 26, pellets: 1, rate: 2.5, mag: 12,  reload: 2.0, spread: 0.01,  range: 30,  push: 0.4,  headMul: 1.5, moveMul: 0.95, ammo: 48, chain: { jumps: 3, range: 4.5, keep: 0.7 } },
 });
 Object.assign(CONFIG.weapons, { revolver: { unlockWave: 3, cost: 10 }, flamethrower: { unlockWave: 5, cost: 20 }, tesla: { unlockWave: 8, cost: 28 } });
-{ // the new pads continue the rack's pattern, one row further out
-  const rackX = 4.6, rackZ = -4.45;
-  [['revolver', -0.95], ['flamethrower', 0], ['tesla', 0.95]].forEach(([weapon, dx]) => WEAPON_PADS.push({ weapon, x: rackX + dx, z: rackZ + 2.75 }));
-}
 Object.assign(CONFIG.gunUpgrades, {
   revolver:     [{ name: 'SPEED LOADER', cost: 9,  text: 'reload twice as fast',          mod: { reloadMul: 0.5 } },
                  { name: 'MAGNUM ROUNDS', cost: 14, text: '+50% damage, goes through 2',   mod: { damageMul: 1.5, pierce: 2 } }],
@@ -188,7 +185,7 @@ export const MODES = {
   waves: { name: 'WAVES', text: 'Endless waves with a breather and deals between them. How far can you get?' },
   rush: { name: 'RUSH', text: '3 minutes, no breaks, every gun unlocked. Chain kills for a multiplier and a high score.' },
   boss: { name: 'BOSS RUSH', text: 'Nothing but bosses, one after another, each with more friends. Every gun unlocked, 30 coins to start.' },
-  gungame: { name: 'GUN GAME', text: 'Every 5 kills you are handed the next gun. Get through all nine as fast as you can.' },
+  gungame: { name: 'GUN GAME', text: 'Every 5 kills you are handed the next gun. Get through every gun as fast as you can.' },
 };
 // BOSS RUSH: every wave is a boss wave. Grudge and the Reaper take turns; from wave 3 both come together;
 // each wave adds runners. Deals still come between waves.
@@ -254,3 +251,35 @@ export const PERK_MACHINE = { x: -5.2, z: 4.3, hx: 0.5, hz: 0.3 };
 export const PERK_PAD = { x: -5.2, z: 3.5 };
 
 CONFIG.fps.swapTime = 0.3; // s before a gun just brought up can fire
+
+// GUN STORE (player asked: "make the gun store similar to the perk store"): E on the pad in front of the
+// rack opens a menu of every gun (the run waits), like the PERKS machine, instead of one pad per gun.
+// Three more guns came with it (player asked: "add more guns"), twelve in all:
+//   assault: an all-round automatic rifle       crossbow: one huge bolt that goes through a line and floors them
+//   cryo: a freezing stream; zombies it touches move at 40% speed for 3 s (chill)
+Object.assign(CONFIG.guns, {
+  assault:  { damage: 13, pellets: 1, rate: 8.5, mag: 30, reload: 1.6, spread: 0.022, range: 38, push: 0.2, headMul: 1.8, moveMul: 0.97, ammo: 150 },
+  crossbow: { damage: 80, pellets: 1, rate: 1.0, mag: 1,  reload: 1.1, spread: 0.001, range: 55, push: 1.6, headMul: 2,   moveMul: 1,    ammo: 20, pierce: 5, knockdownPellets: 1 },
+  cryo:     { damage: 4,  pellets: 2, rate: 12,  mag: 80, reload: 2.2, spread: 0.07,  range: 10, push: 0.02, headMul: 1,  moveMul: 0.92, ammo: 160, chill: { slow: 0.4, time: 3 } },
+});
+Object.assign(CONFIG.weapons, { assault: { unlockWave: 2, cost: 12 }, crossbow: { unlockWave: 4, cost: 16 }, cryo: { unlockWave: 7, cost: 24 } });
+Object.assign(CONFIG.gunUpgrades, {
+  assault:  [{ name: 'GRIP',          cost: 10, text: 'half the spread',              mod: { spreadMul: 0.5 } },
+             { name: 'HIGH VELOCITY', cost: 15, text: '+30% damage',                  mod: { damageMul: 1.3 } }],
+  crossbow: [{ name: 'QUIVER',        cost: 10, text: '3 bolts loaded',               mod: { mag: 3 } },
+             { name: 'BROADHEADS',    cost: 16, text: '+50% damage',                  mod: { damageMul: 1.5 } }],
+  cryo:     [{ name: 'DEEP FREEZE',   cost: 14, text: 'zombies stay slow twice as long', mod: { chillTime: 2 } },
+             { name: 'WIDE NOZZLE',   cost: 16, text: '2 more streams, 30% more reach', mod: { pelletsAdd: 2, rangeMul: 1.3 } }],
+});
+Object.assign(CONFIG.mystery.weights, { assault: 3, crossbow: 2, cryo: 2 });
+CONFIG.gunGame.order = ['pistol', 'revolver', 'smg', 'assault', 'shotgun', 'rifle', 'crossbow', 'flamethrower', 'cryo', 'tesla', 'launcher', 'minigun'];
+// the store's shelf order, and one line about each gun
+CONFIG.store = {
+  order: ['smg', 'assault', 'revolver', 'shotgun', 'rifle', 'crossbow', 'flamethrower', 'launcher', 'cryo', 'tesla', 'minigun'],
+  text: {
+    smg: 'fast and loose, 30 rounds', assault: 'the all-rounder: accurate automatic fire', revolver: 'six heavy, accurate shots',
+    shotgun: '8 pellets, floors them up close', rifle: 'long range, goes through 3', crossbow: 'one huge bolt through a whole line',
+    flamethrower: 'short range, sets them on fire', launcher: 'explosions', cryo: 'freezing stream: slows them to a crawl',
+    tesla: 'the bolt jumps between zombies', minigun: '200 rounds, slows you down',
+  },
+};

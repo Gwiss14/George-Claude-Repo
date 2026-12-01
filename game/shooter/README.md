@@ -62,6 +62,12 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
   - **Gun Game**: the RUSH horde with no clock. 5 kills with each of the nine guns in order (pistol, revolver, SMG, shotgun, rifle, flamethrower, Tesla gun, launcher, minigun), ammo never runs out, guns cannot be bought. The last kill wins; the finishing time is kept per map (lower is better).
 - **Two gun slots** ("allow player to hold two guns", "switching guns by the scroll wheel"): a run starts with the pistol and an empty slot. A new gun (rack, mystery box, crate) goes into the empty slot and comes to hand; with both slots full it replaces the gun in hand. Swap with X, the mouse wheel (down = slot 2, up = slot 1, by direction so a long scroll cannot flip back and forth), 1 / 2, or SWAP on touch; it takes 0.3 s and abandons a reload in progress. A gun that runs dry is dropped and the other comes up; with nothing left you get the pistol back. The other gun and its ammo show above the one in hand. GUN GAME keeps a single gun.
 - Fixed with it: a zombie arriving over a side wall, or summoned by the Reaper, could land on top of another zombie; both now look for a clear spot.
+- **Gun store** ("make the gun store similar to the perk store"): the separate pads in front of the rack are gone. One pad (an SMG turns above it) opens a GUN STORE menu with E, like the PERKS machine, and the run waits. It lists every gun with a line about it, its price, or the wave that unlocks it. Buying a gun you already carry refills it instead. Keys 1 to 9 buy the first nine; Esc or E closes. The bot buys through the same rules without the menu.
+- **Three more guns** ("add more guns"), twelve in all, each with two bench upgrades, ARMORY skins and mods:
+  - **Assault Rifle** (wave 2, 12 coins): accurate automatic fire, 13 damage, 30 rounds. Upgrades: Grip, High Velocity.
+  - **Crossbow** (wave 4, 16 coins): one bolt for 80 that goes through five zombies and floors them. Upgrades: Quiver (3 bolts), Broadheads.
+  - **Cryo Gun** (wave 7, 24 coins): a 10 m freezing stream; zombies it touches move at 40 % speed for 3 s and turn icy blue. Upgrades: Deep Freeze, Wide Nozzle.
+- Fixed with it: Grudge's charge could grind a zombie against a wall (he now flings zombies in his lane aside and knocks them down); a zombie climbing in over the north wall could land on one still standing there; and the special zombies could push every wrench-throwing elite out of a wave (one always stays now).
 
 ## Core loop
 
@@ -77,7 +83,7 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
 | Shoot | Click or F (hold for automatic fire) | Tap anywhere (a quick touch that doesn't drag) · or, while one finger aims or moves, put another finger down (hold to keep firing) · or hold FIRE |
 | Swap guns | X, mouse wheel, or 1 / 2 | SWAP (shown with two guns) |
 | Reload | R (also automatic when the magazine is empty) | RELOAD (shown when it helps) |
-| Buy | E on a pad, the power-up machine or the upgrade bench | BUY (shown on a pad) |
+| Buy | E at the gun store, the power-up machine, the upgrade bench, the mystery box or the perk machine | BUY (shown when you stand on a pad) |
 | Scope (rifle with SCOPE) | Hold right-click, or Q to toggle | SCOPE |
 | Map and mode | M, or the button showing them | The same button |
 | Mouse sensitivity | [ and ] | |

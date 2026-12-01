@@ -11,8 +11,8 @@ export const XP = {
   maxLevel: 30,   // was 15; levels 16 to 30 added when the player asked for more levels
 };
 
-export const GUN_IDS = ['pistol', 'revolver', 'smg', 'shotgun', 'rifle', 'flamethrower', 'launcher', 'tesla', 'minigun'];
-export const GUN_NAMES = { pistol: 'PISTOL', smg: 'SMG', shotgun: 'SHOTGUN', rifle: 'RIFLE', launcher: 'SPLAT LAUNCHER', minigun: 'MINIGUN', revolver: 'REVOLVER', flamethrower: 'FLAMETHROWER', tesla: 'TESLA GUN' };
+export const GUN_IDS = ['pistol', 'revolver', 'smg', 'assault', 'shotgun', 'rifle', 'crossbow', 'flamethrower', 'launcher', 'cryo', 'tesla', 'minigun'];
+export const GUN_NAMES = { pistol: 'PISTOL', smg: 'SMG', shotgun: 'SHOTGUN', rifle: 'RIFLE', launcher: 'SPLAT LAUNCHER', minigun: 'MINIGUN', revolver: 'REVOLVER', flamethrower: 'FLAMETHROWER', tesla: 'TESLA GUN', assault: 'ASSAULT RIFLE', crossbow: 'CROSSBOW', cryo: 'CRYO GUN' };
 
 // Gun skins. `level` = the player level that unlocks it. Look: see skins.js.
 export const SKINS = {

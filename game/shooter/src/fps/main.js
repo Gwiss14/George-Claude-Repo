@@ -144,7 +144,7 @@ function frame(now) {
   const maxSteps = Math.ceil(14 * CONFIG.sim.timeScale);
   let n = 0;
   if (!bot) input.sample(dt);
-  if (armory.open || mapChooser.open || hud.perkOpen) acc = 0; // the run waits while the ARMORY or the map chooser is open
+  if (armory.open || mapChooser.open || hud.perkOpen || hud.gunOpen) acc = 0; // the run waits while the ARMORY or the map chooser is open
   while (acc >= step && n < maxSteps) {
     if (bot) { bot.think(step); input.sample(step); }
     game.step(step, input.state);

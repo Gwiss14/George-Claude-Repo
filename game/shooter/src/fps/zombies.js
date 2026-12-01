@@ -73,7 +73,7 @@ export class Zombies {
   // pose one zombie from its fighter's state, every frame
   pose(z, f, dt, flash) {
     const moving = Math.min(1.6, f.speedNow / 1.4);
-    if (z.walk) z.walk.timeScale = f.state === 'defeated' || f.state === 'knocked_down' ? 0 : (0.35 + moving) * z.pace;
+    if (z.walk) z.walk.timeScale = f.state === 'defeated' || f.state === 'knocked_down' ? 0 : (0.35 + moving) * z.pace * (f.chillT > 0 ? 0.5 : 1);
     z.mixer.update(dt);
     const P = z.pivot;
     P.rotation.set(0, 0, 0); P.position.set(0, 0, 0);
@@ -96,6 +96,7 @@ export class Zombies {
     for (const m of z.materials) {
       m.emissive.setScalar(flash);
       if (f.charge?.phase === 'wind' && !flash) m.emissive.setRGB(0.7, 0.05, 0.02).multiplyScalar(0.5 + 0.5 * Math.sin(z.t * 24)); // about to charge
+      else if (f.chillT > 0 && !flash) m.emissive.setRGB(0.12, 0.38, 0.6); // frozen: icy blue
       else if (f.buffed && !flash) m.emissive.setRGB(0.3, 0.08, 0.42); // inside a Screamer's scream
       else if (f.burnT > 0 && !flash) m.emissive.setRGB(0.55, 0.22, 0.02).multiplyScalar(0.7 + 0.3 * Math.sin(z.t * 18)); // on fire
       else if (z.glow && !flash) m.emissive.copy(z.glow).multiplyScalar(0.18 + 0.16 * Math.sin(z.t * (f.state === 'attack' ? 22 : 5))); // pulses, faster when about to blow

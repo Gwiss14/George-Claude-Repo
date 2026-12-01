@@ -58,11 +58,13 @@ export class FpsBot extends Bot {
       this.setMove(c.x - j.x, c.z - j.z);
       return;
     }
-    const want = g.gun.id === 'pistol' && [...WEAPON_PADS].sort((a, b) => CONFIG.weapons[b.weapon].cost - CONFIG.weapons[a.weapon].cost)
-      .find((p) => g.unlocked(p.weapon) && j.coins >= CONFIG.weapons[p.weapon].cost);
+    // the gun store: walk to its pad and buy the dearest gun it can afford (bots skip the menu)
+    const pad = WEAPON_PADS[0];
+    const want = g.gun.id === 'pistol' && Object.keys(CONFIG.store.text).sort((a, b) => CONFIG.weapons[b].cost - CONFIG.weapons[a].cost)
+      .find((id) => g.unlocked(id) && j.coins >= CONFIG.weapons[id].cost);
     if (want) {
-      if (dist(want, j) < CONFIG.weapons.padRadius * 0.6) { this.setMove(0, 0); this.press(dt, 0.3); }
-      else this.setMove(want.x - j.x, want.z - j.z);
+      if (dist(pad, j) < CONFIG.weapons.padRadius * 0.6) { this.setMove(0, 0); g.buyGun(want); }
+      else this.setMove(pad.x - j.x, pad.z - j.z);
       return;
     }
     this.setMove(-j.x, -j.z);

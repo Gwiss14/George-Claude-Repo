@@ -35,7 +35,8 @@ const st = (page) => page.evaluate(() => { const g = window.__game, j = g.juno; 
   await page.keyboard.down('KeyW'); await simWait(page, 0.4); await page.keyboard.up('KeyW');
   const s1 = await st(page);
   // the first click only captures the mouse (it must not shoot); then moving aims and clicking shoots
-  await page.mouse.move(640, 360); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(250);
+  await page.mouse.move(640, 360); await page.mouse.down(); await page.mouse.up();
+  await page.waitForFunction(() => window.__input.locked, null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(150); // capture is not instant
   const firstClickShots = await page.evaluate(() => window.__ev.filter((e) => e === 'shot').length);
   // (a headless browser reports made-up movement while the mouse is captured, so the movement is sent directly)
   await page.evaluate(() => { for (let i = 0; i < 5; i++) window.dispatchEvent(new MouseEvent('mousemove', { movementX: 20, movementY: -6 })); });
@@ -45,10 +46,11 @@ const st = (page) => page.evaluate(() => { const g = window.__game, j = g.juno; 
   const shots = await page.evaluate(() => window.__ev.filter((e) => e === 'shot').length);
   await page.keyboard.press('KeyR'); await simWait(page, 0.05);
   const s3 = await st(page);
-  // walk onto the SMG pad with coins and press E
-  await page.evaluate(() => { const g = window.__game; g.juno.coins = 20; g.juno.x = 3.65; g.juno.z = -3.6; });
+  // walk onto the gun store's pad with coins, press E, buy the SMG from the menu
+  await page.evaluate(() => { const g = window.__game; g.juno.coins = 20; g.juno.x = 4.6; g.juno.z = -3.6; });
   await simWait(page, 0.05);
-  await page.keyboard.press('KeyE'); await simWait(page, 0.1);
+  await page.keyboard.press('KeyE'); await page.waitForSelector('#guns:not([hidden])');
+  await page.click('#guns-list [data-gun="smg"]'); await page.click('#guns-close'); await simWait(page, 0.1);
   const s4 = await st(page);
   await page.evaluate(() => { const g = window.__game; g.waveTimer = 0; g.juno.x = 0; g.juno.z = 1; });
   await page.evaluate(() => { window.__input.state.yaw = Math.PI; window.__input.state.pitch = -0.05; });
@@ -94,7 +96,19 @@ if (!(G.bossWavesCleared >= 1)) fail('good bot did not clear the boss wave');
 if (!(G.weaponsBought.length >= 1)) fail('good bot bought no gun');
 if (!(G.headshots >= 1)) fail('no headshots');
 if (!(G.combos >= 1)) fail('no hit streak combos');
-if (!(G.throwsSeen >= 1)) fail('elites never threw a wrench');
+// The wrench throw is checked directly: with six zombie types taking turns to attack, an elite does not always get
+// its turn during the bot's run, so counting throws there was a coin toss.
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  await page.goto(BASE + '?nolobby');
+  await page.waitForFunction(() => window.__game);
+  await page.evaluate(() => { const g = window.__game, j = g.juno; g.waveTimer = 999; g.waveIndex = 0; g.fighters = [j]; j.x = j.px = 0; j.z = j.pz = 3; window.__throws = 0; g.on((e) => { if (e.type === 'throw') window.__throws++; });
+    g.spawnEnemy('crow_elite'); g.waveActive = true; });
+  await page.waitForFunction(() => window.__throws > 0, null, { timeout: 60000 }).catch(() => {});
+  results.eliteThrows = await page.evaluate(() => window.__throws);
+  if (!(results.eliteThrows >= 1)) fail('an elite on its own never threw a wrench');
+  await page.close();
+}
 if (results.badBot.result !== 'lost') fail(`bad bot should lose (${results.badBot.result})`);
 
 // ---- 4. phone held upright: move, aim, fire --------------------------------------------

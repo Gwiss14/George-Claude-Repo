@@ -56,6 +56,8 @@
 
 - Rooftop Shootout: two gun slots with swapping by X, mouse wheel, 1 / 2 or a touch button (player asked). Also fixed: side arrivals and Reaper summons could land on top of another zombie.
 
+- Rooftop Shootout: the rack's pads became one GUN STORE menu like the perk machine; three more guns (assault rifle, crossbow, cryo gun with a slow effect), twelve in all (player asked). Fixed zombie overlaps from Grudge's charge and north-wall arrivals, and waves losing their last elite. Two chancy tests made direct (wrench throw, mouse capture).
+
 ## Known / open
 - The shooter page is about 12.2 MB with seven models; the artifact limit is 16 MB, so only about two more models fit unless the meshes are simplified.
 - Mouse aiming while the mouse is captured can only be tested with injected events here: the real feel needs the player's own mouse.
