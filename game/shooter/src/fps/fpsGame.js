@@ -22,6 +22,7 @@ export class FpsGame extends Game {
     this.projectiles = [];
     this.projUid = 1;
     this.streak = 0;
+    this.slots = [null, null]; this.active = 0;
     this.gun = this.makeGun('pistol');
     this.powers = { rapid: 0, damage: 0, speed: 0 }; // seconds left on each timed power-up
     const P = POWER_STATION;
@@ -50,7 +51,7 @@ export class FpsGame extends Game {
     const me = this.juno, pro = this.profile;
     if (pro?.perk('cash')) me.coins += 10;
     if (pro?.perk('tough')) { me.maxHp += 20; me.hp = me.maxHp; }
-    if (pro?.perk('smg')) this.gun = this.makeGun('smg');
+    if (pro?.perk('smg') && !this.gg) { this.giveGun('smg'); } // in the second slot, and in hand
     me.dashes = this.maxDashes;
   }
 
@@ -148,9 +149,14 @@ export class FpsGame extends Game {
       let n = 0;
       for (let i = 0; i < R.summon && (b.summoned || 0) < R.maxSummons && this.liveEnemies().length < R.maxAlive; i++) {
         this.spawnEnemy('runner');
-        const e = this.fighters[this.fighters.length - 1], a = Math.random() * TAU;
-        e.x = e.px = b.x + Math.cos(a) * 1.3; e.z = e.pz = b.z + Math.sin(a) * 1.3;
-        this.keepOut(e); if (this.penetration(e) > 0.005) { e.x = e.px = b.x; e.z = e.pz = b.z; }
+        const e = this.fighters[this.fighters.length - 1];
+        let placed = false;
+        for (let tries = 0; tries < 12 && !placed; tries++) { // around the Reaper, clear of walls, props and other zombies
+          const a = Math.random() * TAU, r = 1.3 + tries * 0.15, at = { x: b.x + Math.cos(a) * r, z: b.z + Math.sin(a) * r, radius: e.radius };
+          if (this.penetration(at) > 0.005 || this.crowded(at, e)) continue;
+          e.x = e.px = at.x; e.z = e.pz = at.z; placed = true;
+        }
+        if (!placed) { this.fighters.pop(); break; } // no room this time
         e.state = 'circle'; e.stateTime = 0; e.summonedBy = b.uid;
         b.summoned = (b.summoned || 0) + 1; n++;
         this.emit({ type: 'summon', x: e.x, z: e.z });
@@ -262,7 +268,7 @@ export class FpsGame extends Game {
     if (c.progress >= 1) {
       // what is inside: the next upgrade for the gun in hand, a gun if you only have the pistol, or coins and a refill
       let prize;
-      if (this.gun.id === 'pistol' && !this.gg && Math.random() < 0.6) { const id = this.rollGun(); this.gun = this.makeGun(id); prize = { kind: 'gun', gun: id }; }
+      if (this.gun.id === 'pistol' && !this.gg && Math.random() < 0.6) { const id = this.rollGun(); this.giveGun(id); prize = { kind: 'gun', gun: id }; }
       else if (this.nextUpgrade() && Math.random() < 0.6) { const u = this.nextUpgrade(); this.tryUpgrade(0); prize = { kind: 'upgrade', name: u.name }; }
       else { j.coins += C.coins; if (this.gun.id !== 'pistol') this.gun.reserve += CONFIG.guns[this.gun.id].ammo; j.hp = Math.min(j.maxHp, j.hp + 25); prize = { kind: 'coins', coins: C.coins }; }
       this.emit({ type: 'crateOpen', x: c.x, z: c.z, prize });
@@ -274,7 +280,7 @@ export class FpsGame extends Game {
   onPad(f, pad) { return Math.hypot(f.x - pad.x, f.z - pad.z) < CONFIG.weapons.padRadius; }
 
   rollGun() {
-    const W = Object.entries(CONFIG.mystery.weights).filter(([id]) => id !== this.gun.id);
+    const W = Object.entries(CONFIG.mystery.weights).filter(([id]) => id !== this.gun.id && id !== this.otherGun?.id);
     let roll = Math.random() * W.reduce((s, [, w]) => s + w, 0);
     for (const [id, w] of W) if ((roll -= w) <= 0) return id;
     return W[0][0];
@@ -287,7 +293,7 @@ export class FpsGame extends Game {
     j.coins -= M.cost;
     const id = this.rollGun(), jackpot = Math.random() < M.jackpot;
     if (jackpot) this.gunUps[id] = CONFIG.gunUpgrades[id].length; // comes fully upgraded
-    this.gun = this.makeGun(id);
+    this.giveGun(id);
     this.emit({ type: 'mystery', gun: id, jackpot, x: MYSTERY_PAD.x, z: MYSTERY_PAD.z });
     return true;
   }
@@ -373,6 +379,9 @@ export class FpsGame extends Game {
 
   dropCoins(x, z, n) { super.dropCoins(x, z, Math.round(n * (this.twistDef?.coins || 1) * (this.profile?.perk('rich') ? 1.25 : 1))); }
 
+  // is another fighter standing where `p` would put `e`?
+  crowded(p, e) { return this.fighters.some((o) => o !== e && o.state !== 'defeated' && Math.hypot(o.x - p.x, o.z - p.z) < o.radius + e.radius + 0.1); }
+
   spawnEnemy(kind) {
     super.spawnEnemy(kind);
     const e = this.fighters[this.fighters.length - 1], S = CONFIG.sides, t = this.twistDef;
@@ -388,6 +397,7 @@ export class FpsGame extends Game {
       const to = side === 's' ? { x: at.x, z: hd - S.inward } : { x: at.x + (side === 'w' ? S.inward : -S.inward), z: at.z };
       if (Math.hypot(at.x - j.x, at.z - j.z) < S.minDist || Math.hypot(to.x - j.x, to.z - j.z) < S.minDist - 1.5) continue;
       if (this.penetration({ ...at, radius: e.radius }) > 0.005 || this.penetration({ ...to, radius: e.radius }) > 0.005) continue;
+      if (this.crowded(at, e)) continue; // not on top of another zombie
       e.x = e.px = at.x; e.z = e.pz = at.z; e.entryX = to.x; e.entryZ = to.z; e.side = side;
       this.emit({ type: 'sideSpawn', uid: e.uid, x: at.x, z: at.z, side });
       return;
@@ -517,6 +527,31 @@ export class FpsGame extends Game {
     this.emit({ type: 'powerBuy', power: pad.power, x: pad.x, z: pad.z });
   }
 
+  // ---- two gun slots (player asked: "allow player to hold two guns") ---------------------------
+  // `this.gun` is the one in hand; the other waits in the second slot. A run starts with the pistol and
+  // an empty slot. X (or the mouse wheel, 1 / 2, SWAP on touch) changes guns.
+  get gun() { return this.slots[this.active]; }
+  set gun(g) { this.slots[this.active] = g; }
+  get otherGun() { return this.slots[1 - this.active]; }
+
+  // a new gun: into the empty slot if there is one, else it replaces the gun in hand; it ends up in hand
+  giveGun(id) {
+    if (!this.gg && !this.otherGun) this.active = 1 - this.active;
+    this.gun = this.makeGun(id);
+    return this.gun;
+  }
+
+  swapGun(slot) {
+    const j = this.juno, to = slot ?? 1 - this.active;
+    if (to === this.active || !this.slots[to] || this.gg || this.phase !== 'playing' || !['idle', 'run', 'win'].includes(j.state)) return false;
+    this.gun.reloading = 0;           // a reload in progress is abandoned
+    this.active = to;
+    this.gun.cooldown = Math.max(this.gun.cooldown, CONFIG.fps.swapTime); // a moment to bring it up
+    j.aiming = false;
+    this.emit({ type: 'swap', gun: this.gun.id });
+    return true;
+  }
+
   makeGun(id) {
     const g = this.defFor(id);
     return { id, mag: g.mag, reserve: id === 'pistol' || this.gg ? Infinity : g.ammo, cooldown: 0, reloading: 0 };
@@ -548,6 +583,7 @@ export class FpsGame extends Game {
     }
     const buy = input.buyPresses, reload = input.reloadPresses, fire = input.fireHeld || input.firePresses > 0;
     input.buyPresses = input.reloadPresses = input.firePresses = 0;
+    const swapNow = input.swapPresses, slotNow = this.offer ? null : input.slot; input.swapPresses = 0; input.slot = null; // 1 / 2 pick deals while the deals are up
     this.tickGun(dt);
     const m = Math.hypot(input.forward, input.strafe);
     const boost = this.mobility(dt, input, m > 0.08); // also keeps a jump falling while she is hurt
@@ -560,6 +596,7 @@ export class FpsGame extends Game {
       else if (this.onPad(j, MYSTERY_PAD)) this.tryMystery(); else if (this.onPad(j, PERK_PAD)) this.emit({ type: 'perkMenu' });
     }
     j.aiming = !!input.aim && !!this.gunDef.scope && !(this.gun.reloading > 0);
+    if (swapNow > 0) this.swapGun(); else if (slotNow === 0 || slotNow === 1) this.swapGun(slotNow);
     if (reload > 0) this.startReload();
     if (fire) this.tryFire();
 
@@ -592,7 +629,10 @@ export class FpsGame extends Game {
     }
     if (gun.mag === 0) {
       if (gun.reserve > 0) this.startReload();
-      else if (gun.id !== 'pistol') { this.emit({ type: 'gunEmpty', gun: gun.id }); this.gun = this.makeGun('pistol'); }
+      else if (gun.id !== 'pistol') { // out of ammo: it is dropped; the other gun comes up, or the pistol if there is none
+        this.emit({ type: 'gunEmpty', gun: gun.id });
+        if (this.otherGun) { this.slots[this.active] = null; this.active = 1 - this.active; } else this.gun = this.makeGun('pistol');
+      }
     }
   }
 
@@ -608,7 +648,7 @@ export class FpsGame extends Game {
     if (!this.unlocked(pad.weapon)) { this.emit({ type: 'buyFail', weapon: pad.weapon, locked: w.unlockWave }); return; }
     if (j.coins < w.cost) { this.emit({ type: 'buyFail', weapon: pad.weapon, need: w.cost - j.coins }); return; }
     j.coins -= w.cost;
-    this.gun = this.makeGun(pad.weapon);
+    this.giveGun(pad.weapon);
     this.emit({ type: 'buy', weapon: pad.weapon });
   }
 

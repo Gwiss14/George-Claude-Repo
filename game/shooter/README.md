@@ -60,6 +60,8 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
 - **Two more modes** ("add different modes as well"; four in the lobby), numbers in `CONFIG.bossRush` and `CONFIG.gunGame`:
   - **Boss Rush**: every wave is a boss wave. Grudge and the Reaper take turns, from wave 3 they come together, and each wave adds a runner (up to 4). Every gun unlocked, 30 coins to start, deals between waves, its own best wave per map.
   - **Gun Game**: the RUSH horde with no clock. 5 kills with each of the nine guns in order (pistol, revolver, SMG, shotgun, rifle, flamethrower, Tesla gun, launcher, minigun), ammo never runs out, guns cannot be bought. The last kill wins; the finishing time is kept per map (lower is better).
+- **Two gun slots** ("allow player to hold two guns", "switching guns by the scroll wheel"): a run starts with the pistol and an empty slot. A new gun (rack, mystery box, crate) goes into the empty slot and comes to hand; with both slots full it replaces the gun in hand. Swap with X, the mouse wheel (down = slot 2, up = slot 1, by direction so a long scroll cannot flip back and forth), 1 / 2, or SWAP on touch; it takes 0.3 s and abandons a reload in progress. A gun that runs dry is dropped and the other comes up; with nothing left you get the pistol back. The other gun and its ammo show above the one in hand. GUN GAME keeps a single gun.
+- Fixed with it: a zombie arriving over a side wall, or summoned by the Reaper, could land on top of another zombie; both now look for a clear spot.
 
 ## Core loop
 
@@ -73,6 +75,7 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
 | Move | WASD / up and down arrows, relative to where you look | Drag on the left half (thumb-stick) |
 | Sprint / Jump / Dash | Shift / Space / C | Stick all the way forward / JUMP / DASH |
 | Shoot | Click or F (hold for automatic fire) | Tap anywhere (a quick touch that doesn't drag) · or, while one finger aims or moves, put another finger down (hold to keep firing) · or hold FIRE |
+| Swap guns | X, mouse wheel, or 1 / 2 | SWAP (shown with two guns) |
 | Reload | R (also automatic when the magazine is empty) | RELOAD (shown when it helps) |
 | Buy | E on a pad, the power-up machine or the upgrade bench | BUY (shown on a pad) |
 | Scope (rifle with SCOPE) | Hold right-click, or Q to toggle | SCOPE |

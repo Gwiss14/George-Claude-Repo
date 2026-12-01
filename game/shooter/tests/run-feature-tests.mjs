@@ -635,6 +635,42 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   await r.close();
 }
 
+// ---- 7i. two gun slots ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh');
+  await p.waitForFunction(() => window.__game);
+  const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
+  const st = () => p.evaluate(() => { const g = window.__game; return { hand: g.gun.id, other: g.otherGun ? g.otherGun.id : null, hud: document.getElementById('ammo-other').textContent, name: document.getElementById('ammo-name').textContent }; });
+  const buy = (w) => p.evaluate((w) => { const g = window.__game, j = g.juno, pad = window.__layout.WEAPON_PADS.find((x) => x.weapon === w); g.waveTimer = 999; g.wavesCleared = 9; j.coins = 99; j.x = j.px = pad.x; j.z = j.pz = pad.z; g.tryBuy(pad); }, w);
+  await p.evaluate(() => { window.__game.waveTimer = 999; });
+  const s0 = await st();
+  await p.keyboard.press('KeyX'); await wait(0.1); const s0x = await st();           // nothing to swap to yet
+  await buy('smg'); await wait(0.1); const s1 = await st();                           // fills the empty slot, comes to hand
+  await p.keyboard.press('KeyX'); await wait(0.1); const s2 = await st();             // back to the pistol
+  const cool = await p.evaluate(() => window.__game.gun.cooldown > 0);                // a moment before it can fire
+  await p.keyboard.press('Digit2'); await wait(0.1); const s3 = await st();           // by number
+  await p.keyboard.press('Digit1'); await wait(0.5);
+  await buy('shotgun'); await wait(0.1); const s4 = await st();                       // both slots full: replaces the one in hand (the pistol)
+  await p.evaluate(() => { const g = window.__game; g.gun.mag = 0; g.gun.reserve = 0; }); await wait(0.2); const s5 = await st(); // shotgun dry: dropped, SMG comes up
+  await p.evaluate(() => { const g = window.__game; g.gun.mag = 0; g.gun.reserve = 0; }); await wait(0.2); const s6 = await st(); // SMG dry too: back to the pistol
+  // the mouse wheel: down = slot 2, up = slot 1; several events from one scroll do not flip back and forth
+  await p.evaluate(() => { const g = window.__game; g.slots = [g.makeGun('pistol'), g.makeGun('smg')]; g.active = 0; });
+  await p.mouse.move(640, 360);
+  const w = [];
+  for (let i = 0; i < 4; i++) await p.mouse.wheel(0, 60);
+  await wait(0.4); w.push((await st()).hand);
+  for (let i = 0; i < 4; i++) await p.mouse.wheel(0, -60);
+  await wait(0.4); w.push((await st()).hand);
+  out.twoGuns = { s0, s0x, s1, s2, cool, s3, s4, s5, s6, wheel: w, errors: errs() };
+  if (w.join() !== 'smg,pistol') fail(`mouse wheel: ${JSON.stringify(w)}`);
+  const ok = s0.hand === 'pistol' && s0.other === null && s0x.hand === 'pistol' && s1.hand === 'smg' && s1.other === 'pistol' && /PISTOL/.test(s1.hud) && /SMG/.test(s1.name)
+    && s2.hand === 'pistol' && s2.other === 'smg' && cool && s3.hand === 'smg' && s4.hand === 'shotgun' && s4.other === 'smg' && s5.hand === 'smg' && s5.other === null && s6.hand === 'pistol' && s6.other === null;
+  if (!ok || out.twoGuns.errors.length) fail(`two guns: ${JSON.stringify(out.twoGuns)}`);
+  await p.close();
+}
+
 // ---- 8. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----
 {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });

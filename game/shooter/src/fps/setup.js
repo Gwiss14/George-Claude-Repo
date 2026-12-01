@@ -252,3 +252,5 @@ CONFIG.perks = {
 };
 export const PERK_MACHINE = { x: -5.2, z: 4.3, hx: 0.5, hz: 0.3 };
 export const PERK_PAD = { x: -5.2, z: 3.5 };
+
+CONFIG.fps.swapTime = 0.3; // s before a gun just brought up can fire

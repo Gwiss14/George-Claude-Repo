@@ -167,6 +167,7 @@ export class FpsView extends View {
   onFpsEvent(ev) {
     if (ev.type === 'powerBuy') { this.burst(ev.x, 1.0, ev.z, 12, CONFIG.powerups[ev.power]?.color ?? 0xffd23f); this.sfx.chime(); } // ammo has no power-up colour
     if (ev.type === 'powerFail') this.sfx.nope();
+    if (ev.type === 'swap') { this.sfx.reload(); this.swapDip = 1; }
     if (ev.type === 'crate') { this.burst(ev.x, 1, ev.z, 16, 0xffe27a); this.sfx.chime(); }
     if (ev.type === 'crateOpen') { this.burst(ev.x, 1, ev.z, 30, 0xffe27a, 6); this.sfx.combo(); }
     if (ev.type === 'mystery') { this.burst(ev.x, 1, ev.z, ev.jackpot ? 40 : 16, ev.jackpot ? 0xffd23f : 0xb07aff, 5); ev.jackpot ? this.sfx.combo() : this.sfx.chime(); }
@@ -366,7 +367,9 @@ export class FpsView extends View {
     const side = Math.min(0.17, halfW * 0.72);
     this.hand.scale.setScalar(Math.min(1, cam.aspect * 1.4)); // smaller on a phone held upright
     this.hand.position.set(side + Math.cos(this.bob) * 0.01 * moving, -0.16 + Math.abs(Math.sin(this.bob)) * 0.012 * moving - reload * 0.1, -0.36 + this.kick * 0.05);
-    this.hand.rotation.set(reload * 0.9 + this.kick * 0.15, 0, 0);
+    this.swapDip = Math.max(0, (this.swapDip || 0) - dt / CONFIG.fps.swapTime); // the new gun comes up from below
+    this.hand.position.y -= this.swapDip * 0.22;
+    this.hand.rotation.set(reload * 0.9 + this.kick * 0.15 + this.swapDip * 0.7, 0, 0);
     this.hand.visible = j.state !== 'defeated' && j.state !== 'knocked_down' && !j.aiming; // no gun in view through the scope
     const tip = this.guns[gun.id].userData.parts.muzzle;
     this.flashTime -= dt;

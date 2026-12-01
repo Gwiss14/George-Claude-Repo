@@ -10,7 +10,7 @@ import { CONFIG } from '../config.js';
 export class FpsInput {
   constructor({ canvas, onDebug }) {
     this.keys = new Set();
-    this.state = { forward: 0, strafe: 0, yaw: Math.PI, pitch: 0, fireHeld: false, firePresses: 0, buyPresses: 0, reloadPresses: 0, aim: false, sprint: false, jumpPresses: 0, dashPresses: 0 };
+    this.state = { forward: 0, strafe: 0, yaw: Math.PI, pitch: 0, fireHeld: false, firePresses: 0, buyPresses: 0, reloadPresses: 0, aim: false, sprint: false, jumpPresses: 0, dashPresses: 0, swapPresses: 0, slot: null };
     this.aimHeld = false; this.aimToggle = false; this.lookMul = 1; // lookMul: slower aiming through a scope
     this.mouseFire = false; this.touchFire = false;
     this.bot = null;
@@ -42,6 +42,8 @@ export class FpsInput {
       if (e.code === 'Space') { S.jumpPresses++; e.preventDefault(); }
       if (e.code === 'KeyF') S.firePresses++;
       if (e.code === 'KeyC') S.dashPresses++;
+      if (e.code === 'KeyX') S.swapPresses++;                       // other gun
+      if (e.code === 'Digit1') S.slot = 0; if (e.code === 'Digit2') S.slot = 1; // a slot by number (the game ignores these while a menu is open)
       this.keys.add(e.code);
       if (e.code.startsWith('Arrow')) e.preventDefault();
     });
@@ -148,6 +150,9 @@ export class FpsInput {
     hold('attack-btn', () => { this.touchFire = true; S.firePresses++; }, () => { this.touchFire = false; });
     hold('buy-btn', () => { S.buyPresses++; }, () => {});
     hold('reload-btn', () => { S.reloadPresses++; }, () => {});
+    hold('swap-btn', () => { S.swapPresses++; }, () => {});
+    // mouse wheel: down = slot 2, up = slot 1 (by direction, so a long or slow scroll cannot flip back and forth)
+    canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (e.deltaY) S.slot = e.deltaY > 0 ? 1 : 0; }, { passive: false });
     hold('jump-btn', () => { S.jumpPresses++; }, () => {});
     hold('dash-btn', () => { S.dashPresses++; }, () => {});
     hold('scope-btn', () => { this.aimToggle = !this.aimToggle; }, () => {});

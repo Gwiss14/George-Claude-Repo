@@ -94,6 +94,7 @@ export class FpsHud extends Hud {
       if (ev.type === 'mystery') this.show(ev.jackpot ? `JACKPOT! Fully upgraded ${NAMES[ev.gun]}!` : `Mystery box: ${NAMES[ev.gun]}!`);
       if (ev.type === 'chargeWarn') this.show('GRUDGE CHARGES: DASH ASIDE!');
       if (ev.type === 'chargeCrash') this.show('STUNNED! +50% damage');
+      if (ev.type === 'swap') this.popAt(game.juno.x + Math.sin(game.juno.yaw) * 2, 1.2, game.juno.z + Math.cos(game.juno.yaw) * 2, NAMES[ev.gun], 'coin', 0);
       if (ev.type === 'gunEmpty') this.show(`${NAMES[ev.gun]} is empty`);
       if (ev.type === 'unlock') setTimeout(() => this.show(`New gun: ${NAMES[ev.weapon]}!`), 1700);
     });
@@ -169,6 +170,10 @@ export class FpsHud extends Hud {
       const a = Math.atan2(right, fwd), r = Math.min(window.innerWidth, window.innerHeight) * 0.36;
       box.children[i].style.transform = `translate(-50%, -50%) translate(${Math.sin(a) * r}px, ${-Math.cos(a) * r}px) rotate(${a}rad)`;
     });
+    // the gun in the other slot
+    const og = g.otherGun, oHtml = og && !g.gg ? `<b>X</b>${NAMES[og.id]} ${og.mag} / ${og.reserve === Infinity ? '∞' : og.reserve}` : '';
+    if (oHtml !== this.otherHtml) { document.getElementById('ammo-other').innerHTML = oHtml; this.otherHtml = oHtml; }
+    document.getElementById('swap-btn').classList.toggle('show', !!og && !g.gg);
     // stamina and dash charges
     const jn = g.juno, sf = document.getElementById('stamina-fill');
     sf.style.width = `${Math.round(jn.stamina * 100)}%`; sf.classList.toggle('low', jn.stamina < 0.2);
