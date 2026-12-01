@@ -42,5 +42,26 @@ await page.waitForTimeout(150); check(!(await st()).fire, 'nothing is left firin
 await f.evaluate(() => { window.__game.gun.mag = 0; window.__input.state.reloadPresses++; }); await page.waitForTimeout(400);
 const d = await f.evaluate(() => document.getElementById('attack-btn').textContent);
 check(d === 'RELOAD', `FIRE reads RELOAD while reloading (${d})`);
+// the small buttons: a press counts once, survives the thumb rolling off, and a drag from one still aims
+const centre = (id) => f.evaluate((id) => { const b = document.getElementById(id).getBoundingClientRect(), fr = window.frameElement?.getBoundingClientRect() || { left: 0, top: 0 }; return { x: b.left + b.width / 2 + fr.left, y: b.top + b.height / 2 + fr.top, w: b.width }; }, id);
+const sizes = await f.evaluate(() => ['jump-btn', 'dash-btn', 'reload-btn', 'buy-btn', 'scope-btn', 'swap-btn'].map((id) => { const el = document.getElementById(id); el.classList.add('show'); return el.getBoundingClientRect().width; }));
+check(sizes.every((w) => w >= 72), `every small button is at least 72 px (${sizes.join(', ')})`);
+const J = await centre('jump-btn');
+const j0 = await f.evaluate(() => ({ jumps: window.__game.juno.jumps, yaw: window.__input.state.yaw }));
+await touch('touchStart', [[J.x, J.y]]);
+for (let i = 1; i <= 8; i++) { await touch('touchMove', [[J.x - i * 12, J.y]]); await page.waitForTimeout(25); }
+const j1 = await f.evaluate(() => ({ jumps: window.__game.juno.jumps, yaw: window.__input.state.yaw, down: document.getElementById('jump-btn').classList.contains('down') }));
+check(j1.jumps === j0.jumps + 1, `JUMP jumps once (${j1.jumps - j0.jumps})`);
+check(j1.down && Math.abs(j1.yaw - j0.yaw) > 0.1, 'JUMP stays pressed when the thumb rolls off, and the drag aims');
+await touch('touchEnd', []); await page.waitForTimeout(100);
+check(!(await f.evaluate(() => document.getElementById('jump-btn').classList.contains('down'))), 'JUMP releases on lift');
+const D = await centre('dash-btn');
+const d0 = await f.evaluate(() => window.__game.juno.dashes);
+await touch('touchStart', [[D.x + D.w / 2 + 6, D.y]]); await page.waitForTimeout(120); await touch('touchEnd', []);
+const d1 = await f.evaluate(() => ({ n: window.__game.juno.dashes, txt: document.getElementById('dash-btn').textContent, charge: +document.getElementById('dash-btn').style.getPropertyValue('--charge') }));
+check(d1.n === d0 - 1, 'a touch 6 px outside DASH still dashes');
+check(d1.txt === `DASH ${d1.n}` && d1.charge < 1, `DASH shows charges left and the recharge (${d1.txt}, ${d1.charge})`);
+await page.waitForTimeout(600);
+await f.evaluate(() => { const g = window.__game; g.giveGun('rifle'); g.gunUpgrades ? 0 : 0; });
 check(errs.length === 0, `no page errors (${errs.length})`);
 await browser.close(); process.exit(failed ? 1 : 0);

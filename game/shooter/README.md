@@ -92,6 +92,13 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
   - Phone held sideways: JUMP, DASH and SWAP sit in columns left of FIRE instead of running into the top bar.
   - Test: `node tests/run-touch-tests.mjs` (iPhone 14 sideways, real touch events). Not yet tried on a real iPhone.
 
+- **The other touch buttons on an iPhone** ("optimize the other touch buttons for iOS too"): JUMP, DASH, RELOAD, BUY, SCOPE and SWAP get the same care as FIRE.
+  - All 72 px (were 66 to 70), with 9 px of slack around each; no long-press callout, selection or magnifier.
+  - The thumb is captured: a press is not cut short by rolling off the edge, and a drag that starts on a button still aims.
+  - DASH shows the charges left ("DASH 2"), its rim fills as a charge comes back, and it greys out at zero.
+  - SCOPE lights up while zoomed. RELOAD turns red and pulses on an empty magazine.
+  - Layouts for an upright and a sideways phone, checked for overlaps on iPhone 14 (both ways) and iPhone SE.
+
 | Action | Keyboard and mouse | Touch |
 |---|---|---|
 | Aim | Mouse (click to lock it, Esc to free it; dragging also aims) · left/right arrows turn | Drag on the right half |

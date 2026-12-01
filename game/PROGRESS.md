@@ -81,6 +81,8 @@
 
 - Rooftop Shootout, FIRE button for iOS: bigger target, thumb capture, drag-to-aim while firing, ammo ring and RELOAD state, sideways layout. tests/run-touch-tests.mjs passes; not tried on a real iPhone.
 
+- Rooftop Shootout, other touch buttons for iOS: 72 px, thumb capture, drag-to-aim, DASH charges, SCOPE on state, RELOAD pulse, upright and sideways layouts. Touch tests pass; not tried on a real iPhone.
+
 - Unreal port: needs a first compile and fix round on the player's PC; no sounds, haptics, comic font or toon outlines yet.
 
 ## Next

@@ -142,10 +142,29 @@ export class FpsInput {
     lookZone.addEventListener('pointerup', endLook);
     lookZone.addEventListener('pointercancel', endLook);
 
+    // The small touch buttons, tuned for iOS like FIRE (player asked: "optimize the other touch buttons for iOS too"):
+    // the finger is captured (a press is not lost or cut short when the thumb rolls off the edge), a drag that starts
+    // on a button still aims, and a long press never opens the callout, a selection or the magnifier.
     const hold = (id, down, up) => {
       const el = document.getElementById(id);
-      el.addEventListener('pointerdown', (e) => { down(); el.classList.add('down'); e.preventDefault(); e.stopPropagation(); });
-      for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, () => { up(); el.classList.remove('down'); });
+      let held = null;
+      const stop = (e) => { if (!held || (e && e.pointerId !== held.id)) return; held = null; up(); el.classList.remove('down'); };
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (held) return;
+        held = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        try { el.setPointerCapture(e.pointerId); } catch { /* older Safari: the window listeners follow it */ }
+        down(); el.classList.add('down');
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!held || e.pointerId !== held.id) return;
+        look((e.clientX - held.x) * CONFIG.fps.fireDragLook, (e.clientY - held.y) * CONFIG.fps.fireDragLook);
+        held.x = e.clientX; held.y = e.clientY;
+      });
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
+      window.addEventListener('blur', () => stop());
+      for (const t of ['touchstart', 'contextmenu', 'gesturestart']) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
     };
     // FIRE, tuned for a thumb on an iPhone (player asked to optimise it for iOS):
     //  - the finger is captured, so sliding off the button keeps firing until it lifts

@@ -307,3 +307,37 @@ body.touch #attack-btn.down { transform: scale(0.93); box-shadow: 1px 1px 0 var(
   body.touch #dash-btn { right: calc(214px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
   body.touch #swap-btn.show { right: calc(294px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); }
 }
+
+/* the small touch buttons on a phone: same iOS care as FIRE. 72 px, slack around each, no callout, a clear pressed state */
+body.touch #buy-btn, body.touch #reload-btn, body.touch #scope-btn, body.touch #jump-btn, body.touch #dash-btn, body.touch #swap-btn {
+  width: 72px !important; height: 72px !important; padding: 0; font-size: 18px !important; isolation: isolate; transition: transform 0.05s;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+body.touch #buy-btn::before, body.touch #reload-btn::before, body.touch #scope-btn::before, body.touch #jump-btn::before, body.touch #dash-btn::before, body.touch #swap-btn::before {
+  content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+body.touch #buy-btn.down, body.touch #reload-btn.down, body.touch #scope-btn.down, body.touch #jump-btn.down, body.touch #dash-btn.down, body.touch #swap-btn.down {
+  transform: scale(0.9); box-shadow: 1px 1px 0 var(--ink); filter: brightness(1.15); }
+#restart-btn, #armory-btn, #map-btn { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+/* upright phone: two columns above and beside FIRE, 12 px apart */
+body.touch #reload-btn.show { right: calc(36px + env(safe-area-inset-right)); bottom: calc(156px + env(safe-area-inset-bottom)); }
+body.touch #buy-btn.show   { right: calc(140px + env(safe-area-inset-right)); bottom: calc(44px + env(safe-area-inset-bottom)); }
+body.touch #scope-btn.show { right: calc(140px + env(safe-area-inset-right)); bottom: calc(132px + env(safe-area-inset-bottom)); }
+body.touch #dash-btn { right: calc(36px + env(safe-area-inset-right)); bottom: calc(244px + env(safe-area-inset-bottom)); }
+body.touch #jump-btn { right: calc(140px + env(safe-area-inset-right)); bottom: calc(220px + env(safe-area-inset-bottom)); }
+body.touch #swap-btn.show { right: calc(228px + env(safe-area-inset-right)); bottom: calc(44px + env(safe-area-inset-bottom)); }
+/* DASH: the rim shows the charge coming back, and it greys out with none left. SCOPE lights up while zoomed. */
+body.touch #dash-btn { background: conic-gradient(#ffd23f calc(var(--charge, 1) * 360deg), #8a8272 0); }
+body.touch #dash-btn::after { content: ''; position: absolute; inset: 6px; border-radius: 50%; background: #ffd23f; z-index: -1; }
+body.touch #dash-btn.empty::after { background: #b9b09c; }
+body.touch #dash-btn.empty { color: #5d574b; }
+body.touch #scope-btn.on { background: #fff; box-shadow: 0 0 0 4px #7fe0ff, 4px 4px 0 var(--ink); }
+body.touch #reload-btn.show.urgent { background: #ff8a8a; animation: btn-pulse 0.7s infinite alternate; }
+@keyframes btn-pulse { to { transform: scale(1.08); } }
+/* sideways phone: everything in a low band, the ammo read-out lifted clear of RELOAD */
+@media (max-height: 500px) {
+  body.touch #reload-btn.show { right: calc(140px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
+  body.touch #buy-btn.show   { right: calc(140px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); }
+  body.touch #jump-btn { right: calc(228px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); }
+  body.touch #dash-btn { right: calc(228px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
+  body.touch #swap-btn.show  { right: calc(316px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); }
+  body.touch #scope-btn.show { right: calc(316px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
+}

@@ -196,6 +196,20 @@ export class FpsHud extends Hud {
       const a = Math.atan2(right, fwd), r = Math.min(window.innerWidth, window.innerHeight) * 0.36;
       box.children[i].style.transform = `translate(-50%, -50%) translate(${Math.sin(a) * r}px, ${-Math.cos(a) * r}px) rotate(${a}rad)`;
     });
+    // DASH shows its charges, SCOPE shows it is on, RELOAD pulses on an empty magazine (touch only)
+    if (document.body.classList.contains('touch')) {
+      const j = g.juno, db = this.dashBtn ||= document.getElementById('dash-btn');
+      const full = j.dashes >= g.maxDashes, charge = full ? 1 : 1 - Math.max(0, j.dashCd) / g.dashRecharge;
+      const dk = `${j.dashes}|${charge.toFixed(2)}`;
+      if (dk !== this.dashKey) {
+        this.dashKey = dk;
+        db.style.setProperty('--charge', charge.toFixed(3)); db.classList.toggle('empty', j.dashes <= 0);
+        const label = g.maxDashes > 1 ? `DASH ${j.dashes}` : 'DASH';
+        if (db.textContent !== label) db.textContent = label;
+      }
+      (this.scopeBtn ||= document.getElementById('scope-btn')).classList.toggle('on', document.body.classList.contains('scoped'));
+      this.reloadBtn.classList.toggle('urgent', gun.mag === 0 && !(gun.reloading > 0));
+    }
     // the FIRE button doubles as an ammo gauge on a phone: a ring for the magazine, blue while reloading
     if (document.body.classList.contains('touch')) {
       const fb = this.fireBtn ||= document.getElementById('attack-btn'), rl = gun.reloading > 0;
