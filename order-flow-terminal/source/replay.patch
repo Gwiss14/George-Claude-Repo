@@ -1,0 +1,228 @@
+diff --git a/artifact.css b/artifact.css
+new file mode 100644
+index 0000000..b2daa11
+--- /dev/null
++++ b/artifact.css
+@@ -0,0 +1,3 @@
++@import "react-grid-layout/css/styles.css";
++@import "react-resizable/css/styles.css";
++@import "./app/globals.css";
+diff --git a/components/AssetLogo.tsx b/components/AssetLogo.tsx
+index d25e24d..dc62576 100644
+--- a/components/AssetLogo.tsx
++++ b/components/AssetLogo.tsx
+@@ -5,7 +5,7 @@ export function AssetLogo({ symbol, size = 20 }: { symbol: string; size?: number
+   const asset = assetFor(symbol);
+   const base = baseOf(symbol);
+   if (asset?.logo) {
+-    return <img className="asset-logo" src={`/coins/${base.toLowerCase()}.svg`} alt="" width={size} height={size} />;
++    return <img className="asset-logo" src={`coins/${base.toLowerCase()}.svg`} alt="" width={size} height={size} />;
+   }
+   // Monogram fallback (FX pairs, metals and coins without a bundled logo).
+   const color = asset?.color ?? "var(--bg-active)";
+diff --git a/components/BugReportDialog.tsx b/components/BugReportDialog.tsx
+index 3846a38..2e119f8 100644
+--- a/components/BugReportDialog.tsx
++++ b/components/BugReportDialog.tsx
+@@ -38,6 +38,8 @@ export default function BugReportDialog() {
+     listeners.forEach((listener) => listener());
+   };
+ 
++  return null;
++  // eslint-disable-next-line no-unreachable
+   if (dismissed) return null;
+ 
+   return (
+diff --git a/components/ReplayBar.tsx b/components/ReplayBar.tsx
+index 86c95c4..18dd6b3 100644
+--- a/components/ReplayBar.tsx
++++ b/components/ReplayBar.tsx
+@@ -34,7 +34,7 @@ export default function ReplayBar() {
+ 
+   return (
+     <section className="replay-bar" aria-label="Replay controls">
+-      <span className="replay-badge">Replay</span>
++      <span className="replay-badge">Recorded session</span>
+       <button
+         type="button"
+         className="ui-button chip icon-only"
+@@ -81,9 +81,6 @@ export default function ReplayBar() {
+       <span className="replay-meta" title={`${meta.symbol} · ${venues} · recorded ${new Date(meta.startedAt).toLocaleString()}`}>
+         {seeking ? "Seeking…" : ended ? "End of recording" : `${meta.symbol} · ${meta.selectedVenues.length > 1 ? `${meta.selectedVenues.length} venues` : venues}`}
+       </span>
+-      <button type="button" className="ui-button chip" onClick={() => session.exitReplay()} data-hint="Back to the live feed">
+-        <Icon.Close /> Exit
+-      </button>
+     </section>
+   );
+ }
+diff --git a/lib/config/instruments.ts b/lib/config/instruments.ts
+index f973f9a..5d1b30e 100644
+--- a/lib/config/instruments.ts
++++ b/lib/config/instruments.ts
+@@ -83,23 +83,23 @@ export function venuesWithData(symbol: string, marketType: MarketType): readonly
+ }
+ 
+ export const VENUE_LOGOS: Partial<Record<string, string>> = {
+-  "binance-futures": "/venues/binance.svg",
+-  "binance-spot": "/venues/binance.svg",
+-  "bybit-futures": "/venues/bybit.svg",
+-  "bybit-spot": "/venues/bybit.svg",
+-  "okx-futures": "/venues/okx.svg",
+-  "okx-spot": "/venues/okx.svg",
+-  "bitget-futures": "/venues/bitget.svg",
+-  "bitget-spot": "/venues/bitget.svg",
+-  "coinbase-spot": "/venues/coinbase.svg",
+-  "gate-futures": "/venues/gate.svg",
+-  "gate-spot": "/venues/gate.svg",
+-  "kucoin-futures": "/venues/kucoin.svg",
+-  "kucoin-spot": "/venues/kucoin.svg",
+-  "kraken-futures": "/venues/kraken.svg",
+-  "kraken-spot": "/venues/kraken.svg",
+-  "htx-futures": "/venues/htx.svg",
+-  "htx-spot": "/venues/htx.svg",
+-  hyperliquid: "/venues/hyperliquid.svg",
+-  deribit: "/venues/deribit.svg",
++  "binance-futures": "venues/binance.svg",
++  "binance-spot": "venues/binance.svg",
++  "bybit-futures": "venues/bybit.svg",
++  "bybit-spot": "venues/bybit.svg",
++  "okx-futures": "venues/okx.svg",
++  "okx-spot": "venues/okx.svg",
++  "bitget-futures": "venues/bitget.svg",
++  "bitget-spot": "venues/bitget.svg",
++  "coinbase-spot": "venues/coinbase.svg",
++  "gate-futures": "venues/gate.svg",
++  "gate-spot": "venues/gate.svg",
++  "kucoin-futures": "venues/kucoin.svg",
++  "kucoin-spot": "venues/kucoin.svg",
++  "kraken-futures": "venues/kraken.svg",
++  "kraken-spot": "venues/kraken.svg",
++  "htx-futures": "venues/htx.svg",
++  "htx-spot": "venues/htx.svg",
++  hyperliquid: "venues/hyperliquid.svg",
++  deribit: "venues/deribit.svg",
+ };
+diff --git a/lib/managers/marketDataManager.ts b/lib/managers/marketDataManager.ts
+index 02418e5..610fd78 100644
+--- a/lib/managers/marketDataManager.ts
++++ b/lib/managers/marketDataManager.ts
+@@ -82,6 +82,9 @@ export interface MarketEventSink {
+   close(): void;
+ }
+ 
++/** Artifact build: exchanges are unreachable from the page, so nothing connects. */
++const ARTIFACT_NO_LIVE_FEED = true;
++
+ export interface ReplayConfig {
+   venue: VenueSelection;
+   symbol: string;
+@@ -184,6 +187,7 @@ export class MarketDataManager {
+   ): void {
+     // While a recording is replaying, the live feed stays disconnected.
+     if (this.replaying) return;
++    if (ARTIFACT_NO_LIVE_FEED) return;
+     const venues = selectedVenues?.length
+       ? selectedVenues
+       : venuesForSelection(venue, marketType, symbol);
+diff --git a/lib/recording/storage.ts b/lib/recording/storage.ts
+index 1889050..79c95ba 100644
+--- a/lib/recording/storage.ts
++++ b/lib/recording/storage.ts
+@@ -99,7 +99,35 @@ let shared: RecordingStorage | null = null;
+ 
+ /** The browser's recording store (IndexedDB), or null where it isn't available. */
+ export function recordingStorage(): RecordingStorage | null {
+-  if (typeof indexedDB === "undefined") return null;
+-  if (!shared) shared = new IndexedDBRecordingStorage();
++  if (typeof window === "undefined") return null;
++  if (!shared) shared = new BundledRecordingStorage();
+   return shared;
+ }
++
++/** Artifact build: one recorded session shipped beside the page as session.json. */
++class BundledRecordingStorage extends MemoryRecordingStorage {
++  private ready: Promise<void> | null = null;
++  private load(): Promise<void> {
++    if (!this.ready) {
++      this.ready = fetch("session.json")
++        .then((response) => response.json())
++        .then((data: { meta: RecordingMeta; chunks: RecordingChunk[] }) => {
++          for (const chunk of data.chunks) {
++            for (const event of chunk.events) {
++              if (event[1] === "h") {
++                const depth = event[2] as unknown as { tick: number; index: number[]; size: number[] };
++                event[2] = { tick: depth.tick, index: Int32Array.from(depth.index), size: Float32Array.from(depth.size) };
++              }
++            }
++            this.chunks.set(`${chunk.recordingId}:${chunk.seq}`, chunk);
++          }
++          this.metas.set(data.meta.id, data.meta);
++        })
++        .catch(() => undefined);
++    }
++    return this.ready;
++  }
++  async listMeta() { await this.load(); return super.listMeta(); }
++  async getMeta(id: string) { await this.load(); return super.getMeta(id); }
++  async getChunk(recordingId: string, seq: number) { await this.load(); return this.chunks.get(`${recordingId}:${seq}`); }
++}
+diff --git a/lib/render/venueBadges.ts b/lib/render/venueBadges.ts
+index 1185b7c..34a2628 100644
+--- a/lib/render/venueBadges.ts
++++ b/lib/render/venueBadges.ts
+@@ -17,17 +17,17 @@ interface BadgeStyle {
+ }
+ 
+ const STYLES: Record<string, BadgeStyle> = {
+-  binance: { tile: "#F0B90B", ink: "#181A20", glyph: "/venues/mono/binance.svg" },
+-  bybit: { tile: "#F7A600", ink: "#15161A", glyph: "/venues/mono/bybit.svg", aspect: 2.1, scale: 1.05 },
+-  okx: { tile: "#34353D", ink: "#FFFFFF", glyph: "/venues/mono/okx.svg", aspect: 1.9, scale: 1.0 },
+-  bitget: { tile: "#00D7E4", ink: "#05161B", glyph: "/venues/mono/bitget.svg" },
+-  coinbase: { tile: "#0052FF", ink: "#FFFFFF", glyph: "/venues/mono/coinbase.svg" },
+-  deribit: { tile: "#1C55F5", ink: "#FFFFFF", glyph: "/venues/mono/deribit.png" },
+-  gate: { tile: "#2354E6", ink: "#FFFFFF", glyph: "/venues/mono/gate.svg" },
+-  kucoin: { tile: "#23AF91", ink: "#FFFFFF", glyph: "/venues/mono/kucoin.svg" },
+-  kraken: { tile: "#5741D9", ink: "#FFFFFF", glyph: "/venues/mono/kraken.svg" },
+-  htx: { tile: "#1B5EF0", ink: "#FFFFFF", glyph: "/venues/mono/htx.svg" },
+-  hyperliquid: { tile: "#97FCE4", ink: "#062A24", glyph: "/venues/mono/hyperliquid.svg" },
++  binance: { tile: "#F0B90B", ink: "#181A20", glyph: "venues/mono/binance.svg" },
++  bybit: { tile: "#F7A600", ink: "#15161A", glyph: "venues/mono/bybit.svg", aspect: 2.1, scale: 1.05 },
++  okx: { tile: "#34353D", ink: "#FFFFFF", glyph: "venues/mono/okx.svg", aspect: 1.9, scale: 1.0 },
++  bitget: { tile: "#00D7E4", ink: "#05161B", glyph: "venues/mono/bitget.svg" },
++  coinbase: { tile: "#0052FF", ink: "#FFFFFF", glyph: "venues/mono/coinbase.svg" },
++  deribit: { tile: "#1C55F5", ink: "#FFFFFF", glyph: "venues/mono/deribit.png" },
++  gate: { tile: "#2354E6", ink: "#FFFFFF", glyph: "venues/mono/gate.svg" },
++  kucoin: { tile: "#23AF91", ink: "#FFFFFF", glyph: "venues/mono/kucoin.svg" },
++  kraken: { tile: "#5741D9", ink: "#FFFFFF", glyph: "venues/mono/kraken.svg" },
++  htx: { tile: "#1B5EF0", ink: "#FFFFFF", glyph: "venues/mono/htx.svg" },
++  hyperliquid: { tile: "#97FCE4", ink: "#062A24", glyph: "venues/mono/hyperliquid.svg" },
+ };
+ 
+ /** "binance-futures" → "binance"; venues without a suffix map to themselves. */
+diff --git a/lib/session/MarketSession.ts b/lib/session/MarketSession.ts
+index 06109c4..3a6884b 100644
+--- a/lib/session/MarketSession.ts
++++ b/lib/session/MarketSession.ts
+@@ -107,6 +107,8 @@ export class MarketSession {
+       meta,
+       onStatus: (replay) => {
+         if (this.player === player) this.store.setState({ replay });
++        // Artifact build: loop the recorded session.
++        if (replay.ended && !replay.seeking && this.player === player) setTimeout(() => { if (this.player === player) player.play(); }, 2500);
+       },
+     });
+     this.player = player;
+diff --git a/lib/session/SessionContext.tsx b/lib/session/SessionContext.tsx
+index da9b827..b810c34 100644
+--- a/lib/session/SessionContext.tsx
++++ b/lib/session/SessionContext.tsx
+@@ -18,6 +18,8 @@ export function MarketSessionProvider({ children }: { children: ReactNode }) {
+       } else session.resume();
+     };
+     document.addEventListener("visibilitychange", onVisibilityChange);
++    // Artifact build: play the bundled recording instead of a live feed.
++    void session.storage?.listMeta().then((metas) => { if (metas[0]) void session.startReplay(metas[0]); });
+     return () => {
+       document.removeEventListener("visibilitychange", onVisibilityChange);
+       session.dispose();
