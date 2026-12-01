@@ -748,7 +748,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   const hurt = await p.evaluate(() => ({ arcs: document.querySelectorAll('#arcs i').length, low: document.getElementById('lowhp').classList.contains('show'), hp: window.__game.juno.hp }));
   await p.screenshot({ path: OUT + 'feel.png' });
   // three quick kills: damage numbers, and a streak callout
-  await p.evaluate(() => { const g = window.__game; for (const e of g.liveEnemies()) g.applyShot(e, 999, false, g.gunDef, 1, { x: e.x, y: 1.2, z: e.z }); });
+  await p.evaluate(() => { const g = window.__game; const side = g.liveEnemies().find((e) => e.x > 2); if (side) { side.x = side.px = 2; side.z = side.pz = -5; } /* the one at the screen edge comes into view, or its number is sometimes not drawn */ for (const e of g.liveEnemies()) g.applyShot(e, 999, false, g.gunDef, 1, { x: e.x, y: 1.2, z: e.z }); });
   await wait(0.35);
   const kills = await p.evaluate(() => ({ streak: document.getElementById('streak').textContent, shown: document.getElementById('streak').classList.contains('show'), numbers: document.querySelectorAll('.pop.dmg').length }));
   // settings in the lobby change the game and are remembered
