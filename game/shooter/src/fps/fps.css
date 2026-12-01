@@ -173,3 +173,26 @@ body.touch #jump-btn, body.touch #dash-btn { display: block; position: fixed; wi
 body.touch #jump-btn { right: calc(136px + env(safe-area-inset-right)); bottom: calc(238px + env(safe-area-inset-bottom)); background: #9be0a8; }
 body.touch #dash-btn { right: calc(40px + env(safe-area-inset-right)); bottom: calc(238px + env(safe-area-inset-bottom)); background: #ffd23f; }
 #jump-btn.down, #dash-btn.down { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+
+/* modes in the chooser, and the RUSH score line */
+#modes-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 14px; }
+@media (max-width: 520px) { #modes-list { grid-template-columns: 1fr; } }
+#modes-list button { display: flex; flex-direction: column; gap: 4px; align-items: center; padding: 10px; color: var(--ink); background: #fff; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); cursor: pointer; }
+#modes-list button.on { background: #ffd23f; }
+#modes-list b { font-family: var(--font); font-weight: 400; font-size: 24px; }
+#modes-list span { font-family: system-ui, sans-serif; font-size: 12px; letter-spacing: 0; }
+#modes-list small { font-family: var(--font); font-size: 14px; opacity: 0.75; }
+#maps h2 + #modes-list + h2 { margin-top: 4px; }
+#wave .mult { color: #ff4a4a; margin-left: 8px; }
+#wave .low { color: #ff4a4a; }
+
+/* a wave's twist (chip under the wave number) and arrows pointing at zombies climbing in from the sides */
+#twist { position: absolute; top: calc(44px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%) rotate(-2deg); padding: 2px 12px; white-space: nowrap;
+  font-size: 18px; color: var(--ink); background: #ff7a59; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+#twist[hidden] { display: none; }
+#twist small { font-family: system-ui, sans-serif; font-size: 12px; letter-spacing: 0; margin-left: 6px; }
+@media (max-width: 600px) { #twist { top: calc(132px + env(safe-area-inset-top)); font-size: 15px; } #twist small { display: none; } }
+#warns { position: absolute; inset: 0; pointer-events: none; }
+#warns i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 30px solid #ff4a4a;
+  filter: drop-shadow(0 0 0 #0b0b10) drop-shadow(2px 2px 0 #0b0b10); animation: warn 0.4s steps(2) infinite; }
+@keyframes warn { 50% { opacity: 0.45; } }

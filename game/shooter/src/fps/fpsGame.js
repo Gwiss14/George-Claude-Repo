@@ -13,6 +13,7 @@ const SOLID_HEIGHT = { water_tank: 2.5, lamp_post: 3.5, crate: 1.0, weapon_rack:
 
 export class FpsGame extends Game {
   static bestKey = 'trs-best-wave-fps';
+  static mode = 'waves'; // 'waves' or 'rush' (see CONFIG.rush); read at each reset
   static solidHeight = SOLID_HEIGHT; // maps add their own props' heights (main.js)
 
   reset() {
@@ -32,6 +33,11 @@ export class FpsGame extends Game {
     this.pickups = [];  // power-ups dropped by knocked-out enemies
     this.pickupUid = 1;
     this.offer = null;  // the deals offered after a wave
+    this.twist = null; this.lastTwist = null;
+    if (FpsGame.baseAlive) CONFIG.waves.maxAlive = FpsGame.baseAlive;
+    this.mode = this.constructor.mode;
+    this.rush = this.mode === 'rush' ? { t: CONFIG.rush.time, elapsed: 0, score: 0, mult: 1, multT: 0, spawnT: 1.5, bossIndex: 0, kills: 0, bestMult: 1 } : null;
+    if (this.rush) { this.juno.coins += CONFIG.rush.startCoins; this.waveIndex = 0; this.waveTimer = Infinity; }
     // perks unlocked by player level
     const me = this.juno, pro = this.profile;
     if (pro?.perk('cash')) me.coins += 10;
@@ -110,6 +116,7 @@ export class FpsGame extends Game {
   updateEnemy(e, dt) {
     super.updateEnemy(e, dt);
     if (e.enraged) { e.vx *= CONFIG.reaper.enrageSpeed; e.vz *= CONFIG.reaper.enrageSpeed; }
+    const sp = this.twistDef?.speed; if (sp) { e.vx *= sp; e.vz *= sp; }
   }
 
   updateReaper(dt) {
@@ -182,7 +189,7 @@ export class FpsGame extends Game {
   // ---- power-ups dropped by enemies --------------------------------------------------
   maybeDrop(e) {
     const D = CONFIG.powerDrops;
-    if (Math.random() > (CONFIG.bosses.includes(e.kind) ? D.bossChance : D.chance)) return;
+    if (Math.random() > (CONFIG.bosses.includes(e.kind) ? D.bossChance : this.rush ? CONFIG.rush.dropChance : D.chance)) return;
     const keys = Object.keys(CONFIG.powerups);
     const power = keys[Math.floor(Math.random() * keys.length)];
     this.pickups.push({ id: this.pickupUid++, power, x: e.x, z: e.z, age: 0 });
@@ -202,8 +209,88 @@ export class FpsGame extends Game {
     if (this.pickups.some((p) => p.taken)) this.pickups = this.pickups.filter((p) => !p.taken);
   }
 
+  // ---- zombies from every side, and wave twists -------------------------------------------------
+  get twistDef() { return this.twist ? CONFIG.twists.list[this.twist] : null; }
+
+  startWave(i) {
+    const T = CONFIG.twists, n = i + 1, boss = n % CONFIG.waves.bossEvery === 0;
+    const keys = Object.keys(T.list).filter((k) => k !== this.lastTwist);
+    this.twist = n >= T.fromWave && !boss ? keys[Math.floor(Math.random() * keys.length)] : null;
+    if (this.twist) this.lastTwist = this.twist;
+    FpsGame.baseAlive ??= CONFIG.waves.maxAlive;
+    CONFIG.waves.maxAlive = FpsGame.baseAlive + (this.twistDef?.alive || 0); // THE HORDE lets more in at once, all wave long
+    super.startWave(i);
+    if (this.twist) this.emit({ type: 'twist', twist: this.twist });
+  }
+
+  dropCoins(x, z, n) { super.dropCoins(x, z, Math.round(n * (this.twistDef?.coins || 1))); }
+
+  spawnEnemy(kind) {
+    super.spawnEnemy(kind);
+    const e = this.fighters[this.fighters.length - 1], S = CONFIG.sides, t = this.twistDef;
+    if (t?.hp) e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * t.hp));
+    if (t?.dmg) e.dmgMul *= t.dmg;
+    // over another wall?
+    const n = this.waveIndex + 1, late = this.rush ? this.rush.elapsed > S.rushAfter : n >= S.fromWave;
+    if (!late || CONFIG.bosses.includes(kind) || Math.random() > Math.min(S.maxChance, S.chance + S.chancePerWave * (n - S.fromWave))) return;
+    const A = CONFIG.arena, hw = A.width / 2 - A.wallThickness - e.radius - 0.1, hd = A.depth / 2 - A.wallThickness - e.radius - 0.1, j = this.juno;
+    for (let tries = 0; tries < 14; tries++) {
+      const side = ['w', 'e', 's'][Math.floor(Math.random() * 3)];
+      const at = side === 's' ? { x: rand(-hw + 1, hw - 1), z: hd } : { x: side === 'w' ? -hw : hw, z: rand(-hd + 1.5, hd - 1.5) };
+      const to = side === 's' ? { x: at.x, z: hd - S.inward } : { x: at.x + (side === 'w' ? S.inward : -S.inward), z: at.z };
+      if (Math.hypot(at.x - j.x, at.z - j.z) < S.minDist || Math.hypot(to.x - j.x, to.z - j.z) < S.minDist - 1.5) continue;
+      if (this.penetration({ ...at, radius: e.radius }) > 0.005 || this.penetration({ ...to, radius: e.radius }) > 0.005) continue;
+      e.x = e.px = at.x; e.z = e.pz = at.z; e.entryX = to.x; e.entryZ = to.z; e.side = side;
+      this.emit({ type: 'sideSpawn', uid: e.uid, x: at.x, z: at.z, side });
+      return;
+    }
+  }
+
+  // ---- RUSH mode ------------------------------------------------------------------------
+  unlocked(weapon) { return this.rush ? true : super.unlocked(weapon); }
+
+  updateRush(dt) {
+    const R = CONFIG.rush, r = this.rush;
+    if (this.phase !== 'playing') return;
+    r.t -= dt; r.elapsed += dt;
+    r.multT -= dt;
+    if (r.multT <= 0 && r.mult > 1) { r.mult = 1; this.emit({ type: 'multLost' }); }
+    this.waveIndex = Math.floor(r.elapsed / R.toughenEvery); // zombies toughen as if waves were passing
+    if (r.t <= 0) { // time: the score stands
+      r.t = 0; this.phase = 'won';
+      for (const e of this.liveEnemies()) { if (e.token) this.releaseToken(e, 1); this.setState(e, 'defeated'); e.blown = true; }
+      this.emit({ type: 'rushEnd', score: r.score });
+      return;
+    }
+    if (r.bossIndex < R.bossAt.length && r.elapsed >= R.bossAt[r.bossIndex]) {
+      r.bossIndex++; this.spawnEnemy(R.boss);
+      this.emit({ type: 'wave', wave: this.waveIndex + 1, boss: true, size: 1 });
+    }
+    r.spawnT -= dt;
+    const want = Math.min(R.aliveMax, R.alive + Math.floor(r.elapsed / R.alivePer));
+    if (r.spawnT <= 0 && this.liveEnemies().length < want) {
+      r.spawnT = R.spawnEvery;
+      const pool = Object.entries(R.weight).filter(([k]) => r.elapsed >= (R.from[k] || 0));
+      let roll = Math.random() * pool.reduce((s, [, w]) => s + w, 0), kind = 'crow';
+      for (const [k, w] of pool) { if ((roll -= w) <= 0) { kind = k; break; } }
+      this.spawnEnemy(kind);
+    }
+  }
+
+  // points for a kill in RUSH, times the streak multiplier
+  rushKill(t, head) {
+    const R = CONFIG.rush, r = this.rush;
+    if (!r || this.phase !== 'playing' || t.scored) return;
+    t.scored = true;
+    const pts = ((R.points[t.kind] || 100) + (head ? R.headshot : 0)) * r.mult;
+    r.score += pts; r.kills++;
+    this.emit({ type: 'score', points: pts, mult: r.mult, x: t.x, z: t.z });
+    r.mult = Math.min(R.multMax, r.mult + 1); r.multT = R.streakTime; r.bestMult = Math.max(r.bestMult, r.mult);
+  }
+
   // ---- deals after each wave ------------------------------------------------------------
   updateWaves(dt) {
+    if (this.rush) { this.updateRush(dt); return; }
     if (this.offer) {
       this.offer.t -= dt;
       if (this.offer.t > 0 && this.phase === 'playing') return; // the next wave waits while deals are on
@@ -211,6 +298,7 @@ export class FpsGame extends Game {
     }
     const before = this.wavesCleared;
     super.updateWaves(dt);
+    if (this.wavesCleared > before) { this.twist = null; this.emit({ type: 'twist', twist: null }); }
     if (this.wavesCleared > before && this.phase === 'playing') this.openOffer();
   }
 
@@ -379,7 +467,7 @@ export class FpsGame extends Game {
     // jump
     if (input.jumpPresses > 0 && free && j.y <= 0) { j.vy = M.jumpSpeed; j.y = 0.001; j.jumps++; this.emit({ type: 'jump' }); }
     input.jumpPresses = 0;
-    if (j.y > 0) { j.vy -= M.gravity * dt; j.y += j.vy * dt; if (j.y <= 0) { j.y = 0; j.vy = 0; this.emit({ type: 'land' }); } }
+    if (j.y > 0) { j.vy -= M.gravity * (this.twistDef?.gravity || 1) * dt; j.y += j.vy * dt; if (j.y <= 0) { j.y = 0; j.vy = 0; this.emit({ type: 'land' }); } }
     // dash charges come back one at a time
     if (j.dashes < M.dashCharges) { j.dashCd -= dt; if (j.dashCd <= 0) { j.dashes++; j.dashCd = M.dashRecharge; } }
     j.dashSafeT = Math.max(0, (j.dashSafeT || 0) - dt);
@@ -425,7 +513,7 @@ export class FpsGame extends Game {
       for (const h of hits) {
         if (!h.target) continue;
         const rec = perTarget.get(h.target) || { damage: 0, pellets: 0, head: false, point: h.point };
-        rec.damage += def.damage * dmgMul * (h.head ? def.headMul : 1);
+        rec.damage += def.damage * dmgMul * (h.head ? def.headMul * (this.twistDef?.head || 1) : (this.twistDef?.body || 1));
         rec.pellets++;
         rec.head ||= h.head;
         perTarget.set(h.target, rec);
@@ -501,6 +589,7 @@ export class FpsGame extends Game {
       this.setState(t, 'defeated');
       this.dropCoins(t.x, t.z, CONFIG.coins.drop[t.kind] || 0);
       this.maybeDrop(t);
+      this.rushKill(t, head);
       if (t.kind === 'boomer') this.detonate(t, true);
     } else if (knock && t.state !== 'knocked_down') {
       if (t.token) this.releaseToken(t, rand(0.8, 1.5));

@@ -338,6 +338,138 @@ for (const map of ['junkyard', 'arctic']) {
   await p.close();
 }
 
+// ---- 7e. RUSH mode: clock, score and multiplier, everything unlocked, ends on time, best score kept ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh&mode=rush');
+  await p.waitForFunction(() => window.__game && window.__game.rush);
+  const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec || g.phase !== 'playing' ? res() : requestAnimationFrame(f)); f(); }), sec);
+  await wait(2.5);
+  const start = await p.evaluate(() => { const g = window.__game; return { label: document.getElementById('map-btn').textContent, hud: document.getElementById('wave').textContent, coins: g.juno.coins, tesla: g.unlocked('tesla'), spawned: g.liveEnemies().length, t: g.rush.t }; });
+  // two kills in a row: the second is worth double; then the streak runs out
+  const kills = await p.evaluate(() => { const g = window.__game, r = g.rush, shoot = () => { const e = g.liveEnemies().find((x) => x.kind === 'crow') || g.liveEnemies()[0]; const pts = window.__config.rush.points[e.kind]; const before = r.score; g.applyShot(e, 9999, false, g.gunDef, 1, { x: e.x, y: 1, z: e.z }); return (r.score - before) / pts; };
+    while (g.liveEnemies().length < 2) g.spawnEnemy('crow');
+    return { first: shoot(), second: shoot(), mult: r.mult }; });
+  await wait(3.4);
+  const decayed = await p.evaluate(() => window.__game.rush.mult);
+  // the clock runs out
+  await p.evaluate(() => { window.__game.rush.t = 0.3; });
+  await p.waitForFunction(() => window.__game.phase === 'won', null, { timeout: 20000 });
+  await p.waitForSelector('#end.show', { timeout: 20000 });
+  await p.waitForTimeout(300);
+  const end = await p.evaluate(() => ({ title: document.getElementById('end-title').textContent, sub: document.getElementById('end-sub').textContent, score: window.__game.rush.score, best: Number(localStorage.getItem('rts-rush-best-rooftop')), alive: window.__game.liveEnemies().length }));
+  await p.screenshot({ path: OUT + 'rush-end.png' });
+  // back to WAVES from the chooser: a normal run starts, guns are locked again
+  await p.click('#end-restart'); await p.keyboard.press('KeyM');
+  const chooser = await p.evaluate(() => [...document.querySelectorAll('#modes-list button')].map((b) => b.dataset.mode + (b.classList.contains('on') ? '*' : '')));
+  await p.click('#modes-list [data-mode="waves"]'); await p.waitForTimeout(200);
+  const back = await p.evaluate(() => ({ rush: !!window.__game.rush, tesla: window.__game.unlocked('tesla'), label: document.getElementById('map-btn').textContent, saved: window.__profile.data.mode, panel: !document.getElementById('maps').hidden }));
+  out.rush = { start, kills, decayed, end, chooser, back, errors: errs() };
+  if (!(/RUSH/.test(start.label) && /RUSH 2:5/.test(start.hud) && start.coins === 15 && start.tesla && start.spawned >= 1)) fail(`rush start: ${JSON.stringify(start)}`);
+  if (!(kills.first === 1 && kills.second === 2 && kills.mult === 3 && decayed === 1)) fail(`rush multiplier: ${JSON.stringify([kills, decayed])}`);
+  if (!(/Time/.test(end.title) && end.sub.includes(`Score ${end.score}`) && /NEW BEST/.test(end.sub) && end.best === end.score && end.score > 0 && end.alive === 0)) fail(`rush end: ${JSON.stringify(end)}`);
+  if (!(chooser.includes('rush*') && !back.rush && !back.tesla && /WAVES/.test(back.label) && back.saved === 'waves' && !back.panel)) fail(`mode switch: ${JSON.stringify([chooser, back])}`);
+  if (out.rush.errors.length) fail(`rush errors: ${out.rush.errors}`);
+  await p.close();
+  // the bot plays a whole RUSH run (it may be knocked out: the run must simply end cleanly with a score)
+  const q = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const e2 = watch(q);
+  await q.goto(PAGE + '?bot=good&speed=6&waves=99&fresh&mode=rush');
+  await q.waitForFunction(() => window.__game && window.__game.phase !== 'playing', null, { timeout: 600000 });
+  await q.waitForTimeout(500);
+  out.rushBot = await q.evaluate(() => ({ phase: window.__game.phase, score: window.__game.rush.score, kills: window.__game.rush.kills, left: Math.round(window.__game.rush.t), bestMult: window.__game.rush.bestMult, banked: !!window.__game.rush.banked }));
+  out.rushBot.errors = e2();
+  if (!(out.rushBot.score > 1500 && out.rushBot.banked) || out.rushBot.errors.length) fail(`rush bot: ${JSON.stringify(out.rushBot)}`);
+  await q.close();
+}
+
+// ---- 7f. mouse fixes, zombies from every side, wave twists ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh');
+  await p.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
+  const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
+  await p.evaluate(() => { const g = window.__game; g.waveTimer = 999; });
+  const st = () => p.evaluate(() => ({ yaw: window.__input.state.yaw, mag: window.__game.gun.mag, locked: window.__input.locked }));
+  // (this browser gives no mouse lock, like some embedded views) dragging aims and does not shoot
+  // captured mouse: the first click only captures (no shot); movement aims; one huge jump is ignored; the button fires
+  await p.mouse.move(640, 360); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(250);
+  const a0 = await st();
+  const firstClickShots = await p.evaluate(() => window.__config.guns.pistol.mag - window.__game.gun.mag);
+  const move = (dx) => p.evaluate((dx) => { window.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: 0 })); return window.__input.state.yaw; }, dx);
+  for (let i = 0; i < 5; i++) await move(24);
+  const a1 = await st();
+  await move(900); const afterJump = (await st()).yaw;
+  await p.mouse.down(); await wait(0.6); await p.mouse.up(); await wait(0.1);
+  const a2 = await st();
+  // not captured (some embedded views refuse it): dragging aims without shooting, a click shoots once, holding still does not
+  await p.evaluate(() => { document.exitPointerLock(); window.__view.renderer.domElement.requestPointerLock = undefined; window.__game.gun.mag = 10; window.__game.gun.reloading = 0; });
+  await p.waitForTimeout(200);
+  await p.mouse.move(640, 360); await p.mouse.down(); await p.mouse.up(); await wait(0.2); // the click that tries to capture
+  const b0 = await st();
+  await p.mouse.down(); await p.mouse.move(760, 360, { steps: 6 }); await wait(0.2); await p.mouse.up(); await wait(0.2);
+  const b1 = await st();
+  await p.mouse.move(640, 360); await p.mouse.down(); await p.mouse.up(); await wait(0.3);
+  const b2 = await st();
+  await p.mouse.down(); await wait(0.8); const b3 = await st(); await p.mouse.up();
+  // ] raises the sensitivity and it is remembered
+  await p.keyboard.press('BracketRight'); await wait(0.1);
+  const sens = await p.evaluate(() => ({ now: window.__input.sens, saved: Number(localStorage.getItem('rts-sens')), banner: document.getElementById('banner').textContent }));
+  await p.keyboard.press('BracketLeft');
+  out.mouse = { captured: { was: a0.locked, firstClickShots, turned: +(a1.yaw - a0.yaw).toFixed(3), jumpIgnored: afterJump === a1.yaw, shotsHeld: a1.mag - a2.mag },
+    free: { was: !b0.locked, dragTurned: +(b1.yaw - b0.yaw).toFixed(3), shotsWhileDragging: b0.mag - b1.mag, shotsOnClick: b1.mag - b2.mag, shotsWhileHeld: b2.mag - b3.mag }, sens };
+  const M = out.mouse;
+  if (!(M.captured.was && M.captured.firstClickShots === 0 && Math.abs(M.captured.turned) > 0.2 && M.captured.jumpIgnored && M.captured.shotsHeld >= 2)) fail(`mouse (captured): ${JSON.stringify(M.captured)}`);
+  if (!(M.free.was && Math.abs(M.free.dragTurned) > 0.2 && M.free.shotsWhileDragging === 0 && M.free.shotsOnClick === 1 && M.free.shotsWhileHeld === 0)) fail(`mouse (not captured): ${JSON.stringify(M.free)}`);
+  if (!(sens.now > 1.1 && sens.saved === sens.now && /SENSITIVITY/.test(sens.banner))) fail(`sensitivity: ${JSON.stringify(sens)}`);
+
+  // zombies from every side, from wave 2: never inside anything, never next to Juno, each with a warning arrow
+  const sides = await p.evaluate(() => { const g = window.__game, j = g.juno, S = window.__config.sides, r = { n: 0, sides: {}, bad: 0, wave1: 0 };
+    g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); j.x = j.px = 0; j.z = j.pz = 0;
+    g.waveIndex = 0; for (let i = 0; i < 20; i++) { g.spawnEnemy('crow'); if (g.fighters[g.fighters.length - 1].side) r.wave1++; }
+    g.fighters = g.fighters.filter((f) => f.team !== 'enemy');
+    g.waveIndex = 7;
+    for (let i = 0; i < 60; i++) { g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; if (!e.side) { g.fighters.pop(); continue; }
+      r.n++; r.sides[e.side] = (r.sides[e.side] || 0) + 1;
+      if (g.penetration(e) > 0.005 || Math.hypot(e.x - j.x, e.z - j.z) < S.minDist || g.penetration({ x: e.entryX, z: e.entryZ, radius: e.radius }) > 0.005) r.bad++;
+      if (i > 3) g.fighters.pop(); }
+    return r; });
+  await wait(0.3);
+  sides.arrows = await p.locator('#warns i').count();
+  await p.screenshot({ path: OUT + 'side-arrows.png' });
+  out.sides = sides;
+  if (!(sides.wave1 === 0 && sides.n >= 15 && Object.keys(sides.sides).length === 3 && sides.bad === 0 && sides.arrows >= 1)) fail(`side spawns: ${JSON.stringify(sides)}`);
+
+  // twists: wave 3 gets one; each does what it says; it ends with the wave
+  const tw = await p.evaluate(() => { const g = window.__game, j = g.juno, C = window.__config, r = {};
+    g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); g.coins = [];
+    window.__tw = []; g.on((e) => { if (e.type === 'twist') window.__tw.push(e.twist); });
+    g.startWave(1); r.wave2 = g.twist; g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); g.queue = [];
+    g.startWave(2); r.wave3 = g.twist; r.chip = document.getElementById('twist').textContent; g.startWave(4); r.wave5boss = g.twist;
+    g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); g.queue = []; g.waveActive = false; g.waveTimer = 999; g.waveIndex = 2;
+    const base = C.enemies.crow.health * (1 + C.waves.healthGrowth * 2);
+    g.twist = 'glass'; g.spawnEnemy('crow'); const e = g.fighters.pop(); r.glass = { hp: e.maxHp, base: Math.round(base), dmg: e.dmgMul };
+    g.twist = 'gold'; g.coins = []; g.dropCoins(0, 0, 3); r.gold = g.coins.length; g.coins = [];
+    g.twist = 'heads'; r.heads = [C.twists.list.heads.head, C.twists.list.heads.body];
+    g.twist = 'fog'; return r; });
+  await wait(2.5);
+  tw.fogFar = await p.evaluate(() => Math.round(window.__view.scene.fog.far));
+  await p.screenshot({ path: OUT + 'twist-fog.png' });
+  // MOON JUMP: much higher than a normal jump (about 1 m)
+  await p.evaluate(() => { const g = window.__game; g.twist = 'moon'; g.juno.x = g.juno.px = 0; g.juno.z = g.juno.pz = 0; window.__peak = 0; g.on(() => {}); });
+  await p.keyboard.press('Space');
+  for (let i = 0; i < 14; i++) { await wait(0.15); await p.evaluate(() => { window.__peak = Math.max(window.__peak, window.__game.juno.y); }); }
+  tw.moonPeak = await p.evaluate(() => +window.__peak.toFixed(2));
+  await p.evaluate(() => { window.__game.twist = null; });
+  out.twists = tw; out.twists.errors = errs();
+  if (!(tw.wave2 === null && tw.wave3 && tw.chip && tw.wave5boss === null)) fail(`twist picking: ${JSON.stringify(tw)}`);
+  if (!(Math.abs(tw.glass.hp - tw.glass.base / 2) <= 1 && tw.glass.dmg > 2 && tw.gold === 9 && tw.fogFar < 20 && tw.moonPeak > 2.2)) fail(`twist effects: ${JSON.stringify(tw)}`);
+  if (tw.errors.length) fail(`mouse/sides/twists errors: ${tw.errors}`);
+  await p.close();
+}
+
 // ---- 8. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----
 {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });

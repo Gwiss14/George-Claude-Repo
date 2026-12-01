@@ -11,7 +11,7 @@ import { Debug } from '../ui/debug.js';
 import { Profile, XP } from './progress.js';
 import { Armory } from './armory.js';
 import { WEAPON_PADS, SPAWN_X } from '../game/level.js';
-import { POWER_PADS, UPGRADE_PAD } from './setup.js';
+import { POWER_PADS, UPGRADE_PAD, MODES } from './setup.js';
 import { MAPS, MAP_SOLID_HEIGHT, applyMap } from './maps.js';
 
 const params = new URLSearchParams(location.search);
@@ -25,6 +25,11 @@ const mapEnv = applyMap(mapId);
 Object.assign(FpsGame.solidHeight, MAP_SOLID_HEIGHT);
 if (mapId !== 'rooftop') FpsGame.bestKey = `trs-best-wave-fps-${mapId}`; // each map keeps its own best wave
 FpsView.mapEnv = mapEnv;
+// the game mode: ?mode=... in the address, else the one picked last time
+let modeId = MODES[params.get('mode')] ? params.get('mode') : MODES[profile.data.mode] ? profile.data.mode : 'waves';
+FpsGame.mode = modeId;
+const rushKey = `rts-rush-best-${mapId}`; // best RUSH score, per map
+const rushBest = () => { try { return Number(localStorage.getItem(rushKey)) || 0; } catch { return 0; } };
 const game = new FpsGame();
 game.profile = profile;
 game.reset(); // again, now that perks and saved mods can apply
@@ -34,13 +39,27 @@ const restart = () => game.reset();
 const debug = new Debug(game, view, restart);
 const input = new FpsInput({ canvas: view.renderer.domElement, onDebug: () => debug.toggle() });
 const hud = new FpsHud(game, restart, view, input, profile);
+input.onSens = (v) => hud.show(`MOUSE SENSITIVITY ${Math.round(v * 100)}%`);
+// closing a panel with a click hands the mouse straight back to aiming (no extra click, no stray shot)
+for (const id of ['offer-go', 'armory-close', 'maps-close', 'end-restart']) document.getElementById(id).addEventListener('click', () => input.lock());
 const armory = new Armory(profile);
 
 // MAP chooser: pick a map; the page reloads into it (a run in progress is given up)
 const mapsEl = document.getElementById('maps');
 const mapChooser = { open: false };
 const showMaps = (on) => { mapChooser.open = on; mapsEl.hidden = !on; if (on) { try { document.exitPointerLock?.(); } catch { /* fine */ } } };
-document.getElementById('map-btn').textContent = `MAP: ${MAPS[mapId].name}`;
+const label = () => { document.getElementById('map-btn').textContent = `${MAPS[mapId].name} · ${MODES[modeId].name}`; };
+label();
+// modes switch at once (a new run starts); maps reload the page
+const modesEl = document.getElementById('modes-list');
+const drawModes = () => {
+  modesEl.innerHTML = Object.entries(MODES).map(([id, m]) => `<button data-mode="${id}" class="${id === modeId ? 'on' : ''}"><b>${m.name}</b><span>${m.text}</span><small>${id === modeId ? 'PLAYING NOW' : 'PLAY THIS'}${id === 'rush' && rushBest() ? ` · best ${rushBest()}` : ''}</small></button>`).join('');
+  for (const b of modesEl.querySelectorAll('button')) b.addEventListener('click', () => {
+    if (b.dataset.mode !== modeId) { modeId = b.dataset.mode; profile.data.mode = modeId; profile.save(); FpsGame.mode = modeId; game.reset(); label(); }
+    drawModes(); showMaps(false);
+  });
+};
+drawModes();
 document.getElementById('map-btn').addEventListener('click', (e) => { e.stopPropagation(); showMaps(true); });
 document.getElementById('maps-close').addEventListener('click', () => showMaps(false));
 window.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) showMaps(!mapChooser.open); else if (e.code === 'Escape') showMaps(false); });
@@ -63,9 +82,17 @@ for (const b of document.querySelectorAll('#maps-list button')) b.addEventListen
 game.on((ev) => {
   if (ev.type === 'hit' && ev.targetTeam === 'enemy' && ev.defeated) {
     const f = game.fighters.find((x) => x.uid === ev.target);
-    profile.add((XP.kill[f?.kind] || 10) + (ev.head ? XP.headshot : 0), 'kill');
+    profile.add(Math.round(((XP.kill[f?.kind] || 10) + (ev.head ? XP.headshot : 0)) * (game.twistDef?.xp || 1)), 'kill');
   }
   if (ev.type === 'waveClear') profile.add(XP.wave * ev.wave, 'wave');
+  // RUSH: the score is kept if it is the best on this map, and pays bonus XP, when the run ends either way
+  if ((ev.type === 'rushEnd' || ev.type === 'lost') && game.rush && !game.rush.banked) {
+    game.rush.banked = true;
+    game.rush.best = Math.max(rushBest(), game.rush.score); game.rush.newBest = game.rush.score > rushBest();
+    try { localStorage.setItem(rushKey, String(game.rush.best)); } catch { /* no storage */ }
+    game.rush.xp = Math.round(game.rush.score * CONFIG.rush.xpPerPoint);
+    if (game.rush.xp) profile.add(game.rush.xp, 'score');
+  }
 });
 hapticsFor(game);
 if (params.has('debug')) debug.toggle(true);
@@ -108,4 +135,4 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId, __layout: { WEAPON_PADS, POWER_PADS, UPGRADE_PAD, SPAWN_X } });
+Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId, __modes: MODES, __layout: { WEAPON_PADS, POWER_PADS, UPGRADE_PAD, SPAWN_X } });

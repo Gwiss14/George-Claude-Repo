@@ -166,3 +166,47 @@ CONFIG.reaper = { summonEvery: 7, summon: 2, maxSummons: 10, maxAlive: 6, enrage
 CONFIG.bosses = ['grudge', 'reaper'];
 CONFIG.bossNames = { grudge: 'GRUDGE', reaper: 'THE REAPER' };
 REGISTRY.reaper = REGISTRY.grudge;
+
+// RUSH mode (player asked: "add a new game mode"): 3 minutes, zombies never stop coming, play for score.
+// Every rack gun is unlocked from the start; there are no breaks and no deals. Kills in quick succession
+// raise a multiplier. The run ends when the clock runs out (or you are knocked out); the score counts either way.
+CONFIG.rush = {
+  time: 180,
+  alive: 4, alivePer: 22, aliveMax: 10,   // zombies kept alive: 4, one more every 22 s, up to 10
+  spawnEvery: 0.8,                        // s between arrivals while below that number
+  from: { crow_elite: 15, runner: 30, boomer: 60, tank: 95 },  // seconds in before each kind can arrive
+  weight: { crow: 6, crow_elite: 3, runner: 3, boomer: 1.2, tank: 0.8 },
+  bossAt: [120], boss: 'grudge',          // seconds in
+  toughenEvery: 30,                       // every this many seconds counts as one wave for zombie health and damage
+  points: { crow: 100, crow_elite: 150, runner: 120, boomer: 180, tank: 400, grudge: 1500, reaper: 2500 },
+  headshot: 50,
+  streakTime: 3, multMax: 5,              // each kill within 3 s of the last adds 1 to the multiplier, up to x5
+  startCoins: 15, dropChance: 0.2,
+  xpPerPoint: 0.02,                       // bonus XP at the end: 2 per 100 points
+};
+export const MODES = {
+  waves: { name: 'WAVES', text: 'Endless waves with a breather and deals between them. How far can you get?' },
+  rush: { name: 'RUSH', text: '3 minutes, no breaks, every gun unlocked. Chain kills for a multiplier and a high score.' },
+};
+
+// Zombies from every side. A wave-survival design article (found with Firecrawl; see README) names the
+// biggest cause of boredom: threats that always arrive from one direction turn the game into a shooting
+// gallery. From wave 2 some zombies climb in over the west, east or south wall instead, never close to
+// Juno, and an arrow at the edge of the screen points at each one while it climbs in (a fair warning).
+CONFIG.sides = { fromWave: 2, chance: 0.35, chancePerWave: 0.04, maxChance: 0.65, minDist: 4.5, inward: 2.2, warn: 1.8, rushAfter: 20 };
+
+// Wave twists: from wave 3, every wave that is not a boss wave gets one at random, so no two runs feel
+// the same. speed / coins / hp / dmg multiply zombies' numbers; gravity changes Juno's jump;
+// head and body multiply shot damage; fog pulls the fog in; xp multiplies XP for kills.
+CONFIG.twists = {
+  fromWave: 3,
+  list: {
+    frenzy:  { name: 'FRENZY',       text: 'zombies are 25% faster, coins are doubled', speed: 1.25, coins: 2 },
+    gold:    { name: 'GOLD RUSH',    text: 'triple coins',                              coins: 3 },
+    glass:   { name: 'GLASS BONES',  text: 'zombies have half health but hit twice as hard', hp: 0.5, dmg: 2 },
+    moon:    { name: 'MOON JUMP',    text: 'low gravity: jump three times as high',     gravity: 0.33 },
+    heads:   { name: 'HEAD HUNTER',  text: 'headshots do double, body shots do less',   head: 2, body: 0.7 },
+    fog:     { name: 'THICK FOG',    text: 'you can barely see, +50% XP',               fog: [3, 13], xp: 1.5 },
+    horde:   { name: 'THE HORDE',    text: 'weaker zombies, but many more at once',     hp: 0.6, alive: 3 },
+  },
+};

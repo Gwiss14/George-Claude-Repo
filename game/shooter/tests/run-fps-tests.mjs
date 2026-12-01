@@ -34,7 +34,12 @@ const st = (page) => page.evaluate(() => { const g = window.__game, j = g.juno; 
   const s0 = await st(page);
   await page.keyboard.down('KeyW'); await simWait(page, 0.4); await page.keyboard.up('KeyW');
   const s1 = await st(page);
-  await page.mouse.move(640, 360); await page.mouse.down(); await page.mouse.move(740, 330, { steps: 5 }); await page.mouse.up();
+  // the first click only captures the mouse (it must not shoot); then moving aims and clicking shoots
+  await page.mouse.move(640, 360); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(250);
+  const firstClickShots = await page.evaluate(() => window.__ev.filter((e) => e === 'shot').length);
+  // (a headless browser reports made-up movement while the mouse is captured, so the movement is sent directly)
+  await page.evaluate(() => { for (let i = 0; i < 5; i++) window.dispatchEvent(new MouseEvent('mousemove', { movementX: 20, movementY: -6 })); });
+  await page.mouse.down(); await page.mouse.up();
   await simWait(page, 0.1);
   const s2 = await st(page);
   const shots = await page.evaluate(() => window.__ev.filter((e) => e === 'shot').length);
@@ -55,6 +60,7 @@ const st = (page) => page.evaluate(() => { const g = window.__game, j = g.juno; 
   };
   if (!(s0.z - s1.z > 0.8)) fail('W did not walk forward (north)');
   if (!(wrap(s1.yaw - s2.yaw) > 0.05)) fail('dragging right did not turn right');
+  if (firstClickShots !== 0) fail('the click that captures the mouse also fired a shot');
   if (!(shots >= 1)) fail('clicking did not shoot');
   if (!(s3.reloading > 0)) fail('R did not reload');
   if (s4.gun !== 'smg' || s4.coins !== 12) fail(`E on the SMG pad did not buy it (${s4.gun}, ${s4.coins} coins)`);

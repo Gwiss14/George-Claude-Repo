@@ -19,8 +19,11 @@ export class FpsInput {
     this.fireTouches = new Set(); // extra fingers held down while aiming or moving: they shoot
     this.drag = null;
     this.canvas = canvas;
+    // mouse sensitivity: [ and ] change it; kept on this device
+    this.sens = 1;
+    try { this.sens = Math.min(3, Math.max(0.3, Number(localStorage.getItem('rts-sens')) || 1)); } catch { /* default */ }
     const S = this.state, look = (dx, dy) => {
-      const k = CONFIG.fps.lookSpeed * this.lookMul;
+      const k = CONFIG.fps.lookSpeed * this.lookMul * this.sens;
       S.yaw -= dx * k;
       S.pitch = Math.max(-1.3, Math.min(1.3, S.pitch - dy * k));
     };
@@ -30,6 +33,11 @@ export class FpsInput {
       if (e.repeat) return;
       if (e.code === 'KeyE') S.buyPresses++;
       if (e.code === 'KeyR') S.reloadPresses++;
+      if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+        this.sens = Math.min(3, Math.max(0.3, +(this.sens * (e.code === 'BracketRight' ? 1.15 : 1 / 1.15)).toFixed(2)));
+        try { localStorage.setItem('rts-sens', String(this.sens)); } catch { /* not saved */ }
+        this.onSens?.(this.sens);
+      }
       if (e.code === 'KeyQ') this.aimToggle = !this.aimToggle; // scope on / off
       if (e.code === 'Space') { S.jumpPresses++; e.preventDefault(); }
       if (e.code === 'KeyF') S.firePresses++;
@@ -40,22 +48,44 @@ export class FpsInput {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => { this.keys.clear(); this.mouseFire = false; });
 
-    // mouse: pointer lock when the page allows it, otherwise drag to aim
+    // Mouse. Locked (the usual case): moving aims, the left button fires. Not locked (the page may not
+    // allow it): dragging with the left button aims WITHOUT firing, and a click that did not drag fires once.
+    this.lock = () => { // ask the browser to capture the mouse; where it will not, dragging still aims
+      if (this.locked) return;
+      try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here */ }
+    };
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('mousedown', (e) => {
       if (e.button === 2) { this.aimHeld = true; return; } // right button: look through the scope
       if (e.button !== 0) return;
-      this.mouseFire = true; S.firePresses++;
-      if (!this.locked) {
-        this.drag = { x: e.clientX, y: e.clientY };
-        try { const p = canvas.requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* not allowed here: dragging still aims */ }
+      if (this.locked) { this.mouseFire = true; S.firePresses++; return; }
+      // this click takes the lock (or starts an aiming drag): it does not also fire
+      this.drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: e.timeStamp, moved: 0 };
+      this.lock();
+    });
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 2) { this.aimHeld = false; return; }
+      // not locked: a short click that barely moved is a shot
+      if (this.drag && !this.locked && this.drag.moved < 6 && e.timeStamp - this.drag.t < 350 && this.lockTried) S.firePresses++;
+      if (this.drag && !this.locked) this.lockTried = true; // after the first click, taps shoot
+      this.mouseFire = false; this.drag = null;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (this.locked) {
+        // some browsers report one huge jump now and then (and on lock): drop those instead of spinning the view
+        const dx = e.movementX, dy = e.movementY;
+        if (Math.abs(dx) > 400 || Math.abs(dy) > 400 || performance.now() - this.lockedAt < 60) return;
+        look(dx, dy);
+      } else if (this.drag) {
+        const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y;
+        this.drag.moved += Math.abs(dx) + Math.abs(dy);
+        look(dx, dy); this.drag.x = e.clientX; this.drag.y = e.clientY;
       }
     });
-    window.addEventListener('mouseup', (e) => { if (e.button === 2) { this.aimHeld = false; return; } this.mouseFire = false; this.drag = null; });
-    window.addEventListener('mousemove', (e) => {
-      if (this.locked) look(e.movementX, e.movementY);
-      else if (this.drag) { look(e.clientX - this.drag.x, e.clientY - this.drag.y); this.drag = { x: e.clientX, y: e.clientY }; }
-    });
+    // losing or gaining the lock: nothing stays held down
+    this.lockedAt = 0;
+    document.addEventListener('pointerlockchange', () => { this.mouseFire = false; this.aimHeld = false; this.drag = null; if (this.locked) { this.lockedAt = performance.now(); this.lockTried = false; } });
+    window.addEventListener('blur', () => { this.aimHeld = false; this.drag = null; });
 
     // touch: left half moves, right half aims
     const moveZone = document.getElementById('touch-zone');

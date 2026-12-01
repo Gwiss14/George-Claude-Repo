@@ -141,6 +141,7 @@ export class FpsView extends View {
   onFpsEvent(ev) {
     if (ev.type === 'powerBuy') { this.burst(ev.x, 1.0, ev.z, 12, CONFIG.powerups[ev.power]?.color ?? 0xffd23f); this.sfx.chime(); } // ammo has no power-up colour
     if (ev.type === 'powerFail') this.sfx.nope();
+    if (ev.type === 'sideSpawn') { this.burst(ev.x, 1.0, ev.z, 8, 0xff4a4a); this.sfx.nope(); }
     if (ev.type === 'arc') { // the Tesla bolt jumping between zombies: a jagged blue line
       const pts = [];
       for (let i = 0; i < ev.points.length - 1; i++) { const a = ev.points[i], b = ev.points[i + 1]; for (let k = 0; k < 5; k++) { const t = k / 5; pts.push(new THREE.Vector3(a.x + (b.x - a.x) * t + (k ? (Math.random() - 0.5) * 0.35 : 0), a.y + (b.y - a.y) * t + (k ? (Math.random() - 0.5) * 0.35 : 0), a.z + (b.z - a.z) * t + (k ? (Math.random() - 0.5) * 0.35 : 0))); } }
@@ -229,6 +230,12 @@ export class FpsView extends View {
       p.gem.rotation.y = now * 1.8; p.gem.position.y = 1.0 + Math.sin(now * 2.4 + p.pad.x) * 0.08;
       p.disc.material.opacity = can ? 0.9 : 0.3;
       p.gem.scale.setScalar(can ? 1 : 0.75);
+    }
+    // THICK FOG twist: the fog closes in, and lifts again when the wave ends
+    if (this.scene.fog) {
+      this.fogBase ??= { near: this.scene.fog.near, far: this.scene.fog.far };
+      const want = g.twistDef?.fog || [this.fogBase.near, this.fogBase.far], k = Math.min(1, dt * 1.5);
+      this.scene.fog.near += (want[0] - this.scene.fog.near) * k; this.scene.fog.far += (want[1] - this.scene.fog.far) * k;
     }
     if (this.snow) {
       const a = this.snow.geometry.attributes.position;

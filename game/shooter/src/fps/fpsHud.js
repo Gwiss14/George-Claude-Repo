@@ -47,6 +47,16 @@ export class FpsHud extends Hud {
       if (ev.type === 'offerClosed') this.closeOfferPanel();
       if (ev.type === 'wave' && ev.boss && game.fighters.some((f) => f.kind === 'reaper')) this.show(`Wave ${ev.wave}: THE REAPER!`);
       if (ev.type === 'enrage') this.show('THE REAPER IS ENRAGED!');
+      if (ev.type === 'score') this.popAt(ev.x, 2.1, ev.z, `+${ev.points}${ev.mult > 1 ? ` x${ev.mult}` : ''}`, ev.mult >= 4 ? 'big' : 'coin', 0);
+      if (ev.type === 'rushEnd') this.show("TIME'S UP!");
+      if (ev.type === 'reset' && game.rush) setTimeout(() => this.show('RUSH: 3 MINUTES. GO!'), 50);
+      if (ev.type === 'twist') {
+        const el = document.getElementById('twist'), T = ev.twist && CONFIG.twists.list[ev.twist];
+        el.hidden = !T;
+        if (T) { el.innerHTML = `${T.name}<small>${T.text}</small>`; setTimeout(() => { if (game.twist === ev.twist) this.show(`TWIST: ${T.name}!`); }, 1500); }
+      }
+      if (ev.type === 'reset') { document.getElementById('twist').hidden = true; this.warns = []; }
+      if (ev.type === 'sideSpawn') (this.warns ||= []).push({ uid: ev.uid, t: CONFIG.sides.warn });
       if (ev.type === 'gunEmpty') this.show(`${NAMES[ev.gun]} is empty`);
       if (ev.type === 'unlock') setTimeout(() => this.show(`New gun: ${NAMES[ev.weapon]}!`), 1700);
     });
@@ -95,6 +105,30 @@ export class FpsHud extends Hud {
       if (this.end.classList.contains('show') && !this.endSub.dataset.xp) { this.endSub.dataset.xp = '1'; this.endSub.textContent += `  ·  +${this.runXp} XP (level ${P.level})`; }
       if (!this.end.classList.contains('show')) delete this.endSub.dataset.xp;
     }
+    // RUSH: clock, score and multiplier where the wave number goes; its own end screen
+    if (g.rush) {
+      const r = g.rush, t = Math.ceil(r.t), clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+      const html = `<span class="${t <= 15 ? 'low' : ''}">RUSH ${clock}</span> · ${r.score}${r.mult > 1 ? `<span class="mult">x${r.mult}</span>` : ''}`;
+      this.wave.innerHTML = html; // every frame: the shared HUD has just written the wave number here
+      if (this.end.classList.contains('show') && r.banked && !this.endSub.dataset.rush) {
+        this.endSub.dataset.rush = '1';
+        this.endTitle.textContent = g.phase === 'won' ? "Time's up!" : 'Knocked out';
+        this.endSub.textContent = `Score ${r.score}${r.newBest ? ' · NEW BEST!' : ` · best ${r.best}`} · ${r.kills} kills · best streak x${r.bestMult} · +${this.runXp} XP (level ${this.profile.level})`;
+        this.endSub.dataset.xp = '1';
+      }
+      if (!this.end.classList.contains('show')) delete this.endSub.dataset.rush;
+    }
+    // arrows around the middle of the screen, pointing at each zombie that is climbing in from a side
+    const box = document.getElementById('warns'), jw = g.juno;
+    this.warns = (this.warns || []).filter((w) => (w.t -= dt) > 0 && g.fighters.some((f) => f.uid === w.uid && f.state !== 'defeated'));
+    while (box.children.length > this.warns.length) box.lastChild.remove();
+    while (box.children.length < this.warns.length) box.appendChild(document.createElement('i'));
+    this.warns.forEach((w, i) => {
+      const f = g.fighters.find((x) => x.uid === w.uid), dx = f.x - jw.x, dz = f.z - jw.z;
+      const fwd = dx * Math.sin(jw.yaw) + dz * Math.cos(jw.yaw), right = dx * -Math.cos(jw.yaw) + dz * Math.sin(jw.yaw);
+      const a = Math.atan2(right, fwd), r = Math.min(window.innerWidth, window.innerHeight) * 0.36;
+      box.children[i].style.transform = `translate(-50%, -50%) translate(${Math.sin(a) * r}px, ${-Math.cos(a) * r}px) rotate(${a}rad)`;
+    });
     // stamina and dash charges
     const jn = g.juno, sf = document.getElementById('stamina-fill');
     sf.style.width = `${Math.round(jn.stamina * 100)}%`; sf.classList.toggle('low', jn.stamina < 0.2);

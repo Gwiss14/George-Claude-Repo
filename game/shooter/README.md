@@ -30,7 +30,7 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
   - **Runner** (from wave 3, up to 3): small, reddish, 4.6 m/s, 18 health, quick weak swipes.
   - **Boomer** (from wave 4, up to 2): bloated, glowing green. Blows itself up when it reaches you (22 damage), and when shot dead: the blast (2.4 m) hurts other zombies for 45 and you for up to 14 if you are close. Shoot it from far away, or next to its friends.
   - **Tank** (from wave 6, up to 2): a steel-blue hulk with 170 health, slow, cannot be knocked down, slams for 18 and floors you.
-  - Each has its own Higgsfield model (player asked: "generate unique models for the new zombies"; 75 credits): a wiry runner in a red hoodie, a bloated boomer with glowing boils, a tank in riot armour. Six models in `src/fps/models/` (with the Reaper), textures shrunk to 1024 px; the one-file page is about 10.7 MB with them. Known flaw: the generated runner model came out with two heads.
+  - Each has its own Higgsfield model (player asked: "generate unique models for the new zombies"; 75 credits): a wiry runner in a red hoodie, a bloated boomer with glowing boils, a tank in riot armour. Six models in `src/fps/models/` (with the Reaper), textures shrunk to 1024 px; the one-file page is about 10.7 MB with them.
 - **Graveyard map** ("a new map"): the MAP button (or M) opens a chooser; picking a map reloads the page into it and is remembered (`?map=graveyard` also works). A walled graveyard at night, 22 x 16 m (the roof is 16 x 10): moon, stars, fog, ten gravestones and a crypt to take cover behind, dead trees, lamp glows. The rack is in the north-east corner, the power-up machine and upgrade bench on the south wall. Each map keeps its own best wave. Layout and look in `src/fps/maps.js`; a new map is one more entry there.
 - **More maps** ("add more maps"): **Junkyard** (24 x 14 m, dusk: car wrecks, a shipping container, tyre stacks, a rusty fence, a crane on the horizon) and **Ice Station** (20 x 18 m: ice rocks, a red radio hut, fuel barrels, northern lights, falling snow). Four maps in the chooser. Each map is one entry in `DEFS` in `src/fps/maps.js`.
 - **Movement** ("add better mobility"), numbers in `CONFIG.move`:
@@ -43,6 +43,11 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
   - **Flamethrower** (wave 5, 20 coins): 6.5 m reach; anything it touches burns for 3 s (9 damage a second) after you stop. Upgrades: Pressure Valve, Napalm.
   - **Tesla Gun** (wave 8, 28 coins): the bolt jumps to up to 3 more zombies within 4.5 m, keeping 70 % of its damage each jump. Upgrades: Capacitor (+2 jumps), Overcharge.
 - **The Reaper** ("a new boss"): the bosses take turns: Grudge on waves 5, 15, ..., the Reaper on 10, 20, .... 300 health, cannot be knocked down, swipes (14) and slams (24, floors you). Every 7 s it calls 2 runners out of the ground (at most 10 in a fight, 6 zombies alive at once). Below half health it enrages: 45 % faster and calls every 4.5 s. Drops 16 coins and a power-up; 250 XP. Its own Higgsfield model (25 credits). Numbers in `CONFIG.reaper`.
+- **RUSH mode** ("add a new game mode"): the chooser (M, or the button showing map and mode) now has MODE on top. RUSH is 3 minutes with no breaks and no deals, every rack gun unlocked, 15 coins to start. Zombies keep coming (4 alive at first, up to 10), tougher every 30 s, Grudge at 2:00. Score per kill (100 to 2,500) times a streak multiplier: each kill within 3 s of the last adds 1, up to x5. The run ends at 0:00 or when you are knocked out; the score counts either way, the best is kept per map, and it pays 2 bonus XP per 100 points. Numbers in `CONFIG.rush`.
+- **Zombies from every side** (from the research in `IDEAS.md`): from wave 2 (20 s into a RUSH), 35 % of zombies, rising to 65 %, climb in over the west, east or south wall instead of the north one, never within 4.5 m of you. A red arrow around the crosshair points at each for 1.8 s. `CONFIG.sides`.
+- **Wave twists** ("it's starting to get boring, enhance the game"): from wave 3 every non-boss wave has one random rule change, shown under the wave number: FRENZY (faster zombies, double coins), GOLD RUSH (triple coins), GLASS BONES (half health, double damage), MOON JUMP (low gravity), HEAD HUNTER (headshots x2, body x0.7), THICK FOG (+50 % XP), THE HORDE (weaker zombies, three more at once). `CONFIG.twists`.
+- **Mouse fixes** ("fix bugs with mouse movements"): the click that captures the mouse no longer fires; a single huge movement report (a browser quirk that spun the view) is ignored; closing the deals, armory, map chooser or end screen hands the mouse straight back; fire and scope can no longer stick when the capture is lost; where the page cannot capture the mouse, dragging aims without shooting and a click shoots once; `[` and `]` change the sensitivity (kept on the device).
+- The runner's model was replaced with a regenerated one the player supplied (one head now).
 
 ## Core loop
 
@@ -59,7 +64,8 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
 | Reload | R (also automatic when the magazine is empty) | RELOAD (shown when it helps) |
 | Buy | E on a pad, the power-up machine or the upgrade bench | BUY (shown on a pad) |
 | Scope (rifle with SCOPE) | Hold right-click, or Q to toggle | SCOPE |
-| Map | M, or the MAP button | MAP button |
+| Map and mode | M, or the button showing them | The same button |
+| Mouse sensitivity | [ and ] | |
 | Armory | G, or the ARMORY button | ARMORY button |
 | Wave deals | Click, or 1 / 2 / 3; Enter for the next wave | Tap |
 | Debug panel | ` | add `?debug` |
