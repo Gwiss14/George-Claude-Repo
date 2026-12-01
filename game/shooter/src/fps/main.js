@@ -23,13 +23,18 @@ if (params.has('fresh')) profile.reset(); // start over at level 1 (tests)
 const mapId = MAPS[params.get('map')] ? params.get('map') : MAPS[profile.data.map] ? profile.data.map : 'rooftop';
 const mapEnv = applyMap(mapId);
 Object.assign(FpsGame.solidHeight, MAP_SOLID_HEIGHT);
-if (mapId !== 'rooftop') FpsGame.bestKey = `trs-best-wave-fps-${mapId}`; // each map keeps its own best wave
 FpsView.mapEnv = mapEnv;
 // the game mode: ?mode=... in the address, else the one picked last time
 let modeId = MODES[params.get('mode')] ? params.get('mode') : MODES[profile.data.mode] ? profile.data.mode : 'waves';
-FpsGame.mode = modeId;
-const rushKey = `rts-rush-best-${mapId}`; // best RUSH score, per map
-const rushBest = () => { try { return Number(localStorage.getItem(rushKey)) || 0; } catch { return 0; } };
+// each mode keeps its own best on each map: best wave (WAVES, BOSS RUSH), best score (RUSH), best time (GUN GAME)
+const waveKey = (mode) => (mode === 'boss' ? `trs-best-wave-fps-boss-${mapId}` : mapId === 'rooftop' ? 'trs-best-wave-fps' : `trs-best-wave-fps-${mapId}`);
+const applyMode = () => { FpsGame.mode = modeId; FpsGame.bestKey = waveKey(modeId); };
+applyMode();
+const rushKey = `rts-rush-best-${mapId}`, ggKey = `rts-gg-best-${mapId}`;
+const stored = (k) => { try { return Number(localStorage.getItem(k)) || 0; } catch { return 0; } };
+const rushBest = () => stored(rushKey);
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const modeBest = (id) => (id === 'rush' ? (rushBest() ? ` · best ${rushBest()}` : '') : id === 'gungame' ? (stored(ggKey) ? ` · best ${clock(stored(ggKey))}` : '') : stored(waveKey(id)) ? ` · best wave ${stored(waveKey(id))}` : '');
 const game = new FpsGame();
 game.profile = profile;
 game.reset(); // again, now that perks and saved mods can apply
@@ -64,9 +69,9 @@ label();
 // modes switch at once (a new run starts); maps reload the page
 const modesEl = document.getElementById('modes-list');
 const drawModes = () => {
-  modesEl.innerHTML = Object.entries(MODES).map(([id, m]) => `<button data-mode="${id}" class="${id === modeId ? 'on' : ''}"><b>${m.name}</b><span>${m.text}</span><small>${id === modeId ? 'SELECTED' : 'SELECT'}${id === 'rush' && rushBest() ? ` · best ${rushBest()}` : ''}</small></button>`).join('');
+  modesEl.innerHTML = Object.entries(MODES).map(([id, m]) => `<button data-mode="${id}" class="${id === modeId ? 'on' : ''}"><b>${m.name}</b><span>${m.text}</span><small>${id === modeId ? 'SELECTED' : 'SELECT'}${modeBest(id)}</small></button>`).join('');
   for (const b of modesEl.querySelectorAll('button')) b.addEventListener('click', () => {
-    if (b.dataset.mode !== modeId) { modeId = b.dataset.mode; profile.data.mode = modeId; profile.save(); FpsGame.mode = modeId; game.reset(); label(); }
+    if (b.dataset.mode !== modeId) { modeId = b.dataset.mode; profile.data.mode = modeId; profile.save(); applyMode(); game.reset(); label(); }
     drawModes(); document.getElementById('maps-close').textContent = 'PLAY';
   });
 };
@@ -101,8 +106,14 @@ game.on((ev) => {
   // RUSH: the score is kept if it is the best on this map, and pays bonus XP, when the run ends either way
   if ((ev.type === 'rushEnd' || ev.type === 'lost') && game.rush && !game.rush.banked) {
     game.rush.banked = true;
-    game.rush.best = Math.max(rushBest(), game.rush.score); game.rush.newBest = game.rush.score > rushBest();
-    try { localStorage.setItem(rushKey, String(game.rush.best)); } catch { /* no storage */ }
+    if (game.gg) { // GUN GAME: the best is the shortest finishing time
+      const old = stored(ggKey), t = game.gg.time;
+      game.rush.newBest = !!t && (!old || t < old); game.rush.best = t ? (old ? Math.min(old, t) : t) : old;
+      if (t) { try { localStorage.setItem(ggKey, String(+game.rush.best.toFixed(1))); } catch { /* no storage */ } }
+    } else {
+      game.rush.best = Math.max(rushBest(), game.rush.score); game.rush.newBest = game.rush.score > rushBest();
+      try { localStorage.setItem(rushKey, String(game.rush.best)); } catch { /* no storage */ }
+    }
     game.rush.xp = Math.round(game.rush.score * CONFIG.rush.xpPerPoint);
     if (game.rush.xp) profile.add(game.rush.xp, 'score');
   }

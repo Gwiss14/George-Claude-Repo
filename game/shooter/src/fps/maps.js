@@ -21,10 +21,12 @@ export const MAPS = {
   graveyard: { name: 'GRAVEYARD', text: 'A walled graveyard at night. Bigger, foggy, with gravestones and a crypt for cover.' },
   junkyard: { name: 'JUNKYARD', text: 'A scrapyard at dusk. Wide, with car wrecks and a container to fight around.' },
   arctic: { name: 'ICE STATION', text: 'An arctic outpost under the northern lights. Deep, snowy, with ice rocks and a radio hut.' },
+  desert: { name: 'GAS STATION', text: 'A desert gas station at noon. The biggest map: bright, wide open, long sight lines.' },
+  city: { name: 'NEON STREET', text: 'A city street at night in the rain. Cars and a bus to weave between, neon everywhere.' },
 };
 
 // How tall each graveyard prop is, for bullets (the game's ray casts read this).
-export const MAP_SOLID_HEIGHT = { gravestone: 0.9, crypt: 2.7, dead_tree: 4, wreck: 1.3, container: 2.6, tyres: 1.1, ice_rock: 1.6, hut: 2.7, barrel: 1.0 };
+export const MAP_SOLID_HEIGHT = { gravestone: 0.9, crypt: 2.7, dead_tree: 4, wreck: 1.3, container: 2.6, tyres: 1.1, ice_rock: 1.6, hut: 2.7, barrel: 1.0, pump: 1.6, rock: 1.4, cactus: 2.2, hydrant: 0.8, neon_post: 4, bus: 2.7 };
 
 const grave = (x, z, yaw = 0) => ({ id: 'gravestone', x, z, yaw, solid: { type: 'box', hx: 0.32, hz: 0.14 } });
 const tree = (x, z, yaw = 0) => ({ id: 'dead_tree', x, z, yaw, solid: { type: 'circle', r: 0.25 } });
@@ -360,6 +362,148 @@ function buildBarrel() {
   return done(root, 'prop');
 }
 
+// ---- desert gas station ---------------------------------------------------------------------------
+const rock = (x, z, yaw = 0) => ({ id: 'rock', x, z, yaw, solid: { type: 'circle', r: 0.9 } });
+const cactus = (x, z) => ({ id: 'cactus', x, z, yaw: 0, solid: { type: 'circle', r: 0.3 } });
+const DESERT = {
+  arena: { width: 26, depth: 16, wallThickness: 0.3, wallHeight: 1.0 },
+  props: [
+    { id: 'pump', x: -2.0, z: -0.8, yaw: 0, solid: { type: 'box', hx: 0.4, hz: 0.3 } },
+    { id: 'pump', x: 2.0, z: -0.8, yaw: 0, solid: { type: 'box', hx: 0.4, hz: 0.3 } },
+    rock(-9.0, -3.0), rock(8.6, 2.6, 1), rock(-6.2, 4.4, 2), rock(11.6, -2.0, 3),
+    cactus(-11.2, 2.0), cactus(11.6, 5.6), cactus(6.0, -2.6), cactus(-10.6, -6.2), cactus(-11.4, 6.2),
+    wreck(5.0, 3.2, true),
+    barrel(-0.8, 3.6), barrel(-11.6, -1.6), barrel(9.4, -0.4),
+    { id: 'lamp_post', x: -1.2, z: -7.5, yaw: 0, solid: { type: 'circle', r: 0.15 } },
+    { id: 'lamp_post', x: 11.6, z: -7.5, yaw: 0, solid: { type: 'circle', r: 0.15 } },
+    { id: 'weapon_rack', x: 9.0, z: -7.45, yaw: 0, solid: { type: 'box', hx: 0.9, hz: 0.25 } },
+  ],
+  rack: { x: 9.0, z: -7.45 }, station: { x: -3.0, z: 7.3 }, start: { x: 0, z: 2.6 },
+  spawnX: [-3.2, 2.0, 0.2, 4.8, -6.4, -8.0], spawnZ: -7.15, entryZ: -4.8,
+  shadow: { left: -15, right: 15, top: 10, bottom: -10 },
+};
+function sand() {
+  const A = CONFIG.arena, root = new THREE.Group();
+  const tex = canvasTexture(512, 512, (g, w, h) => {
+    g.fillStyle = '#d9b77a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2200; i++) { g.fillStyle = ['#cfa868', '#e3c58c', '#c79c5c'][i % 3]; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 7, 2 + rnd() * 3); }
+    g.fillStyle = '#4a4a4e'; g.fillRect(0, h * 0.42, w, h * 0.2);                               // the forecourt
+    g.fillStyle = '#e8e2d0'; for (let x = 10; x < w; x += 60) g.fillRect(x, h * 0.515, 30, 5);  // its markings
+  });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(A.width, A.depth), toon(0xffffff, { map: tex })); top.rotation.x = -Math.PI / 2; top.position.y = 0.002; top.receiveShadow = true; root.add(top);
+  const land = new THREE.Mesh(new THREE.CircleGeometry(110, 40), toon(0xcfa868)); land.rotation.x = -Math.PI / 2; land.position.y = -0.03; root.add(land);
+  // the canopy over the pumps: four thin posts hold a flat roof (drawn only; the pumps are the solid part)
+  const white = toon(0xf2efe6), red = toon(0xd9382a);
+  part(new THREE.BoxGeometry(7.4, 0.3, 3.4), white, 0, 3.6, -0.8, root); part(new THREE.BoxGeometry(7.5, 0.16, 3.5), red, 0, 3.4, -0.8, root, 0);
+  for (const x of [-2, 2]) part(new THREE.CylinderGeometry(0.07, 0.07, 1.9, 8), white, x, 2.5, -0.8, root, 0);
+  return done(root, 'ground');
+}
+const adobe = () => panelWall((g, w, h) => {
+  g.fillStyle = '#c98f5a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 50; i++) { g.fillStyle = ['#b87d4a', '#d6a06a', '#a86d3c'][i % 3]; g.fillRect(rnd() * w, rnd() * h, 6 + rnd() * 20, 3 + rnd() * 9); }
+}, 0x8a5a34);
+const noonSky = () => gradientSky(0x1f63c8, 0x86c4ee, 0xf2e2b8, { geo: new THREE.BoxGeometry(1, 1, 1), color: 0xb5673a, n: 40, r: 50, spread: 26, h: 7, hSpread: 12, w: 9 }, (root) => {
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(7, 32), new THREE.MeshBasicMaterial({ color: 0xfffbe0, fog: false })); sun.position.set(20, 80, -50); sun.lookAt(0, 0, 0); root.add(sun);
+  // the station's sign on a tall pole outside the wall
+  const dark = new THREE.MeshBasicMaterial({ color: 0x4a4a4e, fog: false });
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.4, 12, 0.4), dark); pole.position.set(-15, 6, -11); root.add(pole);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.4, 0.3), new THREE.MeshBasicMaterial({ color: 0xd9382a, fog: false })); board.position.set(-15, 11, -11); root.add(board);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.6, 0.34), new THREE.MeshBasicMaterial({ color: 0xffd23f, fog: false })); stripe.position.set(-15, 11, -11); root.add(stripe);
+});
+function buildPump() {
+  const root = new THREE.Group();
+  part(new THREE.BoxGeometry(0.8, 1.5, 0.6), toon(0xd9382a), 0, 0.85, 0, root);
+  part(new THREE.BoxGeometry(0.9, 0.2, 0.7), toon(0xf2efe6), 0, 1.7, 0, root);
+  part(new THREE.BoxGeometry(0.5, 0.34, 0.03), new THREE.MeshBasicMaterial({ color: 0x9fe8ff }), 0, 1.2, 0.31, root, 0);
+  part(new THREE.BoxGeometry(1.2, 0.1, 0.9), toon(0x8a8a8e), 0, 0.05, 0, root, 0);
+  const hose = part(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), toon(0x1d1f26), 0.44, 0.8, 0, root, 0); hose.rotation.z = 0.25;
+  return done(root, 'prop');
+}
+function buildRock() {
+  const root = new THREE.Group(), stone = toon([0xb5673a, 0xa85a30, 0xc27848][Math.floor(rnd() * 3)]);
+  const a = part(new THREE.DodecahedronGeometry(0.95, 0), stone, 0, 0.55, 0, root); a.scale.set(1.1, 0.95 + rnd() * 0.4, 0.95); a.rotation.set(rnd(), rnd() * 3, rnd() * 0.3);
+  const b = part(new THREE.DodecahedronGeometry(0.5, 0), stone, -0.7, 0.3, 0.35, root); b.rotation.set(rnd() * 2, rnd() * 3, 0);
+  return done(root, 'prop');
+}
+function buildCactus() {
+  const root = new THREE.Group(), green = toon(0x4f9a52);
+  part(new THREE.CylinderGeometry(0.22, 0.26, 2.2, 9), green, 0, 1.1, 0, root);
+  for (const [sx, y, len] of [[1, 1.1, 0.7], [-1, 1.4, 0.55]]) {
+    const arm = part(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 7), green, sx * 0.4, y, 0, root, 0.02); arm.rotation.z = Math.PI / 2;
+    part(new THREE.CylinderGeometry(0.12, 0.13, len, 7), green, sx * 0.62, y + len / 2, 0, root, 0.02);
+  }
+  return done(root, 'prop');
+}
+
+// ---- neon street (the junkyard's proven layout, dressed as a city street) -------------------------
+const hydrant = (x, z) => ({ id: 'hydrant', x, z, yaw: 0, solid: { type: 'circle', r: 0.28 } });
+const neon = (x, z, yaw = 0) => ({ id: 'neon_post', x, z, yaw, solid: { type: 'circle', r: 0.22 } });
+const CITY = {
+  arena: { width: 24, depth: 14, wallThickness: 0.3, wallHeight: 2.6 },
+  props: [
+    { id: 'bus', x: -9.6, z: 0.2, yaw: 0, solid: { type: 'box', hx: 1.25, hz: 3.0 } },
+    wreck(-4.6, -1.4), wreck(4.6, -1.4, true), wreck(3.2, 3.4),
+    neon(-6.2, 3.4), neon(7.6, 0.6, 1), neon(10.6, 4.4, 2),
+    hydrant(9.6, 2.0), hydrant(1.1, -1.0), hydrant(10.5, -2.6), hydrant(-1.6, 0.4),
+    { id: 'crate', x: 8.4, z: 5.6, yaw: 0.3, solid: { type: 'box', hx: 0.5, hz: 0.5 } },
+    { id: 'lamp_post', x: -1.2, z: -6.5, yaw: 0, solid: { type: 'circle', r: 0.15 } },
+    { id: 'lamp_post', x: 10.8, z: -6.5, yaw: 0, solid: { type: 'circle', r: 0.15 } },
+    { id: 'weapon_rack', x: 8.0, z: -6.45, yaw: 0, solid: { type: 'box', hx: 0.9, hz: 0.25 } },
+  ],
+  rack: { x: 8.0, z: -6.45 }, station: { x: -3.0, z: 6.3 }, start: { x: 0, z: 2.2 },
+  spawnX: [-3.0, 2.0, 0.2, 4.8, -6.4, -7.5], spawnZ: -6.15, entryZ: -3.9,
+  shadow: { left: -14, right: 14, top: 9, bottom: -9 },
+};
+const NEON = [0xff3df2, 0x19f0ff, 0xffe14d];
+function asphalt() {
+  const A = CONFIG.arena, root = new THREE.Group();
+  const tex = canvasTexture(512, 512, (g, w, h) => {
+    g.fillStyle = '#2a2b33'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1800; i++) { g.fillStyle = ['#24252c', '#32333c', '#1e1f25'][i % 3]; g.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 5, 2 + rnd() * 5); }
+    g.fillStyle = '#e8e2d0'; for (let x = 20; x < w; x += 80) g.fillRect(x, h * 0.5 - 4, 44, 8);  // centre line
+    g.fillStyle = '#ffd23f'; g.fillRect(0, h * 0.12, w, 5); g.fillRect(0, h * 0.88, w, 5);         // kerb lines
+    for (let i = 0; i < 10; i++) { const c = ['rgba(255,61,242,0.22)', 'rgba(25,240,255,0.22)'][i % 2]; g.fillStyle = c; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 20 + rnd() * 40, 8 + rnd() * 16, 0, 0, Math.PI * 2); g.fill(); } // puddles catching the neon
+  });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(A.width, A.depth), toon(0xffffff, { map: tex })); top.rotation.x = -Math.PI / 2; top.position.y = 0.002; top.receiveShadow = true; root.add(top);
+  const land = new THREE.Mesh(new THREE.CircleGeometry(110, 40), toon(0x16171c)); land.rotation.x = -Math.PI / 2; land.position.y = -0.03; root.add(land);
+  return done(root, 'ground');
+}
+const shopfronts = () => panelWall((g, w, h) => {
+  g.fillStyle = '#23242c'; g.fillRect(0, 0, w, h);
+  for (let x = 6; x < w; x += 42) { g.fillStyle = ['#ff3df2', '#19f0ff', '#ffe14d'][(x / 42 | 0) % 3]; g.globalAlpha = 0.85; g.fillRect(x, h * 0.3, 30, h * 0.5); g.globalAlpha = 1; g.fillStyle = '#0b0b10'; g.fillRect(x + 13, h * 0.3, 3, h * 0.5); }
+  g.fillStyle = '#3a3b46'; g.fillRect(0, 0, w, h * 0.16);
+}, 0x121318);
+const nightCity = () => gradientSky(0x05030f, 0x2a1048, 0x6a2a6a, { geo: new THREE.BoxGeometry(1, 1, 1), color: 0x100a1c, n: 70, r: 34, spread: 30, h: 14, hSpread: 26, w: 6 }, (root) => {
+  // lit windows on the nearer towers, as three big glowing signs
+  NEON.forEach((c, i) => { const s = new THREE.Mesh(new THREE.PlaneGeometry(5, 9), new THREE.MeshBasicMaterial({ color: c, fog: false })); s.position.set(-22 + i * 22, 13 + i * 3, -30); root.add(s);
+    const bar = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.2), new THREE.MeshBasicMaterial({ color: 0x100a1c, fog: false })); bar.position.set(-22 + i * 22, 13 + i * 3, -29.9); root.add(bar); });
+}, true);
+function buildHydrant() {
+  const root = new THREE.Group(), red = toon(0xd9382a);
+  part(new THREE.CylinderGeometry(0.16, 0.2, 0.6, 10), red, 0, 0.3, 0, root);
+  part(new THREE.SphereGeometry(0.17, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, 0.6, 0, root, 0.02);
+  const cap = part(new THREE.CylinderGeometry(0.07, 0.07, 0.5, 8), red, 0, 0.4, 0, root, 0); cap.rotation.z = Math.PI / 2;
+  return done(root, 'prop');
+}
+let neonN = 0;
+function buildNeonPost() {
+  const root = new THREE.Group(), c = NEON[neonN++ % 3], glow = new THREE.MeshBasicMaterial({ color: c });
+  part(new THREE.CylinderGeometry(0.09, 0.12, 4, 8), toon(0x23242c), 0, 2, 0, root);
+  const sign = part(new THREE.BoxGeometry(1.5, 0.7, 0.12), glow, 0, 3.3, 0, root); sign.castShadow = false;
+  part(new THREE.BoxGeometry(1.1, 0.12, 0.14), new THREE.MeshBasicMaterial({ color: 0x0b0b10 }), 0, 3.3, 0, root, 0);
+  const ring = part(new THREE.TorusGeometry(0.3, 0.05, 6, 16), glow, 0, 2.4, 0, root, 0); ring.castShadow = false;
+  return done(root, 'prop');
+}
+function buildBus() {
+  const root = new THREE.Group();
+  part(new THREE.BoxGeometry(2.5, 2.3, 6.0), toon(0xe0a020), 0, 1.45, 0, root);
+  part(new THREE.BoxGeometry(2.54, 0.8, 5.4), toon(0x23303a), 0, 1.85, 0, root, 0); // window band
+  part(new THREE.BoxGeometry(2.56, 0.16, 6.04), toon(0x1d1f26), 0, 0.5, 0, root, 0);
+  for (const z of [-2, 2]) for (const x of [-1.2, 1.2]) { const w = part(new THREE.CylinderGeometry(0.42, 0.42, 0.25, 12), toon(0x1d1f26), x, 0.42, z, root, 0.02); w.rotation.z = Math.PI / 2; }
+  const lights = part(new THREE.BoxGeometry(1.8, 0.16, 0.05), new THREE.MeshBasicMaterial({ color: 0xfff0b0 }), 0, 0.9, 3.01, root, 0); lights.castShadow = false;
+  return done(root, 'prop');
+}
+
 // ---- public -----------------------------------------------------------------------------------
 const lampsOf = (L, extra = []) => L.props.filter((p) => p.id === 'lamp_post').map((p) => ({ x: p.x, z: p.z + 0.6, color: 0xffd59a })).concat(extra);
 const DEFS = {
@@ -395,6 +539,30 @@ const DEFS = {
     },
   },
 };
+
+Object.assign(DEFS, {
+  desert: {
+    layout: DESERT,
+    builders: { roof: sand, parapet: adobe, sky: noonSky, pump: buildPump, rock: buildRock, cactus: buildCactus, wreck: buildWreck, barrel: buildBarrel },
+    env: {
+      fog: { color: 0xe6d0a0, near: 28, far: 95 },
+      sun: { color: 0xfff4d6, intensity: 3.1, position: [5, 16, -3] }, // nearly overhead: short, hard shadows
+      hemi: { sky: 0xbfe0ff, ground: 0xd9b77a, intensity: 1.25 },
+      lamps: [],
+    },
+  },
+  city: {
+    layout: CITY,
+    builders: { roof: asphalt, parapet: shopfronts, sky: nightCity, hydrant: buildHydrant, neon_post: buildNeonPost, bus: buildBus, wreck: buildWreck },
+    env: {
+      fog: { color: 0x1c1030, near: 11, far: 52 },
+      sun: { color: 0xb49aff, intensity: 1.5, position: [-6, 13, 7] },
+      hemi: { sky: 0xff7ad0, ground: 0x20324e, intensity: 1.15 },
+      lamps: CITY.props.filter((p) => p.id === 'neon_post').map((p, i) => ({ x: p.x, z: p.z, color: NEON[i % 3] })).concat(lampsOf(CITY)),
+      snow: { rain: true }, // the same falling-particle system as the ice station, faster and thinner
+    },
+  },
+});
 
 // Sets up the chosen map. Returns what the view needs to light it: { id, fog, sun, hemi, shadow, lamps, snow }.
 export function applyMap(id) {

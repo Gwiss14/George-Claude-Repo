@@ -217,7 +217,7 @@ await page.close();
 
 // ---- 7b. the other maps: laid out inside their walls, pads reachable, playable by the bot ----
 out.maps = {};
-for (const map of ['junkyard', 'arctic']) {
+for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh&map=' + map);
@@ -576,9 +576,63 @@ for (const map of ['junkyard', 'arctic']) {
   const again = await q.evaluate(() => ({ open: window.__lobby.open, play: document.getElementById('maps-close').textContent }));
   await q.click('#lobby-armory'); const armoryOpen = await q.isVisible('#armory');
   out.lobby = { lobby, waiting, picked, playing, again, armoryOpen, errors: e2() };
-  if (!(lobby.open && lobby.shown && /ROOFTOP/.test(lobby.title) && lobby.modes === 2 && lobby.maps === 4 && lobby.play === 'PLAY' && waiting === 0 && picked.stillOpen && picked.rush && !playing.open && playing.time > 0.2 && again.open && again.play === 'RESUME' && armoryOpen)) fail(`lobby: ${JSON.stringify(out.lobby)}`);
+  if (!(lobby.open && lobby.shown && /ROOFTOP/.test(lobby.title) && lobby.modes === 4 && lobby.maps === 6 && lobby.play === 'PLAY' && waiting === 0 && picked.stillOpen && picked.rush && !playing.open && playing.time > 0.2 && again.open && again.play === 'RESUME' && armoryOpen)) fail(`lobby: ${JSON.stringify(out.lobby)}`);
   if (out.lobby.errors.length) fail(`lobby errors: ${out.lobby.errors}`);
   await q.close();
+}
+
+// ---- 7h. levels 16 to 30, BOSS RUSH and GUN GAME ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh');
+  await p.waitForFunction(() => window.__game && window.__profile);
+  // level 15 is no longer the cap; 30 is; the new unlocks arrive on the way and work
+  const lv = await p.evaluate(() => { const P = window.__profile, g = window.__game, r = {};
+    P.data.level = 15; P.data.xp = 0; P.add(99999, 'test'); r.cap = P.level; r.xpAtCap = P.xp;
+    r.equip = [P.equip('pistol', 'skin', 'king'), P.equip('pistol', 'barrel', 'heavy'), P.equip('pistol', 'mag', 'drum'), P.equip('pistol', 'sight', 'holo')];
+    g.reset(); const base = window.__config.guns.pistol, d = g.defFor('pistol'); // (a level 30 run starts with an SMG in hand)
+    r.gun = { dmg: +(d.damage / base.damage).toFixed(2), mag: d.mag, spread: +(d.spread / base.spread).toFixed(2) };
+    r.dashes = g.maxDashes; g.coins = []; g.dropCoins(0, 0, 4); r.coins = g.coins.length; g.coins = [];
+    g.juno.hp = 50; return r; });
+  await p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; g.waveTimer = 999; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), 2);
+  lv.regen = await p.evaluate(() => +window.__game.juno.hp.toFixed(1));
+  await p.keyboard.press('KeyG'); await p.waitForTimeout(300);
+  lv.skinsShown = await p.locator('#armory .skin').count(); lv.locked = await p.locator('#armory .skin.locked').count();
+  await p.screenshot({ path: OUT + 'armory-30.png' });
+  out.levels = lv;
+  if (!(lv.cap === 30 && lv.xpAtCap === 0 && lv.equip.every(Boolean) && lv.gun.dmg === 1.25 && lv.gun.mag === 20 && lv.gun.spread === 0.7 && lv.dashes === 3 && lv.coins === 5 && lv.regen > 51.5 && lv.skinsShown === 18 && lv.locked === 0)) fail(`levels: ${JSON.stringify(lv)}`);
+  await p.close();
+
+  // BOSS RUSH: bosses take turns, then both; guns unlocked; its own best wave
+  const q = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const e2 = watch(q);
+  await q.goto(PAGE + '?fresh&mode=boss');
+  await q.waitForFunction(() => window.__game && window.__game.mode === 'boss');
+  await q.waitForFunction(() => window.__game.liveEnemies().length > 0, null, { timeout: 20000 });
+  const boss = await q.evaluate(() => { const g = window.__game, G = g.constructor; return { w1: G.roster(1), w2: G.roster(2), w4: G.roster(4), live: g.liveEnemies().map((e) => e.kind), coins: g.juno.coins, minigun: g.unlocked('minigun'), key: G.bestKey, twist: g.twist, label: document.getElementById('map-btn').textContent }; });
+  out.bossRush = { ...boss, errors: e2() };
+  if (!(boss.w1.join() === 'grudge' && boss.w2[0] === 'reaper' && boss.w2.includes('runner') && boss.w4.slice(0, 2).join() === 'grudge,reaper' && boss.live.includes('grudge') && boss.coins === 30 && boss.minigun && /boss/.test(boss.key) && /BOSS RUSH/.test(boss.label)) || out.bossRush.errors.length) fail(`boss rush: ${JSON.stringify(out.bossRush)}`);
+  await q.close();
+
+  // GUN GAME: 5 kills hand over the next gun; the last kill with the last gun wins and the time is kept
+  const r = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const e3 = watch(r);
+  await r.goto(PAGE + '?fresh&mode=gungame');
+  await r.waitForFunction(() => window.__game && window.__game.gg);
+  const kill = (n) => r.evaluate((n) => { const g = window.__game; for (let i = 0; i < n && g.phase === 'playing'; i++) { g.spawnEnemy('crow'); const e = g.fighters[g.fighters.length - 1]; g.applyShot(e, 9999, false, g.gunDef, 1, { x: e.x, y: 1, z: e.z }); } }, n);
+  const gg0 = await r.evaluate(() => ({ gun: window.__game.gun.id, canBuy: window.__game.unlocked('smg'), coins: window.__game.juno.coins }));
+  await kill(4); const gg1 = await r.evaluate(() => window.__game.gun.id);
+  await kill(1); const gg2 = await r.evaluate(() => ({ gun: window.__game.gun.id, reserve: window.__game.gun.reserve, hud: document.getElementById('wave').textContent }));
+  await r.waitForTimeout(700);
+  await kill(5 * 8 - 1); const gg3 = await r.evaluate(() => ({ gun: window.__game.gun.id, phase: window.__game.phase }));
+  await kill(1);
+  await r.waitForSelector('#end.show', { timeout: 20000 }); await r.waitForTimeout(300);
+  const gg4 = await r.evaluate(() => ({ phase: window.__game.phase, title: document.getElementById('end-title').textContent, sub: document.getElementById('end-sub').textContent, best: Number(localStorage.getItem('rts-gg-best-rooftop')) }));
+  await r.screenshot({ path: OUT + 'gungame-end.png' });
+  out.gunGame = { gg0, gg1, gg2, gg3, gg4, errors: e3() };
+  if (!(gg0.gun === 'pistol' && !gg0.canBuy && gg1 === 'pistol' && gg2.gun === 'revolver' && gg2.reserve === Infinity && /gun 2\/9/.test(gg2.hud) && gg3.gun === 'minigun' && gg3.phase === 'playing' && gg4.phase === 'won' && /Gun master/.test(gg4.title) && /All 9 guns/.test(gg4.sub) && gg4.best > 0) || out.gunGame.errors.length) fail(`gun game: ${JSON.stringify(out.gunGame)}`);
+  await r.close();
 }
 
 // ---- 8. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----

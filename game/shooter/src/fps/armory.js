@@ -8,7 +8,8 @@ import { dressGun } from './skins.js';
 import { SKINS, MODS, SLOTS, PERKS, XP, GUN_IDS, GUN_NAMES, unlocksAt } from './progress.js';
 
 const SWATCH = { factory: '#5d6b4a', desert: '#c8a96e', comic: '#ffd23f', arctic: '#e8eef2', toxic: '#6bd13a', crimson: '#b3122a',
-  neon: '#19f0ff', hunter: '#9b1020', gold: '#ffc933', diamond: '#bdf6ff', galaxy: '#5a1e8e' };
+  neon: '#19f0ff', hunter: '#9b1020', gold: '#ffc933', diamond: '#bdf6ff', galaxy: '#5a1e8e',
+  lava: '#ff5a1a', tiger: '#f08a1a', ocean: '#19c0d6', carbon: '#2c2f37', candy: '#ff4f9a', holo: '#b06aff', king: '#ffd23f' };
 
 export class Armory {
   constructor(profile, { onOpen, onClose } = {}) {

@@ -52,7 +52,10 @@
 
 - Rooftop Shootout: the five ideas from IDEAS.md (Screamer support zombie, supply crates, mystery box, Grudge's charge with a stun, perk machine) and a lobby with game modes and maps (player asked for each). Tests cover all six.
 
+- Rooftop Shootout: the Screamer has its own Higgsfield model (25 credits); XP cap raised from 15 to 30 with 7 skins, 3 mods and 3 perks; two more maps (Gas Station, Neon Street; six in all); two more modes (Boss Rush, Gun Game; four in all) (player asked for each). Tests cover the new levels, each map's layout with a bot run, and both modes.
+
 ## Known / open
+- The shooter page is about 12.2 MB with seven models; the artifact limit is 16 MB, so only about two more models fit unless the meshes are simplified.
 - Mouse aiming while the mouse is captured can only be tested with injected events here: the real feel needs the player's own mouse.
 - Tripo (player: "connect to tripo.ai"): an API key for api.tripo3d.ai is saved on the cloud environment (never in the repo), and the connection works. The account has 0 credits, so no models can be made through the API until credits are added.
 - Survivor difficulty is tuned against a simple bot (first runs 1:30–3:00 with no shop upgrades). Needs real playtesting on a phone.

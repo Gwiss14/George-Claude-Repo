@@ -240,3 +240,7 @@ body.touch #perk-chips { bottom: auto; top: calc(118px + env(safe-area-inset-top
 #maps-list i { height: 56px; }
 #maps-list b { font-size: 19px; }
 @media (prefers-reduced-motion: reduce) { #maps-close.play { animation: none; } }
+#maps-list { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 700px) { #maps-list { grid-template-columns: 1fr 1fr; } }
+#maps-list i.desert { background: radial-gradient(circle at 75% 22%, #fffbe0 0 8%, transparent 9%), linear-gradient(#1f63c8 0 25%, #86c4ee 60%, #f2e2b8 72%, #d9b77a 72%); }
+#maps-list i.city { background: linear-gradient(90deg, transparent 12%, #ff3df2 12% 18%, transparent 18% 46%, #19f0ff 46% 52%, transparent 52% 80%, #ffe14d 80% 86%, transparent 86%), linear-gradient(#05030f 0 30%, #2a1048 60%, #6a2a6a 72%, #2a2b33 72%); }

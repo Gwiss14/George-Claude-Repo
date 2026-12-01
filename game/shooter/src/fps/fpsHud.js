@@ -73,7 +73,10 @@ export class FpsHud extends Hud {
       if (ev.type === 'enrage') this.show('THE REAPER IS ENRAGED!');
       if (ev.type === 'score') this.popAt(ev.x, 2.1, ev.z, `+${ev.points}${ev.mult > 1 ? ` x${ev.mult}` : ''}`, ev.mult >= 4 ? 'big' : 'coin', 0);
       if (ev.type === 'rushEnd') this.show("TIME'S UP!");
-      if (ev.type === 'reset' && game.rush) setTimeout(() => this.show('RUSH: 3 MINUTES. GO!'), 50);
+      if (ev.type === 'reset' && game.rush) setTimeout(() => this.show(game.gg ? 'GUN GAME: 5 KILLS PER GUN!' : 'RUSH: 3 MINUTES. GO!'), 50);
+      if (ev.type === 'reset' && game.mode === 'boss') setTimeout(() => this.show('BOSS RUSH!'), 50);
+      if (ev.type === 'gunUp') this.show(`GUN ${ev.n} OF ${CONFIG.gunGame.order.length}: ${NAMES[ev.gun]}!`);
+      if (ev.type === 'buyFail' && ev.locked === 'GUN GAME') this.show('GUN GAME: guns are handed to you');
       if (ev.type === 'twist') {
         const el = document.getElementById('twist'), T = ev.twist && CONFIG.twists.list[ev.twist];
         el.hidden = !T;
@@ -85,7 +88,7 @@ export class FpsHud extends Hud {
       if (ev.type === 'reset') { this.showPerks(false); this.chipsHtml = null; }
       if (ev.type === 'perk') this.show(`${CONFIG.perks[ev.perk].name}!`);
       if (ev.type === 'revive') this.show('SECOND WIND!');
-      if (ev.type === 'crate') this.show('SUPPLY CRATE! Stand next to it to open it');
+      if (ev.type === 'crate') this.show('SUPPLY CRATE! STAND BY IT');
       if (ev.type === 'crateOpen') this.show(ev.prize.kind === 'gun' ? `CRATE: ${NAMES[ev.prize.gun]}!` : ev.prize.kind === 'upgrade' ? `CRATE: ${ev.prize.name}!` : `CRATE: +${ev.prize.coins} coins, ammo and health`);
       if (ev.type === 'crateGone') this.show('The supply crate is gone');
       if (ev.type === 'mystery') this.show(ev.jackpot ? `JACKPOT! Fully upgraded ${NAMES[ev.gun]}!` : `Mystery box: ${NAMES[ev.gun]}!`);
@@ -135,19 +138,22 @@ export class FpsHud extends Hud {
     if (this.profile) {
       const P = this.profile;
       document.getElementById('xp-level').textContent = `LV ${P.level}`;
-      document.getElementById('xp-fill').style.width = P.level >= 15 ? '100%' : `${Math.min(100, (P.xp / P.need) * 100)}%`;
+      document.getElementById('xp-fill').style.width = P.level >= 30 ? '100%' : `${Math.min(100, (P.xp / P.need) * 100)}%`;
       if (this.end.classList.contains('show') && !this.endSub.dataset.xp) { this.endSub.dataset.xp = '1'; this.endSub.textContent += `  ·  +${this.runXp} XP (level ${P.level})`; }
       if (!this.end.classList.contains('show')) delete this.endSub.dataset.xp;
     }
     // RUSH: clock, score and multiplier where the wave number goes; its own end screen
     if (g.rush) {
-      const r = g.rush, t = Math.ceil(r.t), clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-      const html = `<span class="${t <= 15 ? 'low' : ''}">RUSH ${clock}</span> · ${r.score}${r.mult > 1 ? `<span class="mult">x${r.mult}</span>` : ''}`;
+      const r = g.rush, t = g.gg ? Math.floor(r.elapsed) : Math.ceil(r.t), clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+      const html = g.gg ? `GUN GAME ${clock} · gun ${g.gg.i + 1}/${CONFIG.gunGame.order.length} · ${g.gg.kills}/${CONFIG.gunGame.killsPerGun}`
+        : `<span class="${t <= 15 ? 'low' : ''}">RUSH ${clock}</span> · ${r.score}${r.mult > 1 ? `<span class="mult">x${r.mult}</span>` : ''}`;
       this.wave.innerHTML = html; // every frame: the shared HUD has just written the wave number here
       if (this.end.classList.contains('show') && r.banked && !this.endSub.dataset.rush) {
         this.endSub.dataset.rush = '1';
-        this.endTitle.textContent = g.phase === 'won' ? "Time's up!" : 'Knocked out';
-        this.endSub.textContent = `Score ${r.score}${r.newBest ? ' · NEW BEST!' : ` · best ${r.best}`} · ${r.kills} kills · best streak x${r.bestMult} · +${this.runXp} XP (level ${this.profile.level})`;
+        this.endTitle.textContent = g.phase === 'won' ? (g.gg ? 'Gun master!' : "Time's up!") : 'Knocked out';
+        const tm = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+        if (g.gg) this.endSub.textContent = g.phase === 'won' ? `All ${CONFIG.gunGame.order.length} guns in ${tm(g.gg.time)}${r.newBest ? ' · NEW BEST!' : r.best ? ` · best ${tm(r.best)}` : ''} · +${this.runXp} XP (level ${this.profile.level})` : `You reached gun ${g.gg.i + 1} of ${CONFIG.gunGame.order.length}${r.best ? ` · best time ${tm(r.best)}` : ''} · +${this.runXp} XP (level ${this.profile.level})`;
+        else this.endSub.textContent = `Score ${r.score}${r.newBest ? ' · NEW BEST!' : ` · best ${r.best}`} · ${r.kills} kills · best streak x${r.bestMult} · +${this.runXp} XP (level ${this.profile.level})`;
         this.endSub.dataset.xp = '1';
       }
       if (!this.end.classList.contains('show')) delete this.endSub.dataset.rush;
@@ -205,7 +211,7 @@ export class FpsHud extends Hud {
       this.padPrompt.classList.add('show');
     }
     // the first Screamer of a run gets a warning
-    if (!this.seen.screamer && g.fighters.some((f) => f.kind === 'screamer')) { this.seen.screamer = true; this.show('SCREAMER! It makes the others faster: shoot it first'); }
+    if (!this.seen.screamer && g.fighters.some((f) => f.kind === 'screamer')) { this.seen.screamer = true; this.show('SCREAMER! SHOOT IT FIRST'); }
     if (g.time < 0.5) this.seen = {};
     // supply crate progress and perk chips
     const cb = document.getElementById('crate-bar');

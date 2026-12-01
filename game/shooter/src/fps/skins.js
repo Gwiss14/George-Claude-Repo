@@ -43,6 +43,16 @@ const LOOKS = {
     emissiveMap: () => pattern('galaxyStars', (g, n) => { g.fillStyle = '#000'; g.fillRect(0, 0, n, n); for (let i = 0; i < 60; i++) { g.fillStyle = rnd() < 0.3 ? '#ffd6ff' : '#ffffff'; const s = rnd() < 0.15 ? 3 : 1.5; g.fillRect(rnd() * n, rnd() * n, s, s); } }) }, trim: { color: 0x14063a, emissive: 0x2a0f5e } },
 };
 
+Object.assign(LOOKS, {
+  lava:   { body: { color: 0x2a0d08, emissive: 0xffffff, emissiveMap: () => pattern('lava', (g, n) => { g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.lineWidth = 4; for (let i = 0; i < 16; i++) { g.strokeStyle = i % 2 ? '#ff5a1a' : '#ffb020'; g.beginPath(); let x = rnd() * n, y = rnd() * n; g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (rnd() - 0.5) * 50; y += (rnd() - 0.5) * 50; g.lineTo(x, y); } g.stroke(); } }) }, trim: { color: 0x1a0a08, emissive: 0x5a1400 } },
+  tiger:  { body: { map: () => pattern('tiger', (g, n) => { g.fillStyle = '#f08a1a'; g.fillRect(0, 0, n, n); g.fillStyle = '#16100c'; for (let i = 0; i < 9; i++) { const x = i * 16 + rnd() * 6; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 7, 0); g.lineTo(x + 14 + rnd() * 8, n / 2); g.lineTo(x + 5, n); g.lineTo(x - 2, n); g.lineTo(x + 6, n / 2); g.fill(); } }) }, trim: { color: 0x16100c } },
+  ocean:  { body: { map: () => pattern('ocean', (g, n) => { const gr = g.createLinearGradient(0, 0, 0, n); gr.addColorStop(0, '#0a3a7a'); gr.addColorStop(1, '#19c0d6'); g.fillStyle = gr; g.fillRect(0, 0, n, n); g.strokeStyle = '#bff6ff'; g.lineWidth = 3; for (let y = 10; y < n; y += 20) { g.beginPath(); for (let x = 0; x <= n; x += 8) g.lineTo(x, y + Math.sin(x / 10 + y) * 4); g.stroke(); } }) }, trim: { color: 0x062a55 } },
+  carbon: { body: { map: () => pattern('carbon', (g, n) => { g.fillStyle = '#1b1d22'; g.fillRect(0, 0, n, n); for (let y = 0; y < n; y += 8) for (let x = 0; x < n; x += 8) { g.fillStyle = (x / 8 + y / 8) % 2 ? '#2c2f37' : '#121317'; g.fillRect(x, y, 8, 8); } }) }, trim: { color: 0xd92a2a } },
+  candy:  { body: { map: () => pattern('candy', (g, n) => { g.fillStyle = '#fff'; g.fillRect(0, 0, n, n); g.strokeStyle = '#ff4f9a'; g.lineWidth = 12; for (let i = -n; i < n * 2; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + n, n); g.stroke(); } }) }, trim: { color: 0x3ed6c0 } },
+  holo:   { body: { color: 0xffffff, emissive: 0x8a8a8a, map: () => pattern('holo', (g, n) => { const gr = g.createLinearGradient(0, 0, n, n); ['#ff5ad0', '#ffe14d', '#4dffb0', '#4dc8ff', '#b06aff', '#ff5ad0'].forEach((c, i) => gr.addColorStop(i / 5, c)); g.fillStyle = gr; g.fillRect(0, 0, n, n); }) }, trim: { color: 0xe8ecf2, emissive: 0x404448 } },
+  king:   { body: { color: 0x2a0a3a, emissive: 0xffffff, emissiveMap: () => pattern('king', (g, n) => { g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.fillStyle = '#ffd23f'; for (let y = 8; y < n; y += 32) for (let x = (y / 32) % 2 ? 24 : 8; x < n; x += 32) { g.beginPath(); g.moveTo(x, y + 12); g.lineTo(x, y); g.lineTo(x + 5, y + 6); g.lineTo(x + 9, y - 2); g.lineTo(x + 13, y + 6); g.lineTo(x + 18, y); g.lineTo(x + 18, y + 12); g.fill(); } }) }, trim: { color: 0xffc933, emissive: 0x6b4a00 } },
+});
+
 // Remember each material's own look the first time, so FACTORY can put it back.
 function base(m) {
   if (!m.userData.base) m.userData.base = { color: m.color.getHex(), emissive: m.emissive.getHex(), map: m.map, emissiveMap: m.emissiveMap };

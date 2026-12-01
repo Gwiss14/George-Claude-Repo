@@ -70,7 +70,8 @@ export class FpsView extends View {
       const n = 700, pos = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 24; pos[i * 3 + 1] = Math.random() * 9; pos[i * 3 + 2] = (Math.random() - 0.5) * 24; }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      this.snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false }));
+      const rain = !!env.snow.rain; this.fallSpeed = rain ? 13 : 1.1;
+      this.snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: rain ? 0x9fc8ff : 0xffffff, size: rain ? 0.045 : 0.07, transparent: true, opacity: rain ? 0.6 : 0.85, depthWrite: false }));
       this.snow.frustumCulled = false; this.scene.add(this.snow);
     }
   }
@@ -286,7 +287,7 @@ export class FpsView extends View {
     }
     if (this.snow) {
       const a = this.snow.geometry.attributes.position;
-      for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (1.1 + (i % 5) * 0.2); if (y < 0) y += 9; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(now + i) * dt * 0.25); }
+      for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * (this.fallSpeed + (i % 5) * 0.2); if (y < 0) y += 9; a.setY(i, y); if (this.fallSpeed < 5) a.setX(i, a.getX(i) + Math.sin(now + i) * dt * 0.25); }
       a.needsUpdate = true;
       this.snow.position.set(this.camera.position.x, 0, this.camera.position.z);
     }

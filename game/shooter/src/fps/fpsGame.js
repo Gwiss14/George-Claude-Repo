@@ -41,18 +41,27 @@ export class FpsGame extends Game {
     this.twist = null; this.lastTwist = null;
     if (FpsGame.baseAlive) CONFIG.waves.maxAlive = FpsGame.baseAlive;
     this.mode = this.constructor.mode;
-    this.rush = this.mode === 'rush' ? { t: CONFIG.rush.time, elapsed: 0, score: 0, mult: 1, multT: 0, spawnT: 1.5, bossIndex: 0, kills: 0, bestMult: 1 } : null;
-    if (this.rush) { this.juno.coins += CONFIG.rush.startCoins; this.waveIndex = 0; this.waveTimer = Infinity; }
+    this.gg = this.mode === 'gungame' ? { i: 0, kills: 0 } : null; // GUN GAME: which gun, and kills with it
+    this.rush = this.mode === 'rush' || this.gg ? { t: this.gg ? Infinity : CONFIG.rush.time, elapsed: 0, score: 0, mult: 1, multT: 0, spawnT: 1.5, bossIndex: 0, kills: 0, bestMult: 1 } : null;
+    if (this.gg) this.gun = this.makeGun(CONFIG.gunGame.order[0]);
+    if (this.mode === 'boss') this.juno.coins += CONFIG.bossRush.startCoins;
+    if (this.rush) { if (!this.gg) this.juno.coins += CONFIG.rush.startCoins; this.waveIndex = 0; this.waveTimer = Infinity; }
     // perks unlocked by player level
     const me = this.juno, pro = this.profile;
     if (pro?.perk('cash')) me.coins += 10;
     if (pro?.perk('tough')) { me.maxHp += 20; me.hp = me.maxHp; }
     if (pro?.perk('smg')) this.gun = this.makeGun('smg');
+    me.dashes = this.maxDashes;
   }
 
   // ---- more zombie types ---------------------------------------------------------------
   // the base roster, with some regular zombies swapped for runners, boomers and tanks as waves go on
   static roster(n) {
+    if (this.mode === 'boss') { // BOSS RUSH: bosses take turns, then come together, with more runners each wave
+      const B = CONFIG.bossRush, list = n >= B.bothFrom ? ['grudge', 'reaper'] : [n % 2 ? 'grudge' : 'reaper'];
+      for (let i = 0; i < Math.min(B.maxRunners, (n - 1) * B.runnersPerWave); i++) list.push('runner');
+      return list;
+    }
     const list = super.roster(n);
     if (list[0] === 'grudge' && (n / CONFIG.waves.bossEvery) % 2 === 0) list[0] = 'reaper'; // bosses take turns
     // rarest first, so tanks and boomers get their places before runners; regular zombies are swapped
@@ -253,7 +262,7 @@ export class FpsGame extends Game {
     if (c.progress >= 1) {
       // what is inside: the next upgrade for the gun in hand, a gun if you only have the pistol, or coins and a refill
       let prize;
-      if (this.gun.id === 'pistol' && Math.random() < 0.6) { const id = this.rollGun(); this.gun = this.makeGun(id); prize = { kind: 'gun', gun: id }; }
+      if (this.gun.id === 'pistol' && !this.gg && Math.random() < 0.6) { const id = this.rollGun(); this.gun = this.makeGun(id); prize = { kind: 'gun', gun: id }; }
       else if (this.nextUpgrade() && Math.random() < 0.6) { const u = this.nextUpgrade(); this.tryUpgrade(0); prize = { kind: 'upgrade', name: u.name }; }
       else { j.coins += C.coins; if (this.gun.id !== 'pistol') this.gun.reserve += CONFIG.guns[this.gun.id].ammo; j.hp = Math.min(j.maxHp, j.hp + 25); prize = { kind: 'coins', coins: C.coins }; }
       this.emit({ type: 'crateOpen', x: c.x, z: c.z, prize });
@@ -273,6 +282,7 @@ export class FpsGame extends Game {
 
   tryMystery() {
     const j = this.juno, M = CONFIG.mystery;
+    if (this.gg) { this.emit({ type: 'buyFail', weapon: 'pistol', locked: 'GUN GAME' }); return false; }
     if (j.coins < M.cost) { this.emit({ type: 'powerFail', need: M.cost - j.coins }); return false; }
     j.coins -= M.cost;
     const id = this.rollGun(), jackpot = Math.random() < M.jackpot;
@@ -283,7 +293,7 @@ export class FpsGame extends Game {
   }
 
   // ---- 5. perks: last the whole run -----------------------------------------------------------
-  get maxDashes() { return CONFIG.move.dashCharges + (this.perks.dash ? 1 : 0); }
+  get maxDashes() { return CONFIG.move.dashCharges + (this.perks.dash ? 1 : 0) + (this.profile?.perk('dash') ? 1 : 0); }
   get dashRecharge() { return CONFIG.move.dashRecharge * (this.perks.dash ? 0.75 : 1); }
 
   buyPerk(id) {
@@ -352,7 +362,7 @@ export class FpsGame extends Game {
   startWave(i) {
     const T = CONFIG.twists, n = i + 1, boss = n % CONFIG.waves.bossEvery === 0;
     const keys = Object.keys(T.list).filter((k) => k !== this.lastTwist);
-    this.twist = n >= T.fromWave && !boss ? keys[Math.floor(Math.random() * keys.length)] : null;
+    this.twist = n >= T.fromWave && !boss && this.mode !== 'boss' ? keys[Math.floor(Math.random() * keys.length)] : null;
     if (this.twist) this.lastTwist = this.twist;
     FpsGame.baseAlive ??= CONFIG.waves.maxAlive;
     CONFIG.waves.maxAlive = FpsGame.baseAlive + (this.twistDef?.alive || 0); // THE HORDE lets more in at once, all wave long
@@ -361,7 +371,7 @@ export class FpsGame extends Game {
     if (n % CONFIG.crate.everyWaves === 0 && !this.crate) this.dropCrate();
   }
 
-  dropCoins(x, z, n) { super.dropCoins(x, z, Math.round(n * (this.twistDef?.coins || 1))); }
+  dropCoins(x, z, n) { super.dropCoins(x, z, Math.round(n * (this.twistDef?.coins || 1) * (this.profile?.perk('rich') ? 1.25 : 1))); }
 
   spawnEnemy(kind) {
     super.spawnEnemy(kind);
@@ -385,7 +395,7 @@ export class FpsGame extends Game {
   }
 
   // ---- RUSH mode ------------------------------------------------------------------------
-  unlocked(weapon) { return this.rush ? true : super.unlocked(weapon); }
+  unlocked(weapon) { return this.gg ? false : this.rush || this.mode === 'boss' ? true : super.unlocked(weapon); } // GUN GAME hands you the guns
 
   updateRush(dt) {
     const R = CONFIG.rush, r = this.rush;
@@ -400,7 +410,7 @@ export class FpsGame extends Game {
       this.emit({ type: 'rushEnd', score: r.score });
       return;
     }
-    if (r.bossIndex < R.bossAt.length && r.elapsed >= R.bossAt[r.bossIndex]) {
+    if (!this.gg && r.bossIndex < R.bossAt.length && r.elapsed >= R.bossAt[r.bossIndex]) {
       r.bossIndex++; this.spawnEnemy(R.boss);
       this.emit({ type: 'wave', wave: this.waveIndex + 1, boss: true, size: 1 });
     }
@@ -424,6 +434,17 @@ export class FpsGame extends Game {
     r.score += pts; r.kills++;
     this.emit({ type: 'score', points: pts, mult: r.mult, x: t.x, z: t.z });
     r.mult = Math.min(R.multMax, r.mult + 1); r.multT = R.streakTime; r.bestMult = Math.max(r.bestMult, r.mult);
+    if (this.gg) { // GUN GAME: enough kills with this gun hands over the next; the last one ends the run
+      const G = CONFIG.gunGame, gg = this.gg;
+      if (++gg.kills >= G.killsPerGun) {
+        gg.kills = 0; gg.i++;
+        if (gg.i >= G.order.length) {
+          gg.i = G.order.length - 1; this.phase = 'won'; gg.time = r.elapsed;
+          for (const e of this.liveEnemies()) { if (e !== t) { if (e.token) this.releaseToken(e, 1); this.setState(e, 'defeated'); e.blown = true; } }
+          this.emit({ type: 'rushEnd', score: r.score, time: r.elapsed });
+        } else { this.gun = this.makeGun(G.order[gg.i]); this.emit({ type: 'gunUp', gun: this.gun.id, n: gg.i + 1 }); }
+      }
+    }
   }
 
   // ---- deals after each wave ------------------------------------------------------------
@@ -498,7 +519,7 @@ export class FpsGame extends Game {
 
   makeGun(id) {
     const g = this.defFor(id);
-    return { id, mag: g.mag, reserve: id === 'pistol' ? Infinity : g.ammo, cooldown: 0, reloading: 0 };
+    return { id, mag: g.mag, reserve: id === 'pistol' || this.gg ? Infinity : g.ammo, cooldown: 0, reloading: 0 };
   }
 
   get gunDef() { return this.defFor(this.gun.id); }
@@ -506,6 +527,7 @@ export class FpsGame extends Game {
   step(dt, input) {
     super.step(dt, input);
     this.updatePickups(dt);
+    if (this.profile?.perk('regen') && this.phase === 'playing' && this.juno.hp > 0) this.juno.hp = Math.min(this.juno.maxHp, this.juno.hp + dt); // level 23 perk
     this.updateBurns(dt);
     this.updateScreamers(dt);
     this.updateCrate(dt);

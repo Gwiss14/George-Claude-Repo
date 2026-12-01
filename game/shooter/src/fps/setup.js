@@ -187,7 +187,15 @@ CONFIG.rush = {
 export const MODES = {
   waves: { name: 'WAVES', text: 'Endless waves with a breather and deals between them. How far can you get?' },
   rush: { name: 'RUSH', text: '3 minutes, no breaks, every gun unlocked. Chain kills for a multiplier and a high score.' },
+  boss: { name: 'BOSS RUSH', text: 'Nothing but bosses, one after another, each with more friends. Every gun unlocked, 30 coins to start.' },
+  gungame: { name: 'GUN GAME', text: 'Every 5 kills you are handed the next gun. Get through all nine as fast as you can.' },
 };
+// BOSS RUSH: every wave is a boss wave. Grudge and the Reaper take turns; from wave 3 both come together;
+// each wave adds runners. Deals still come between waves.
+CONFIG.bossRush = { startCoins: 30, bothFrom: 3, runnersPerWave: 1, maxRunners: 4 };
+// GUN GAME: the RUSH horde with no clock. killsPerGun kills with each gun in `order` (ammo never runs out);
+// the last kill with the last gun wins. The time is the score: lower is better.
+CONFIG.gunGame = { killsPerGun: 5, order: ['pistol', 'revolver', 'smg', 'shotgun', 'rifle', 'flamethrower', 'tesla', 'launcher', 'minigun'] };
 
 // Zombies from every side. A wave-survival design article (found with Firecrawl; see README) names the
 // biggest cause of boredom: threats that always arrive from one direction turn the game into a shooting
