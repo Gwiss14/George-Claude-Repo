@@ -27,7 +27,7 @@ const st = (page) => page.evaluate(() => { const g = window.__game, j = g.juno; 
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(page, 'desktop');
-  await page.goto(BASE);
+  await page.goto(BASE + '?nolobby'); // straight into a run: the lobby has its own test
   await page.waitForFunction(() => window.__game && window.__view);
   await page.evaluate(() => { const g = window.__game; g.waveTimer = 999; g.waveActive = false; g.fighters = [g.juno];
     window.__ev = []; g.on((e) => window.__ev.push(e.type)); });
@@ -102,7 +102,7 @@ if (results.badBot.result !== 'lost') fail(`bad bot should lose (${results.badBo
   const ctx = await browser.newContext({ ...devices['iPhone 13'] });
   const page = await ctx.newPage();
   const errs = watch(page, 'phone');
-  await page.goto(BASE);
+  await page.goto(BASE + '?nolobby'); // straight into a run: the lobby has its own test
   await page.waitForFunction(() => window.__game);
   await page.evaluate(() => { const g = window.__game; g.waveTimer = 999; g.waveActive = false; g.fighters = [g.juno];
     window.__shots = 0; g.on((e) => { if (e.type === 'shot') window.__shots++; }); });

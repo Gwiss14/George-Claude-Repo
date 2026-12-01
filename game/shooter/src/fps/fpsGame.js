@@ -4,12 +4,12 @@
 
 import { CONFIG } from '../config.js';
 import { Game } from '../game/game.js';
-import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD } from './setup.js';
+import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD, MYSTERY_BOX, MYSTERY_PAD, PERK_MACHINE, PERK_PAD } from './setup.js';
 
 const TAU = Math.PI * 2;
 const wrap = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
-const SOLID_HEIGHT = { water_tank: 2.5, lamp_post: 3.5, crate: 1.0, weapon_rack: 2.0, power_station: 2.0, upgrade_bench: 1.0 };
+const SOLID_HEIGHT = { water_tank: 2.5, lamp_post: 3.5, crate: 1.0, weapon_rack: 2.0, power_station: 2.0, upgrade_bench: 1.0, mystery_box: 1.0, perk_machine: 2.0, supply_crate: 1.0 };
 
 export class FpsGame extends Game {
   static bestKey = 'trs-best-wave-fps';
@@ -29,6 +29,11 @@ export class FpsGame extends Game {
     const B = UPGRADE_BENCH;
     this.solids.push({ type: 'box', hx: B.hx, hz: B.hz, x: B.x, z: B.z, id: 'upgrade_bench' });
     Object.assign(this.juno, { y: 0, vy: 0, stamina: 1, sprintRest: 0, sprinting: false, dashT: 0, dashX: 0, dashZ: 0, dashes: CONFIG.move.dashCharges, dashCd: 0, jumps: 0, dashCount: 0 });
+    for (const [id, o] of [['mystery_box', MYSTERY_BOX], ['perk_machine', PERK_MACHINE]]) this.solids.push({ type: 'box', hx: o.hx, hz: o.hz, x: o.x, z: o.z, id });
+    this.perks = {};    // perks bought this run
+    this.crate = null;  // the supply crate on the map, if any
+    this.crateT = CONFIG.crate.rushEvery;
+    FpsGame.baseMagnet ??= CONFIG.coins.magnetRadius; CONFIG.coins.magnetRadius = FpsGame.baseMagnet;
     this.gunUps = {};   // upgrades bought per gun this run
     this.pickups = [];  // power-ups dropped by knocked-out enemies
     this.pickupUid = 1;
@@ -53,7 +58,7 @@ export class FpsGame extends Game {
     // rarest first, so tanks and boomers get their places before runners; regular zombies are swapped
     // first, then elites, and at least one of the originals always stays
     let left = list.filter((k) => k === 'crow' || k === 'crow_elite').length - 1;
-    for (const kind of ['tank', 'boomer', 'runner']) {
+    for (const kind of ['screamer', 'tank', 'boomer', 'runner']) {
       const M = CONFIG.zombieMix[kind];
       if (n < M.from) continue;
       let want = Math.min(M.max, 1 + Math.floor((n - M.from) / M.every));
@@ -114,7 +119,10 @@ export class FpsGame extends Game {
 
   // ---- the Reaper: calls runners, enrages at half health -------------------------------------
   updateEnemy(e, dt) {
+    if (e.frozen) { e.vx = e.vz = 0; return; }
+    if (this.updateCharge(e, dt)) return;
     super.updateEnemy(e, dt);
+    if (e.buffed) { e.vx *= CONFIG.screamer.speed; e.vz *= CONFIG.screamer.speed; }
     if (e.enraged) { e.vx *= CONFIG.reaper.enrageSpeed; e.vz *= CONFIG.reaper.enrageSpeed; }
     const sp = this.twistDef?.speed; if (sp) { e.vx *= sp; e.vz *= sp; }
   }
@@ -146,6 +154,7 @@ export class FpsGame extends Game {
   defFor(id) {
     const base = CONFIG.guns[id], lv = this.gunUps?.[id] || 0;
     const mods = [...CONFIG.gunUpgrades[id].slice(0, lv).map((u) => u.mod), ...(this.profile?.mods(id) || [])];
+    if (this.perks?.reload) mods.push({ reloadMul: 0.6 });
     if (!mods.length) return base;
     const d = { ...base };
     for (const m of mods) {
@@ -209,6 +218,134 @@ export class FpsGame extends Game {
     if (this.pickups.some((p) => p.taken)) this.pickups = this.pickups.filter((p) => !p.taken);
   }
 
+  // ---- 1. the Screamer: zombies in its scream are faster and heal --------------------------------
+  updateScreamers(dt) {
+    const C = CONFIG.screamer, live = this.fighters.filter((f) => f.team === 'enemy' && f.state !== 'defeated');
+    const screamers = live.filter((f) => f.kind === 'screamer' && f.state !== 'knocked_down' && f.state !== 'hurt');
+    for (const s of live) if (s.kind === 'screamer') { s.cooldown = 1; s.circleR = C.keepAway; } // never takes a turn to attack; stays back
+    for (const e of live) {
+      e.buffed = e.kind !== 'screamer' && screamers.some((s) => Math.hypot(s.x - e.x, s.z - e.z) < C.radius);
+      if (e.buffed && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + C.heal * dt);
+    }
+  }
+
+  // ---- 2. supply crates ------------------------------------------------------------------------
+  dropCrate() {
+    const A = CONFIG.arena, j = this.juno, C = CONFIG.crate;
+    for (let tries = 0; tries < 40; tries++) {
+      const x = rand(-A.width / 2 + 2, A.width / 2 - 2), z = rand(-A.depth / 2 + 2.5, A.depth / 2 - 2.5);
+      if (Math.hypot(x - j.x, z - j.z) < C.minDist || this.penetration({ x, z, radius: 1.2 }) > 0) continue;
+      this.crate = { x, z, progress: 0, life: C.life, id: (this.crateId = (this.crateId || 0) + 1) };
+      this.emit({ type: 'crate', x, z });
+      return true;
+    }
+    return false;
+  }
+
+  updateCrate(dt) {
+    const C = CONFIG.crate, c = this.crate, j = this.juno;
+    if (this.rush && this.phase === 'playing') { this.crateT -= dt; if (this.crateT <= 0 && !c) { this.crateT = C.rushEvery; this.dropCrate(); } }
+    if (!c || this.phase !== 'playing') return;
+    c.life -= dt;
+    const near = Math.hypot(c.x - j.x, c.z - j.z) < C.radius && j.state !== 'defeated' && j.state !== 'knocked_down';
+    c.near = near;
+    c.progress = Math.max(0, Math.min(1, c.progress + (near ? dt / C.openTime : -dt * C.decay / C.openTime)));
+    if (c.progress >= 1) {
+      // what is inside: the next upgrade for the gun in hand, a gun if you only have the pistol, or coins and a refill
+      let prize;
+      if (this.gun.id === 'pistol' && Math.random() < 0.6) { const id = this.rollGun(); this.gun = this.makeGun(id); prize = { kind: 'gun', gun: id }; }
+      else if (this.nextUpgrade() && Math.random() < 0.6) { const u = this.nextUpgrade(); this.tryUpgrade(0); prize = { kind: 'upgrade', name: u.name }; }
+      else { j.coins += C.coins; if (this.gun.id !== 'pistol') this.gun.reserve += CONFIG.guns[this.gun.id].ammo; j.hp = Math.min(j.maxHp, j.hp + 25); prize = { kind: 'coins', coins: C.coins }; }
+      this.emit({ type: 'crateOpen', x: c.x, z: c.z, prize });
+      this.crate = null;
+    } else if (c.life <= 0) { this.emit({ type: 'crateGone', x: c.x, z: c.z }); this.crate = null; }
+  }
+
+  // ---- 3. mystery box ---------------------------------------------------------------------------
+  onPad(f, pad) { return Math.hypot(f.x - pad.x, f.z - pad.z) < CONFIG.weapons.padRadius; }
+
+  rollGun() {
+    const W = Object.entries(CONFIG.mystery.weights).filter(([id]) => id !== this.gun.id);
+    let roll = Math.random() * W.reduce((s, [, w]) => s + w, 0);
+    for (const [id, w] of W) if ((roll -= w) <= 0) return id;
+    return W[0][0];
+  }
+
+  tryMystery() {
+    const j = this.juno, M = CONFIG.mystery;
+    if (j.coins < M.cost) { this.emit({ type: 'powerFail', need: M.cost - j.coins }); return false; }
+    j.coins -= M.cost;
+    const id = this.rollGun(), jackpot = Math.random() < M.jackpot;
+    if (jackpot) this.gunUps[id] = CONFIG.gunUpgrades[id].length; // comes fully upgraded
+    this.gun = this.makeGun(id);
+    this.emit({ type: 'mystery', gun: id, jackpot, x: MYSTERY_PAD.x, z: MYSTERY_PAD.z });
+    return true;
+  }
+
+  // ---- 5. perks: last the whole run -----------------------------------------------------------
+  get maxDashes() { return CONFIG.move.dashCharges + (this.perks.dash ? 1 : 0); }
+  get dashRecharge() { return CONFIG.move.dashRecharge * (this.perks.dash ? 0.75 : 1); }
+
+  buyPerk(id) {
+    const P = CONFIG.perks[id], j = this.juno;
+    if (!P || this.perks[id]) return false;
+    if (j.coins < P.cost) { this.emit({ type: 'powerFail', need: P.cost - j.coins }); return false; }
+    j.coins -= P.cost; this.perks[id] = true;
+    if (id === 'tough') { j.maxHp += 40; j.hp += 40; }
+    if (id === 'magnet') CONFIG.coins.magnetRadius = FpsGame.baseMagnet * 3;
+    if (id === 'dash') j.dashes = this.maxDashes;
+    if (id === 'reload') this.gun.reloading = Math.min(this.gun.reloading, this.gunDef.reload);
+    this.emit({ type: 'perk', perk: id, x: PERK_PAD.x, z: PERK_PAD.z });
+    return true;
+  }
+
+  // SECOND WIND: knocked out once, she gets back up
+  tryRevive(j) {
+    if (!this.perks.revive || this.perks.reviveUsed) return false;
+    this.perks.reviveUsed = true;
+    j.hp = 50; j.invuln = 2.5;
+    for (const e of this.liveEnemies()) { const dx = e.x - j.x, dz = e.z - j.z, d = Math.hypot(dx, dz) || 1; if (d < 4) { e.kx += (dx / d) * 30; e.kz += (dz / d) * 30; } } // shove the crowd back
+    this.emit({ type: 'revive' });
+    return true;
+  }
+
+  // ---- 4. Grudge's charge -----------------------------------------------------------------------
+  // returns true while the charge is in control of him
+  updateCharge(e, dt) {
+    const C = CONFIG.charge, j = this.juno;
+    if (e.kind !== 'grudge' || e.state === 'defeated' || this.phase !== 'playing') return false;
+    const c = e.charge;
+    if (!c) {
+      e.chargeT = (e.chargeT ?? C.every * 0.6) - dt;
+      const d = Math.hypot(j.x - e.x, j.z - e.z);
+      if (e.chargeT > 0 || d < C.minDist || (e.state !== 'circle' && e.state !== 'approach') || j.state === 'defeated') return false;
+      e.charge = { phase: 'wind', t: C.windup, dx: (j.x - e.x) / d, dz: (j.z - e.z) / d, dist: 0 };
+      if (e.token) this.releaseToken(e, 1);
+      this.emit({ type: 'chargeWarn', uid: e.uid, x: e.x, z: e.z, dx: e.charge.dx, dz: e.charge.dz });
+      return true;
+    }
+    e.vx = e.vz = 0; e.cooldown = 1; e.state = 'circle';
+    c.t -= dt;
+    if (c.phase === 'wind') { // tracks you until the last third of the roar, then the line is locked
+      const d = Math.hypot(j.x - e.x, j.z - e.z) || 1;
+      if (c.t > C.windup * 0.35) { c.dx = (j.x - e.x) / d; c.dz = (j.z - e.z) / d; }
+      e.yaw = Math.atan2(c.dx, c.dz);
+      if (c.t <= 0) { c.phase = 'run'; c.t = C.maxDist / C.speed; c.grace = 0.12; this.emit({ type: 'chargeGo', uid: e.uid }); }
+    } else if (c.phase === 'run') {
+      e.vx = c.dx * C.speed; e.vz = c.dz * C.speed; e.yaw = Math.atan2(c.dx, c.dz);
+      c.grace -= dt;
+      if (Math.hypot(j.x - e.x, j.z - e.z) < e.radius + j.radius + 0.35 && this.canBeHit(j)) {
+        this.hurtJuno(Math.round(C.damage * (e.dmgMul || 1)), { vx: c.dx, vz: c.dz, push: C.push, owner: e.uid });
+        if (j.state === 'hurt') this.setState(j, 'knocked_down');
+        c.phase = 'recover'; c.t = C.recover;
+      } else if (c.grace <= 0 && e.speedNow < C.speed * 0.35) { // ran into a wall, a prop or the crowd
+        c.phase = 'stun'; c.t = C.stun;
+        this.emit({ type: 'chargeCrash', uid: e.uid, x: e.x, z: e.z });
+      } else if (c.t <= 0) { c.phase = 'recover'; c.t = C.recover; }
+    } else if (c.t <= 0) { e.charge = null; e.chargeT = C.every; }
+    return true;
+  }
+
   // ---- zombies from every side, and wave twists -------------------------------------------------
   get twistDef() { return this.twist ? CONFIG.twists.list[this.twist] : null; }
 
@@ -221,6 +358,7 @@ export class FpsGame extends Game {
     CONFIG.waves.maxAlive = FpsGame.baseAlive + (this.twistDef?.alive || 0); // THE HORDE lets more in at once, all wave long
     super.startWave(i);
     if (this.twist) this.emit({ type: 'twist', twist: this.twist });
+    if (n % CONFIG.crate.everyWaves === 0 && !this.crate) this.dropCrate();
   }
 
   dropCoins(x, z, n) { super.dropCoins(x, z, Math.round(n * (this.twistDef?.coins || 1))); }
@@ -369,6 +507,8 @@ export class FpsGame extends Game {
     super.step(dt, input);
     this.updatePickups(dt);
     this.updateBurns(dt);
+    this.updateScreamers(dt);
+    this.updateCrate(dt);
     this.updateReaper(dt);
     for (const k in this.powers) if (this.powers[k] > 0) this.powers[k] = Math.max(0, this.powers[k] - dt);
     for (const f of this.fighters) if (f.staggerCd > 0) f.staggerCd -= dt;
@@ -395,6 +535,7 @@ export class FpsGame extends Game {
     if (buy > 0) {
       const pad = this.padUnder(j), pow = this.powerPadUnder(j);
       if (pad) this.tryBuy(pad); else if (pow) this.tryBuyPower(pow); else if (this.onUpgradePad(j)) this.tryUpgrade();
+      else if (this.onPad(j, MYSTERY_PAD)) this.tryMystery(); else if (this.onPad(j, PERK_PAD)) this.emit({ type: 'perkMenu' });
     }
     j.aiming = !!input.aim && !!this.gunDef.scope && !(this.gun.reloading > 0);
     if (reload > 0) this.startReload();
@@ -469,7 +610,7 @@ export class FpsGame extends Game {
     input.jumpPresses = 0;
     if (j.y > 0) { j.vy -= M.gravity * (this.twistDef?.gravity || 1) * dt; j.y += j.vy * dt; if (j.y <= 0) { j.y = 0; j.vy = 0; this.emit({ type: 'land' }); } }
     // dash charges come back one at a time
-    if (j.dashes < M.dashCharges) { j.dashCd -= dt; if (j.dashCd <= 0) { j.dashes++; j.dashCd = M.dashRecharge; } }
+    if (j.dashes < this.maxDashes) { j.dashCd -= dt; if (j.dashCd <= 0) { j.dashes++; j.dashCd = this.dashRecharge; } }
     j.dashSafeT = Math.max(0, (j.dashSafeT || 0) - dt);
     if (input.dashPresses > 0 && free && j.dashes > 0 && j.dashT <= 0) {
       // the way you are moving, or straight back from where you look when standing still
@@ -477,7 +618,7 @@ export class FpsGame extends Game {
       let dx = fx * input.forward + rx * input.strafe, dz = fz * input.forward + rz * input.strafe;
       const d = Math.hypot(dx, dz);
       if (d > 0.08) { dx /= d; dz /= d; } else { dx = -fx; dz = -fz; }
-      if (j.dashes === M.dashCharges) j.dashCd = M.dashRecharge;
+      if (j.dashes === this.maxDashes) j.dashCd = this.dashRecharge;
       j.dashes--; j.dashT = M.dashTime; j.dashX = dx; j.dashZ = dz; j.dashSafeT = M.dashSafe; j.dashCount++;
       this.emit({ type: 'dash', x: j.x, z: j.z });
     }
@@ -578,6 +719,7 @@ export class FpsGame extends Game {
   }
 
   applyShot(t, damage, head, def, pellets, point, from = this.juno) {
+    if (t.charge?.phase === 'stun') damage *= CONFIG.charge.stunDamage; // Grudge, dazed after running into something
     damage = Math.round(damage);
     t.hp = Math.max(0, t.hp - damage);
     const dx = t.x - from.x, dz = t.z - from.z, d = Math.hypot(dx, dz) || 1;
@@ -661,6 +803,7 @@ export class FpsGame extends Game {
     const d = Math.hypot(p.vx, p.vz) || 1;
     j.kx = (p.vx / d) * p.push * CONFIG.combat.pushDecay;
     j.kz = (p.vz / d) * p.push * CONFIG.combat.pushDecay;
+    if (j.hp <= 0 && this.tryRevive(j)) { this.setState(j, 'knocked_down'); return; }
     if (j.hp <= 0) { this.setState(j, 'defeated'); this.phase = 'lost'; this.emit({ type: 'lost' }); }
     else this.setState(j, 'hurt');
     this.emit({ type: 'hit', attack: 'eliteThrow', attacker: p.owner, target: j.uid, targetTeam: 'player', damage, defeated: j.hp <= 0, state: j.state, x: j.x, z: j.z });

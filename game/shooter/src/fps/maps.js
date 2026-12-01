@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { PROPS, WEAPON_PADS, JUNO_START, SPAWN_X, setSpawnZ } from '../game/level.js';
 import { REGISTRY } from '../view/registry.js';
-import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD } from './setup.js';
+import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD, MYSTERY_BOX, MYSTERY_PAD, PERK_MACHINE, PERK_PAD } from './setup.js';
 
 export const MAPS = {
   rooftop: { name: 'ROOFTOP', text: 'The roof at sunset. Small and open: nowhere to hide.' },
@@ -56,7 +56,7 @@ function applyLayout(L) {
   const rack0 = PROPS.find((p) => p.id === 'weapon_rack');
   for (const p of WEAPON_PADS) { p.x += L.rack.x - rack0.x; p.z += L.rack.z - rack0.z; }
   const dx = L.station.x - POWER_STATION.x, dz = L.station.z - POWER_STATION.z;
-  for (const o of [POWER_STATION, UPGRADE_BENCH, UPGRADE_PAD, ...POWER_PADS]) { o.x += dx; o.z += dz; }
+  for (const o of [POWER_STATION, UPGRADE_BENCH, UPGRADE_PAD, MYSTERY_BOX, MYSTERY_PAD, PERK_MACHINE, PERK_PAD, ...POWER_PADS]) { o.x += dx; o.z += dz; }
   PROPS.splice(0, PROPS.length, ...L.props);
   Object.assign(JUNO_START, L.start);
   SPAWN_X.splice(0, SPAWN_X.length, ...L.spawnX);

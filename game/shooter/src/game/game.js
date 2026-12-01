@@ -334,7 +334,9 @@ export class Game {
     att.freeze = t.freeze = cc.hitstop;
     if (t.team === 'enemy' && t.token) this.releaseToken(t, rand(0.8, 1.5));
 
-    if (t.hp <= 0) {
+    if (t.hp <= 0 && t.team === 'player' && this.tryRevive?.(t)) {
+      this.setState(t, 'knocked_down'); // a game built on this one may give the player a second chance
+    } else if (t.hp <= 0) {
       this.setState(t, 'defeated');
       if (t.team === 'enemy') this.dropCoins(t.x, t.z, CONFIG.coins.drop[t.kind] || 0);
       if (t.team === 'player') { this.phase = 'lost'; this.emit({ type: 'lost' }); }

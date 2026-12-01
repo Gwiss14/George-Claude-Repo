@@ -210,3 +210,37 @@ CONFIG.twists = {
     horde:   { name: 'THE HORDE',    text: 'weaker zombies, but many more at once',     hp: 0.6, alive: 3 },
   },
 };
+
+// ---- Five ideas from IDEAS.md (player asked: "build all five ideas") ----------------------------------
+
+// 1. THE SCREAMER: a support zombie. It hangs back and never attacks; zombies within its scream move
+//    faster and heal. Shoot it first.
+CONFIG.enemies.screamer = { health: 42, speed: 2.4, radius: 0.3, height: 1.7, hurtTime: 0.3, downTime: 1.0, attacks: ['crowJab'] };
+CONFIG.screamer = { radius: 5.5, speed: 1.3, heal: 5, keepAway: 7 };   // heal: health per second
+CONFIG.zombieMix.screamer = { from: 5, every: 6, max: 1 };
+CONFIG.coins.drop.screamer = 5;
+CONFIG.rush.from.screamer = 75; CONFIG.rush.weight.screamer = 0.6; CONFIG.rush.points.screamer = 250;
+REGISTRY.screamer = REGISTRY.crow_elite;
+
+// 2. SUPPLY CRATES: every few waves one lands away from you. Stand next to it until it opens.
+CONFIG.crate = { everyWaves: 3, rushEvery: 45, radius: 1.7, openTime: 4, decay: 0.5, life: 50, minDist: 5, coins: 15 };
+
+// 3. MYSTERY BOX: pay for a random gun. Rarely it comes fully upgraded (a JACKPOT).
+CONFIG.mystery = { cost: 15, jackpot: 0.1, weights: { smg: 3, revolver: 3, shotgun: 3, rifle: 3, flamethrower: 2, launcher: 2, tesla: 1.5, minigun: 1.5 } };
+export const MYSTERY_BOX = { x: 1.75, z: 4.3, hx: 0.5, hz: 0.3 };
+export const MYSTERY_PAD = { x: 1.75, z: 3.5 };
+
+// 4. GRUDGE'S CHARGE: when you are far enough he stops, roars (the warning), then charges in a straight
+//    line. Dash out of the way: if he runs into something he is stunned and takes extra damage.
+CONFIG.charge = { every: 8, minDist: 4, windup: 1.0, speed: 11, maxDist: 10, damage: 26, push: 3, stun: 2.6, stunDamage: 1.5, recover: 0.6 };
+
+// 5. PERK MACHINE: perks that last the whole run, one of each.
+CONFIG.perks = {
+  reload:  { name: 'QUICK HANDS', cost: 16, text: 'reload 40% faster',                    color: 0x7fe0ff },
+  dash:    { name: 'LONG LEGS',   cost: 16, text: 'a third dash charge, back 25% sooner', color: 0xffd23f },
+  tough:   { name: 'JUGGERNAUT',  cost: 22, text: '+40 max health',                       color: 0xff4a4a },
+  magnet:  { name: 'COIN MAGNET', cost: 12, text: 'coins fly to you from 3x further',     color: 0xffc93c },
+  revive:  { name: 'SECOND WIND', cost: 30, text: 'get back up once with 50 health',      color: 0x3ee08f },
+};
+export const PERK_MACHINE = { x: -5.2, z: 4.3, hx: 0.5, hz: 0.3 };
+export const PERK_PAD = { x: -5.2, z: 3.5 };

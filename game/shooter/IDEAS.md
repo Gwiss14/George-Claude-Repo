@@ -24,7 +24,7 @@ article read in full, then matched against what the game already has.
 | "Move the objective so the safe spot stops being where you need to be." | No objectives. | Idea 2 below. |
 | Variety between runs. | Runs played the same every time. | **Done**: wave twists (a random rule change per wave from wave 3). |
 
-## Ideas not built yet, best first
+## Ideas, best first (1 to 5 are now built: see README)
 
 1. **A support zombie: the Screamer.** Stands back and screams; zombies near it move faster and heal
    slowly until it is shot. Makes "who do I shoot first" a real decision. (Article: support enemies.)

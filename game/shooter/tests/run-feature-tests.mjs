@@ -182,6 +182,7 @@ await page.close();
   const chooser = await p.isVisible('#maps');
   await Promise.all([p.waitForNavigation(), p.click('#maps-list [data-map="graveyard"]')]);
   await p.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
+  await p.click('#maps-close', { force: true }); // the lobby opens on the new map: PLAY
   const g = await p.evaluate(() => {
     const g = window.__game, A = window.__config.arena, hw = A.width / 2 - A.wallThickness, hd = A.depth / 2 - A.wallThickness;
     const inside = (o, m = 0) => Math.abs(o.x) <= hw - m && Math.abs(o.z) <= hd - m;
@@ -363,7 +364,7 @@ for (const map of ['junkyard', 'arctic']) {
   // back to WAVES from the chooser: a normal run starts, guns are locked again
   await p.click('#end-restart'); await p.keyboard.press('KeyM');
   const chooser = await p.evaluate(() => [...document.querySelectorAll('#modes-list button')].map((b) => b.dataset.mode + (b.classList.contains('on') ? '*' : '')));
-  await p.click('#modes-list [data-mode="waves"]'); await p.waitForTimeout(200);
+  await p.click('#modes-list [data-mode="waves"]'); await p.click('#maps-close', { force: true }); await p.waitForTimeout(200);
   const back = await p.evaluate(() => ({ rush: !!window.__game.rush, tesla: window.__game.unlocked('tesla'), label: document.getElementById('map-btn').textContent, saved: window.__profile.data.mode, panel: !document.getElementById('maps').hidden }));
   out.rush = { start, kills, decayed, end, chooser, back, errors: errs() };
   if (!(/RUSH/.test(start.label) && /RUSH 2:5/.test(start.hud) && start.coins === 15 && start.tesla && start.spawned >= 1)) fail(`rush start: ${JSON.stringify(start)}`);
@@ -468,6 +469,116 @@ for (const map of ['junkyard', 'arctic']) {
   if (!(Math.abs(tw.glass.hp - tw.glass.base / 2) <= 1 && tw.glass.dmg > 2 && tw.gold === 9 && tw.fogFar < 20 && tw.moonPeak > 2.2)) fail(`twist effects: ${JSON.stringify(tw)}`);
   if (tw.errors.length) fail(`mouse/sides/twists errors: ${tw.errors}`);
   await p.close();
+}
+
+// ---- 7g. the five ideas: Screamer, supply crate, mystery box, Grudge's charge, perks; and the lobby ----
+{
+  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = watch(p);
+  await p.goto(PAGE + '?fresh&map=graveyard'); // room to charge
+  await p.waitForFunction(() => window.__game && window.__view.zombies.ready, null, { timeout: 60000 });
+  const wait = (sec) => p.evaluate((sec) => new Promise((res) => { const g = window.__game, t0 = g.time; const f = () => (g.time - t0 >= sec ? res() : requestAnimationFrame(f)); f(); }), sec);
+  const clear = (x = 0, z = 3) => p.evaluate(([x, z]) => { const g = window.__game, j = g.juno; g.waveTimer = 999; g.waveIndex = 0; g.closeOffer(); g.crate = null; g.fighters = g.fighters.filter((f) => f.team !== 'enemy'); j.x = j.px = x; j.z = j.pz = z; j.hp = j.maxHp; j.invuln = 0; j.kx = j.kz = 0; j.state = 'idle'; window.__input.state.yaw = Math.PI; }, [x, z]);
+  await p.evaluate(() => { window.__evs = []; window.__game.on((e) => window.__evs.push(e)); });
+  const put = (kind, x, z) => p.evaluate(([kind, x, z]) => { const g = window.__game; g.spawnEnemy(kind); const e = g.fighters[g.fighters.length - 1]; e.x = e.px = x; e.z = e.pz = z; e.state = 'circle'; e.cooldown = 999; e.side = null; return e.uid; }, [kind, x, z]);
+  const of = (uid) => p.evaluate((uid) => { const e = window.__game.fighters.find((f) => f.uid === uid); return e && { hp: e.hp, maxHp: e.maxHp, buffed: !!e.buffed, state: e.state, token: e.token, x: e.x, z: e.z, charge: e.charge && e.charge.phase }; }, uid);
+
+  // 1. Screamer: heals and speeds up zombies near it, not far ones; stops when it is dead
+  await clear();
+  const scr = await put('screamer', 0, -4), nearZ = await put('crow', 1.5, -4), farZ = await put('crow', 9, 5);
+  await p.evaluate(([a, b]) => { for (const u of [a, b]) { const e = window.__game.fighters.find((f) => f.uid === u); e.hp = 10; } }, [nearZ, farZ]);
+  await wait(1.2);
+  const s1 = { near: await of(nearZ), far: await of(farZ), scr: await of(scr) };
+  await p.evaluate((u) => { const g = window.__game, e = g.fighters.find((f) => f.uid === u); g.applyShot(e, 999, false, g.gunDef, 1, { x: e.x, y: 1, z: e.z }); }, scr);
+  await wait(0.3);
+  const s2 = await of(nearZ);
+  const roster5 = await p.evaluate(() => { let n = 0; for (let i = 0; i < 20; i++) if (window.__game.constructor.roster(6).includes('screamer')) n++; return n; });
+  out.screamer = { s1, afterDeath: s2.buffed, roster5 };
+  if (!(s1.near.buffed && s1.near.hp > 13 && !s1.far.buffed && s1.far.hp === 10 && !s1.scr.token && !s2.buffed && roster5 === 20)) fail(`screamer: ${JSON.stringify(out.screamer)}`);
+
+  // 2. supply crate: lands away from Juno; standing next to it for 4 s opens it; walking off lets the progress fall
+  await clear();
+  const crate = await p.evaluate(() => { const g = window.__game, j = g.juno; g.dropCrate(); const c = g.crate; return { dist: Math.hypot(c.x - j.x, c.z - j.z), free: g.penetration({ x: c.x, z: c.z, radius: 1 }) <= 0 }; });
+  await p.evaluate(() => { const g = window.__game, j = g.juno; j.x = j.px = g.crate.x + 1.2; j.z = j.pz = g.crate.z; if (g.penetration(j) > 0) { j.x = j.px = g.crate.x - 1.2; } });
+  await wait(2); const half = await p.evaluate(() => window.__game.crate.progress);
+  await p.screenshot({ path: OUT + 'crate.png' });
+  const beforeLeaving = await p.evaluate(() => { const g = window.__game, j = g.juno; j.sx = j.x; j.x = j.px = j.x + 6 > 9 ? j.x - 6 : j.x + 6; return g.crate.progress; }); await wait(1);
+  const fell = await p.evaluate(() => window.__game.crate.progress);
+  await p.evaluate(() => { const g = window.__game, j = g.juno; j.x = j.px = j.sx; j.coins = 0; }); await wait(4.4);
+  const opened = await p.evaluate(() => ({ gone: !window.__game.crate, prize: (window.__evs.find((e) => e.type === 'crateOpen') || {}).prize }));
+  out.crate = { ...crate, half: +half.toFixed(2), before: +beforeLeaving.toFixed(2), fell: +fell.toFixed(2), opened };
+  if (!(crate.dist >= 5 && crate.free && half > 0.4 && half < 0.6 && fell < beforeLeaving && opened.gone && opened.prize)) fail(`crate: ${JSON.stringify(out.crate)}`);
+
+  // 3. mystery box: 15 coins for a random gun; a jackpot comes fully upgraded
+  await clear();
+  const myst = await p.evaluate(() => { const g = window.__game, j = g.juno, L = window.__layout, r = {}; g.gun = g.makeGun('pistol'); g.gunUps = {};
+    j.x = j.px = L.MYSTERY_PAD.x; j.z = j.pz = L.MYSTERY_PAD.z; j.coins = 10; r.poor = g.tryMystery(); j.coins = 40;
+    r.ok = g.tryMystery(); r.gun = g.gun.id; r.coins = j.coins; window.__config.mystery.jackpot = 1; g.tryMystery(); r.jackGun = g.gun.id; r.jackUps = g.gunUps[g.gun.id]; window.__config.mystery.jackpot = 0.1;
+    r.onPad = g.onPad(j, L.MYSTERY_PAD) && g.penetration(j) <= 0; return r; });
+  await p.evaluate(() => { window.__game.juno.coins = 40; }); await wait(0.2); myst.prompt = await p.textContent('#pad-prompt');
+  out.mystery = myst;
+  if (!(!myst.poor && myst.ok && myst.gun !== 'pistol' && myst.coins === 25 && myst.jackUps === 2 && myst.jackGun !== myst.gun && myst.onPad && /random gun/.test(myst.prompt))) fail(`mystery box: ${JSON.stringify(myst)}`);
+
+  // 5. perks: E at the machine opens the menu (the run waits); each perk does what it says
+  await clear();
+  await p.evaluate(() => { const g = window.__game, j = g.juno, L = window.__layout; j.x = j.px = L.PERK_PAD.x; j.z = j.pz = L.PERK_PAD.z; j.coins = 200; g.gun = g.makeGun('pistol'); });
+  await wait(0.2); await p.keyboard.press('KeyE'); await p.waitForSelector('#perks:not([hidden])');
+  const t0 = await p.evaluate(() => window.__game.time); await p.waitForTimeout(400);
+  const paused = (await p.evaluate(() => window.__game.time)) === t0;
+  const before = await p.evaluate(() => ({ maxHp: window.__game.juno.maxHp, reload: window.__game.gunDef.reload, dashes: window.__game.maxDashes }));
+  for (const id of ['reload', 'dash', 'tough', 'magnet', 'revive']) await p.click(`#perks-list [data-perk="${id}"]`);
+  await p.screenshot({ path: OUT + 'perks.png' });
+  await p.click('#perks-close'); await wait(0.2);
+  const perks = await p.evaluate(() => { const g = window.__game, j = g.juno, r = { maxHp: j.maxHp, reload: g.gunDef.reload, dashes: g.maxDashes, magnet: window.__config.coins.magnetRadius, coins: j.coins, chips: document.querySelectorAll('#perk-chips span').length, pips: document.querySelectorAll('#dash-pips i').length };
+    g.hurtJuno(999, { vx: 1, vz: 0, push: 1, owner: 0 }); r.revived = { hp: j.hp, phase: g.phase }; j.invuln = 0; j.state = 'idle';
+    g.hurtJuno(999, { vx: 1, vz: 0, push: 1, owner: 0 }); r.second = g.phase; return r; });
+  out.perks = { paused, before, perks };
+  if (!(paused && perks.maxHp === before.maxHp + 40 && Math.abs(perks.reload - before.reload * 0.6) < 0.01 && perks.dashes === before.dashes + 1 && perks.magnet === 6 && perks.coins === 200 - 96 && perks.chips === 5 && perks.pips === 3 && perks.revived.hp === 50 && perks.revived.phase === 'playing' && perks.second === 'lost')) fail(`perks: ${JSON.stringify(out.perks)}`);
+
+  // 4. Grudge's charge: standing still gets you run over; stepping aside makes him crash and stun himself
+  await p.evaluate(() => window.__game.reset());
+  await clear(0, 5);
+  const g1 = await put('grudge', 0, -4);
+  await p.evaluate((u) => { const e = window.__game.fighters.find((f) => f.uid === u); e.chargeT = 0; e.cooldown = 0; window.__evs.length = 0; }, g1);
+  await wait(0.5);
+  const warned = await p.evaluate(() => ({ warn: window.__evs.some((e) => e.type === 'chargeWarn'), banner: document.getElementById('banner').textContent }));
+  await p.screenshot({ path: OUT + 'charge.png' });
+  await wait(2.2);
+  const ranOver = await p.evaluate(() => ({ hp: window.__game.juno.hp, state: window.__game.juno.state }));
+  await p.evaluate(() => window.__game.reset());
+  await clear(0, 5);
+  const g2 = await put('grudge', 0, -1); // 6 m from Juno, 8.7 m from the south wall: a miss ends in the wall
+  await p.evaluate((u) => { const e = window.__game.fighters.find((f) => f.uid === u); e.chargeT = 0; e.cooldown = 0; window.__evs.length = 0; }, g2);
+  await p.waitForFunction((u) => { const e = window.__game.fighters.find((f) => f.uid === u); return e.charge && e.charge.phase === 'run'; }, g2, { timeout: 20000 });
+  await p.evaluate(() => { const j = window.__game.juno; j.x = j.px = 6; }); // step well out of the lane
+  await p.waitForFunction(() => window.__evs.some((e) => e.type === 'chargeCrash'), null, { timeout: 20000 }).catch(() => {});
+  const crash = await p.evaluate((u) => { const g = window.__game, e = g.fighters.find((f) => f.uid === u), hp0 = e.hp; g.applyShot(e, 20, false, g.gunDef, 1, { x: e.x, y: 1, z: e.z }); return { phase: e.charge && e.charge.phase, took: hp0 - e.hp, junoHp: g.juno.hp, crashed: window.__evs.some((x) => x.type === 'chargeCrash') }; }, g2);
+  out.charge = { warned, ranOver, crash };
+  if (!(warned.warn && /CHARGES/.test(warned.banner) && ranOver.hp <= 74 && crash.crashed && crash.phase === 'stun' && crash.took === 30 && crash.junoHp === 100)) fail(`grudge charge: ${JSON.stringify(out.charge)}`);
+  out.ideasErrors = errs();
+  if (out.ideasErrors.length) fail(`five ideas errors: ${out.ideasErrors}`);
+  await p.close();
+
+  // the lobby: opens on launch with the run waiting; PLAY starts it; M brings it back as RESUME
+  const q = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const e2 = watch(q);
+  await q.goto(PAGE);
+  await q.waitForFunction(() => window.__game && window.__lobby);
+  const lobby = await q.evaluate(() => ({ open: window.__lobby.open, shown: !document.getElementById('maps').hidden, title: document.querySelector('#maps h1').textContent, modes: document.querySelectorAll('#modes-list button').length, maps: document.querySelectorAll('#maps-list button').length, play: document.getElementById('maps-close').textContent, level: document.getElementById('lobby-level').textContent }));
+  await q.waitForTimeout(600);
+  const waiting = await q.evaluate(() => window.__game.time);
+  await q.screenshot({ path: OUT + 'lobby.png' });
+  await q.click('#modes-list [data-mode="rush"]');
+  const picked = await q.evaluate(() => ({ stillOpen: window.__lobby.open, rush: !!window.__game.rush }));
+  await q.click('#maps-close', { force: true }); await q.waitForTimeout(2000);
+  const playing = await q.evaluate(() => ({ open: window.__lobby.open, time: window.__game.time }));
+  await q.keyboard.press('KeyM'); await q.waitForTimeout(100);
+  const again = await q.evaluate(() => ({ open: window.__lobby.open, play: document.getElementById('maps-close').textContent }));
+  await q.click('#lobby-armory'); const armoryOpen = await q.isVisible('#armory');
+  out.lobby = { lobby, waiting, picked, playing, again, armoryOpen, errors: e2() };
+  if (!(lobby.open && lobby.shown && /ROOFTOP/.test(lobby.title) && lobby.modes === 2 && lobby.maps === 4 && lobby.play === 'PLAY' && waiting === 0 && picked.stillOpen && picked.rush && !playing.open && playing.time > 0.2 && again.open && again.play === 'RESUME' && armoryOpen)) fail(`lobby: ${JSON.stringify(out.lobby)}`);
+  if (out.lobby.errors.length) fail(`lobby errors: ${out.lobby.errors}`);
+  await q.close();
 }
 
 // ---- 8. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----

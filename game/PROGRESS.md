@@ -50,6 +50,8 @@
 
 - Rooftop Shootout: RUSH mode (3-minute score attack); zombies from every side with warning arrows; random wave twists; mouse-aim fixes and a sensitivity setting; the runner model replaced by the player's regenerated one; `game/shooter/IDEAS.md` holds ideas from Firecrawl research (player asked for each). Tests cover all of it, with a bot playing a full RUSH.
 
+- Rooftop Shootout: the five ideas from IDEAS.md (Screamer support zombie, supply crates, mystery box, Grudge's charge with a stun, perk machine) and a lobby with game modes and maps (player asked for each). Tests cover all six.
+
 ## Known / open
 - Mouse aiming while the mouse is captured can only be tested with injected events here: the real feel needs the player's own mouse.
 - Tripo (player: "connect to tripo.ai"): an API key for api.tripo3d.ai is saved on the cloud environment (never in the repo), and the connection works. The account has 0 credits, so no models can be made through the API until credits are added.

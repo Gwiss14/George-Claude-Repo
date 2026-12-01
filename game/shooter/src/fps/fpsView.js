@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { View } from '../view/view.js';
 import { build } from '../view/registry.js';
-import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD } from './setup.js';
+import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD, MYSTERY_BOX, MYSTERY_PAD, PERK_MACHINE, PERK_PAD } from './setup.js';
 import { Zombies } from './zombies.js';
 import { dressGun } from './skins.js';
 
@@ -118,6 +118,31 @@ export class FpsView extends View {
     const benchDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 24), new THREE.MeshBasicMaterial({ color: 0xc79bff, transparent: true, opacity: 0.85 }));
     benchDisc.position.set(UPGRADE_PAD.x, 0.02, UPGRADE_PAD.z); this.scene.add(benchDisc);
     this.benchDisc = benchDisc;
+    // the mystery box (a purple chest with a ?) and the perk machine (a teal cabinet), each with a pad
+    const label = (text, w, h, bg, fg) => { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 256, 96);
+      x.font = 'bold 70px Bangers, Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = fg; x.fillText(text, 128, 52);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); m.rotation.y = Math.PI; return m; };
+    const padDisc = (pad, color) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 24), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 })); d.position.set(pad.x, 0.02, pad.z); this.scene.add(d); return d; };
+    const mb = new THREE.Group(); mb.position.set(MYSTERY_BOX.x, 0, MYSTERY_BOX.z); this.scene.add(mb);
+    box(1.0, 0.7, 0.6, toon(0x6a2fb0), 0, 0.35, 0, mb); box(1.06, 0.14, 0.66, toon(0xffd23f), 0, 0.77, 0, mb);
+    const q = label('?', 0.5, 0.5, '#6a2fb0', '#ffd23f'); q.position.set(0, 0.36, -0.31); mb.add(q);
+    this.mysteryDisc = padDisc(MYSTERY_PAD, 0xb07aff);
+    const pm = new THREE.Group(); pm.position.set(PERK_MACHINE.x, 0, PERK_MACHINE.z); this.scene.add(pm);
+    box(1.0, 2.0, 0.6, toon(0x1f8a7a), 0, 1.0, 0, pm);
+    const ps = label('PERKS', 0.9, 0.34, '#ffd23f', '#0b0b10'); ps.position.set(0, 1.7, -0.31); pm.add(ps);
+    Object.values(CONFIG.perks).forEach((P, i) => box(0.14, 0.2, 0.04, toon(P.color, new THREE.Color(P.color).multiplyScalar(0.5)), -0.34 + i * 0.17, 1.15, -0.31, pm));
+    this.perkDisc = padDisc(PERK_PAD, 0x3ed6c0);
+    // supply crate: a crate under a beam of light you can see from anywhere
+    this.crateObj = new THREE.Group(); this.crateObj.visible = false; this.scene.add(this.crateObj);
+    const cr = build('crate'); cr.scale.setScalar(0.9); this.crateObj.add(cr);
+    this.crateBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 16, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    this.crateBeam.position.y = 8; this.crateObj.add(this.crateBeam);
+    this.crateRing = new THREE.Mesh(new THREE.RingGeometry(CONFIG.crate.radius - 0.08, CONFIG.crate.radius, 40), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+    this.crateRing.rotation.x = -Math.PI / 2; this.crateRing.position.y = 0.03; this.crateObj.add(this.crateRing);
+    // Screamer scream rings and Grudge's charge lane: small pools, shown as needed
+    this.screamRings = [];
+    this.lane = new THREE.Mesh(new THREE.PlaneGeometry(1.3, CONFIG.charge.maxDist), new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }));
+    this.lane.rotation.order = 'YXZ'; this.lane.visible = false; this.scene.add(this.lane);
     // dropped power-ups: one shape per kind, cloned as they drop
     this.dropProtos = {};
     for (const [k, P] of Object.entries(CONFIG.powerups)) {
@@ -141,6 +166,13 @@ export class FpsView extends View {
   onFpsEvent(ev) {
     if (ev.type === 'powerBuy') { this.burst(ev.x, 1.0, ev.z, 12, CONFIG.powerups[ev.power]?.color ?? 0xffd23f); this.sfx.chime(); } // ammo has no power-up colour
     if (ev.type === 'powerFail') this.sfx.nope();
+    if (ev.type === 'crate') { this.burst(ev.x, 1, ev.z, 16, 0xffe27a); this.sfx.chime(); }
+    if (ev.type === 'crateOpen') { this.burst(ev.x, 1, ev.z, 30, 0xffe27a, 6); this.sfx.combo(); }
+    if (ev.type === 'mystery') { this.burst(ev.x, 1, ev.z, ev.jackpot ? 40 : 16, ev.jackpot ? 0xffd23f : 0xb07aff, 5); ev.jackpot ? this.sfx.combo() : this.sfx.chime(); }
+    if (ev.type === 'perk') { this.burst(ev.x, 1, ev.z, 18, CONFIG.perks[ev.perk].color); this.sfx.chime(); }
+    if (ev.type === 'revive') { const j = this.game.juno; this.burst(j.x, 1, j.z, 40, 0x3ee08f, 7); this.shake = Math.max(this.shake, 0.4); this.sfx.combo(); }
+    if (ev.type === 'chargeWarn') { this.sfx.lose(); this.shake = Math.max(this.shake, 0.15); }
+    if (ev.type === 'chargeCrash') { this.burst(ev.x, 1.6, ev.z, 26, 0xffe14d, 5); this.shake = Math.max(this.shake, 0.5); this.sfx.boom(); }
     if (ev.type === 'sideSpawn') { this.burst(ev.x, 1.0, ev.z, 8, 0xff4a4a); this.sfx.nope(); }
     if (ev.type === 'arc') { // the Tesla bolt jumping between zombies: a jagged blue line
       const pts = [];
@@ -231,6 +263,21 @@ export class FpsView extends View {
       p.disc.material.opacity = can ? 0.9 : 0.3;
       p.gem.scale.setScalar(can ? 1 : 0.75);
     }
+    // supply crate
+    const cr = g.crate;
+    this.crateObj.visible = !!cr;
+    if (cr) { this.crateObj.position.set(cr.x, 0, cr.z); this.crateBeam.material.opacity = 0.2 + 0.1 * Math.sin(now * 4) + cr.progress * 0.4; this.crateRing.material.color.setHex(cr.near ? 0x3ee08f : 0xffe27a);
+      this.crateObj.children[0].rotation.y = now * 0.6; if (cr.life < 8) this.crateObj.visible = Math.floor(now * 6) % 2 === 0; }
+    // a ring on the ground for each Screamer's scream
+    const scr = g.fighters.filter((f) => f.kind === 'screamer' && f.state !== 'defeated');
+    while (this.screamRings.length < scr.length) { const r = new THREE.Mesh(new THREE.RingGeometry(CONFIG.screamer.radius - 0.12, CONFIG.screamer.radius, 48), new THREE.MeshBasicMaterial({ color: 0xc04aff, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })); r.rotation.x = -Math.PI / 2; this.scene.add(r); this.screamRings.push(r); }
+    this.screamRings.forEach((r, i) => { const f = scr[i]; r.visible = !!f; if (f) { r.position.set(f.x, 0.04, f.z); const k = (now * 0.9 + i * 0.3) % 1; r.scale.setScalar(0.25 + 0.75 * k); r.material.opacity = 0.7 * (1 - k); } });
+    // Grudge's charge lane: blinks during the roar, solid during the run
+    const ch = g.fighters.find((f) => f.charge && (f.charge.phase === 'wind' || f.charge.phase === 'run') && f.state !== 'defeated');
+    this.lane.visible = !!ch && (ch.charge.phase === 'run' || Math.floor(now * 10) % 2 === 0);
+    if (ch) { const L = CONFIG.charge.maxDist; this.lane.position.set(ch.x + ch.charge.dx * L / 2, 0.05, ch.z + ch.charge.dz * L / 2); this.lane.rotation.set(-Math.PI / 2, Math.atan2(ch.charge.dx, ch.charge.dz), 0); }
+    this.mysteryDisc.material.opacity = g.juno.coins >= CONFIG.mystery.cost ? 0.9 : 0.3;
+    this.perkDisc.material.opacity = Object.entries(CONFIG.perks).some(([k, P]) => !g.perks[k] && g.juno.coins >= P.cost) ? 0.9 : 0.3;
     // THICK FOG twist: the fog closes in, and lifts again when the wave ends
     if (this.scene.fog) {
       this.fogBase ??= { near: this.scene.fog.near, far: this.scene.fog.far };

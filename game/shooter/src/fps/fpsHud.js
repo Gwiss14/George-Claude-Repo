@@ -4,6 +4,7 @@ import { CONFIG } from '../config.js';
 import { Hud } from '../ui/hud.js';
 
 import { GUN_NAMES as NAMES } from './progress.js';
+import { MYSTERY_PAD, PERK_PAD } from './setup.js';
 
 export class FpsHud extends Hud {
   constructor(game, onRestart, view, input, profile) {
@@ -17,6 +18,29 @@ export class FpsHud extends Hud {
     });
     game.on((ev) => { if (ev.type === 'reset') this.runXp = 0; });
     document.getElementById('offer-go').addEventListener('click', () => game.closeOffer());
+    // the perk menu (opened with E at the PERKS machine); the run waits while it is open
+    this.perkOpen = false;
+    const perksEl = document.getElementById('perks');
+    this.drawPerks = () => {
+      const list = document.getElementById('perks-list'); list.innerHTML = '';
+      Object.entries(CONFIG.perks).forEach(([id, P], i) => {
+        const b = document.createElement('button'), owned = !!game.perks[id];
+        b.dataset.perk = id; b.className = owned ? 'owned' : ''; b.style.setProperty('--c', `#${P.color.toString(16).padStart(6, '0')}`);
+        b.innerHTML = `<b>${i + 1}. ${P.name}</b><span>${P.text}</span><em>${owned ? 'OWNED' : `${P.cost} coins`}</em>`;
+        b.disabled = owned || game.juno.coins < P.cost;
+        b.addEventListener('click', () => { if (game.buyPerk(id)) this.drawPerks(); });
+        list.appendChild(b);
+      });
+    };
+    this.showPerks = (on) => { this.perkOpen = on; perksEl.hidden = !on; if (on) { this.drawPerks(); try { document.exitPointerLock?.(); } catch { /* fine */ } } };
+    document.getElementById('perks-close').addEventListener('click', () => { this.showPerks(false); input.lock?.(); });
+    window.addEventListener('keydown', (e) => {
+      if (!this.perkOpen) return;
+      if (e.code === 'Escape' || e.code === 'KeyE') { if (!e.repeat) setTimeout(() => this.showPerks(false), 0); }
+      const n = Number(e.code.replace('Digit', '')); const id = Object.keys(CONFIG.perks)[n - 1];
+      if (id && game.buyPerk(id)) this.drawPerks();
+    });
+    this.seen = {};
     window.addEventListener('keydown', (e) => { // 1 / 2 / 3 buy a deal, Enter starts the next wave
       if (!game.offer) return;
       if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') { if (game.buyOffer(Number(e.code.slice(-1)) - 1)) this.refreshOffer(); }
@@ -57,6 +81,16 @@ export class FpsHud extends Hud {
       }
       if (ev.type === 'reset') { document.getElementById('twist').hidden = true; this.warns = []; }
       if (ev.type === 'sideSpawn') (this.warns ||= []).push({ uid: ev.uid, t: CONFIG.sides.warn });
+      if (ev.type === 'perkMenu') this.showPerks(true);
+      if (ev.type === 'reset') { this.showPerks(false); this.chipsHtml = null; }
+      if (ev.type === 'perk') this.show(`${CONFIG.perks[ev.perk].name}!`);
+      if (ev.type === 'revive') this.show('SECOND WIND!');
+      if (ev.type === 'crate') this.show('SUPPLY CRATE! Stand next to it to open it');
+      if (ev.type === 'crateOpen') this.show(ev.prize.kind === 'gun' ? `CRATE: ${NAMES[ev.prize.gun]}!` : ev.prize.kind === 'upgrade' ? `CRATE: ${ev.prize.name}!` : `CRATE: +${ev.prize.coins} coins, ammo and health`);
+      if (ev.type === 'crateGone') this.show('The supply crate is gone');
+      if (ev.type === 'mystery') this.show(ev.jackpot ? `JACKPOT! Fully upgraded ${NAMES[ev.gun]}!` : `Mystery box: ${NAMES[ev.gun]}!`);
+      if (ev.type === 'chargeWarn') this.show('GRUDGE CHARGES: DASH ASIDE!');
+      if (ev.type === 'chargeCrash') this.show('STUNNED! +50% damage');
       if (ev.type === 'gunEmpty') this.show(`${NAMES[ev.gun]} is empty`);
       if (ev.type === 'unlock') setTimeout(() => this.show(`New gun: ${NAMES[ev.weapon]}!`), 1700);
     });
@@ -132,7 +166,7 @@ export class FpsHud extends Hud {
     // stamina and dash charges
     const jn = g.juno, sf = document.getElementById('stamina-fill');
     sf.style.width = `${Math.round(jn.stamina * 100)}%`; sf.classList.toggle('low', jn.stamina < 0.2);
-    const pips = Array.from({ length: CONFIG.move.dashCharges }, (_, i) => `<i class="${i < jn.dashes ? '' : 'used'}"></i>`).join('');
+    const pips = Array.from({ length: g.maxDashes }, (_, i) => `<i class="${i < jn.dashes ? '' : 'used'}"></i>`).join('');
     if (pips !== this.pipsHtml) { document.getElementById('dash-pips').innerHTML = pips; this.pipsHtml = pips; }
     if (g.offer) { document.getElementById('offer-time').textContent = `next wave in ${Math.ceil(g.offer.t)} s`; this.refreshOffer(); }
     document.body.classList.toggle('scoped', !!g.juno.aiming);
@@ -162,15 +196,32 @@ export class FpsHud extends Hud {
       this.padPrompt.classList.toggle('poor', !rich);
       this.padPrompt.classList.add('show');
     }
+    // the mystery box and the perk machine
+    const special = g.phase === 'playing' && !pad && !pow ? (g.onPad(g.juno, MYSTERY_PAD) ? 'mystery' : g.onPad(g.juno, PERK_PAD) ? 'perk' : null) : null;
+    if (special) {
+      const rich = special === 'mystery' ? g.juno.coins >= CONFIG.mystery.cost : true;
+      this.padPrompt.textContent = special === 'mystery' ? (rich ? `${touch ? 'BUY' : 'E'} for a random gun · ${CONFIG.mystery.cost} coins` : `The mystery box costs ${CONFIG.mystery.cost} coins`) : `${touch ? 'BUY' : 'E'} to open the PERKS machine`;
+      this.padPrompt.classList.toggle('poor', !rich);
+      this.padPrompt.classList.add('show');
+    }
+    // the first Screamer of a run gets a warning
+    if (!this.seen.screamer && g.fighters.some((f) => f.kind === 'screamer')) { this.seen.screamer = true; this.show('SCREAMER! It makes the others faster: shoot it first'); }
+    if (g.time < 0.5) this.seen = {};
+    // supply crate progress and perk chips
+    const cb = document.getElementById('crate-bar');
+    cb.hidden = !(g.crate && g.crate.progress > 0);
+    if (g.crate) document.getElementById('crate-fill').style.width = `${Math.round(g.crate.progress * 100)}%`;
+    const chips = Object.keys(g.perks).filter((k) => CONFIG.perks[k]).map((k) => `<span class="${k === 'revive' && g.perks.reviveUsed ? 'used' : ''}" style="--c:#${CONFIG.perks[k].color.toString(16).padStart(6, '0')}">${CONFIG.perks[k].name}</span>`).join('');
+    if (chips !== this.chipsHtml) { document.getElementById('perk-chips').innerHTML = chips; this.chipsHtml = chips; }
     // the upgrade bench
-    const bench = g.phase === 'playing' && !pad && !pow && g.onUpgradePad(g.juno);
+    const bench = g.phase === 'playing' && !pad && !pow && !special && g.onUpgradePad(g.juno);
     if (bench) {
       const u = g.nextUpgrade(), rich = u && g.juno.coins >= u.cost;
       this.padPrompt.textContent = !u ? `${NAMES[gun.id]} is fully upgraded` : rich ? `${touch ? 'BUY' : 'E'} to upgrade ${NAMES[gun.id]}: ${u.name} · ${u.cost} coins (${u.text})` : `${NAMES[gun.id]} ${u.name} costs ${u.cost} coins`;
       this.padPrompt.classList.toggle('poor', !rich);
       this.padPrompt.classList.add('show');
     }
-    this.buyBtn.classList.toggle('show', (!!pad || !!pow || bench) && touch);
+    this.buyBtn.classList.toggle('show', (!!pad || !!pow || bench || !!special) && touch);
     // active power-ups and the seconds left
     if (!this.powersEl) { this.powersEl = document.createElement('div'); this.powersEl.id = 'powers'; document.getElementById('hud').appendChild(this.powersEl); }
     const live = Object.entries(g.powers).filter(([, t]) => t > 0);

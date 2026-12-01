@@ -21,6 +21,7 @@ const LOOKS = {
   crow_elite: { model: 'zombie', tint: 0xffa060 }, // the wrench throwers: orange-tinged
   grudge:     { model: 'brute',  tint: null },
   reaper:     { model: 'reaper', tint: null, glow: 0x2a0e4a },        // the second boss: a hooded reaper, faint purple glow
+  screamer:   { model: 'zombie', tint: 0xe08aff, glow: 0x5a1a7a },     // the support zombie: purple, pulsing
   runner:     { model: 'runner', tint: null, pace: 1.9 },     // wiry, red hoodie, quick steps
   boomer:     { model: 'boomer', tint: null, glow: 0x3d8a00 }, // bloated, pulsing green: keep away
   tank:       { model: 'tank',   tint: null },                 // a hulk in riot armour
@@ -79,6 +80,11 @@ export class Zombies {
       const k = Math.min(1, f.stateTime / 0.3);
       P.rotation.x = -Math.PI / 2 * 0.95 * k; // falls flat on its back
       P.position.y = 0.15 * k;
+    } else if (f.charge) { // Grudge's charge: rears back for the roar, leans into the run, slumps when stunned
+      const c = f.charge;
+      P.rotation.x = c.phase === 'wind' ? -0.3 : c.phase === 'run' ? 0.5 : c.phase === 'stun' ? 0.55 + Math.sin(z.t * 9) * 0.05 : 0;
+      if (z.walk && c.phase !== 'stun') z.walk.timeScale = c.phase === 'run' ? 3.2 : 0.2;
+      if (z.walk && c.phase === 'stun') z.walk.timeScale = 0;
     } else if (f.state === 'hurt') {
       P.rotation.x = -0.35 * Math.sin(Math.min(1, f.stateTime / 0.3) * Math.PI); // reels back
     } else if (f.state === 'attack') {
@@ -88,7 +94,9 @@ export class Zombies {
     z.t += dt;
     for (const m of z.materials) {
       m.emissive.setScalar(flash);
-      if (f.burnT > 0 && !flash) m.emissive.setRGB(0.55, 0.22, 0.02).multiplyScalar(0.7 + 0.3 * Math.sin(z.t * 18)); // on fire
+      if (f.charge?.phase === 'wind' && !flash) m.emissive.setRGB(0.7, 0.05, 0.02).multiplyScalar(0.5 + 0.5 * Math.sin(z.t * 24)); // about to charge
+      else if (f.buffed && !flash) m.emissive.setRGB(0.3, 0.08, 0.42); // inside a Screamer's scream
+      else if (f.burnT > 0 && !flash) m.emissive.setRGB(0.55, 0.22, 0.02).multiplyScalar(0.7 + 0.3 * Math.sin(z.t * 18)); // on fire
       else if (z.glow && !flash) m.emissive.copy(z.glow).multiplyScalar(0.18 + 0.16 * Math.sin(z.t * (f.state === 'attack' ? 22 : 5))); // pulses, faster when about to blow
     }
     const fade = f.state === 'defeated' ? Math.max(0, 1 - Math.max(0, f.stateTime - 1.2) / 0.7) : 1;

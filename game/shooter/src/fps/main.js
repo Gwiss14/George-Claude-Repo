@@ -11,7 +11,7 @@ import { Debug } from '../ui/debug.js';
 import { Profile, XP } from './progress.js';
 import { Armory } from './armory.js';
 import { WEAPON_PADS, SPAWN_X } from '../game/level.js';
-import { POWER_PADS, UPGRADE_PAD, MODES } from './setup.js';
+import { POWER_PADS, UPGRADE_PAD, MODES, MYSTERY_PAD, PERK_PAD } from './setup.js';
 import { MAPS, MAP_SOLID_HEIGHT, applyMap } from './maps.js';
 
 const params = new URLSearchParams(location.search);
@@ -47,29 +47,42 @@ const armory = new Armory(profile);
 // MAP chooser: pick a map; the page reloads into it (a run in progress is given up)
 const mapsEl = document.getElementById('maps');
 const mapChooser = { open: false };
-const showMaps = (on) => { mapChooser.open = on; mapsEl.hidden = !on; if (on) { try { document.exitPointerLock?.(); } catch { /* fine */ } } };
+// The lobby (player asked: "add a lobby with game modes"): title, level, PLAY, ARMORY, modes and maps.
+// It opens when the game loads (not for test runs: ?fresh, ?bot or ?nolobby), with M, and from the end screen.
+const showMaps = (on) => {
+  mapChooser.open = on; mapsEl.hidden = !on;
+  if (!on) return;
+  try { document.exitPointerLock?.(); } catch { /* fine */ }
+  document.getElementById('lobby-level').textContent = `LEVEL ${profile.level}`;
+  document.getElementById('lobby-xp-fill').style.width = profile.level >= XP.maxLevel ? '100%' : `${Math.min(100, (profile.xp / profile.need) * 100)}%`;
+  document.getElementById('lobby-xp-text').textContent = profile.level >= XP.maxLevel ? 'MAX LEVEL' : `${profile.xp} / ${profile.need} XP`;
+  document.getElementById('maps-close').textContent = game.time > 0.5 && game.phase === 'playing' ? 'RESUME' : 'PLAY';
+  drawModes();
+};
 const label = () => { document.getElementById('map-btn').textContent = `${MAPS[mapId].name} · ${MODES[modeId].name}`; };
 label();
 // modes switch at once (a new run starts); maps reload the page
 const modesEl = document.getElementById('modes-list');
 const drawModes = () => {
-  modesEl.innerHTML = Object.entries(MODES).map(([id, m]) => `<button data-mode="${id}" class="${id === modeId ? 'on' : ''}"><b>${m.name}</b><span>${m.text}</span><small>${id === modeId ? 'PLAYING NOW' : 'PLAY THIS'}${id === 'rush' && rushBest() ? ` · best ${rushBest()}` : ''}</small></button>`).join('');
+  modesEl.innerHTML = Object.entries(MODES).map(([id, m]) => `<button data-mode="${id}" class="${id === modeId ? 'on' : ''}"><b>${m.name}</b><span>${m.text}</span><small>${id === modeId ? 'SELECTED' : 'SELECT'}${id === 'rush' && rushBest() ? ` · best ${rushBest()}` : ''}</small></button>`).join('');
   for (const b of modesEl.querySelectorAll('button')) b.addEventListener('click', () => {
     if (b.dataset.mode !== modeId) { modeId = b.dataset.mode; profile.data.mode = modeId; profile.save(); FpsGame.mode = modeId; game.reset(); label(); }
-    drawModes(); showMaps(false);
+    drawModes(); document.getElementById('maps-close').textContent = 'PLAY';
   });
 };
 drawModes();
 document.getElementById('map-btn').addEventListener('click', (e) => { e.stopPropagation(); showMaps(true); });
-document.getElementById('maps-close').addEventListener('click', () => showMaps(false));
+document.getElementById('maps-close').addEventListener('click', () => { if (game.phase !== 'playing') game.reset(); showMaps(false); });
+document.getElementById('lobby-armory').addEventListener('click', () => armory.show());
+document.getElementById('end-lobby').addEventListener('click', (e) => { e.stopPropagation(); showMaps(true); });
 window.addEventListener('keydown', (e) => { if (e.code === 'KeyM' && !e.repeat) showMaps(!mapChooser.open); else if (e.code === 'Escape') showMaps(false); });
 document.getElementById('maps-list').innerHTML = Object.entries(MAPS).map(([id, m]) => {
   let best = 0; try { best = Number(localStorage.getItem(id === 'rooftop' ? 'trs-best-wave-fps' : `trs-best-wave-fps-${id}`)) || 0; } catch { /* no storage */ }
-  return `<button data-map="${id}" class="${id === mapId ? 'on' : ''}"><i class="${id}"></i><b>${m.name}</b><span>${m.text}</span><small>${id === mapId ? 'PLAYING NOW' : 'PLAY HERE'}${best ? ` · best wave ${best}` : ''}</small></button>`;
+  return `<button data-map="${id}" class="${id === mapId ? 'on' : ''}"><i class="${id}"></i><b>${m.name}</b><span>${m.text}</span><small>${id === mapId ? 'SELECTED' : 'LOAD THIS MAP'}${best ? ` · best wave ${best}` : ''}</small></button>`;
 }).join('');
 for (const b of document.querySelectorAll('#maps-list button')) b.addEventListener('click', () => {
   const id = b.dataset.map;
-  if (id === mapId) { showMaps(false); return; }
+  if (id === mapId) return;
   profile.data.map = id; profile.save();
   const u = new URL(location.href);
   u.searchParams.delete('fresh');
@@ -120,7 +133,7 @@ function frame(now) {
   const maxSteps = Math.ceil(14 * CONFIG.sim.timeScale);
   let n = 0;
   if (!bot) input.sample(dt);
-  if (armory.open || mapChooser.open) acc = 0; // the run waits while the ARMORY or the map chooser is open
+  if (armory.open || mapChooser.open || hud.perkOpen) acc = 0; // the run waits while the ARMORY or the map chooser is open
   while (acc >= step && n < maxSteps) {
     if (bot) { bot.think(step); input.sample(step); }
     game.step(step, input.state);
@@ -134,5 +147,6 @@ function frame(now) {
   debug.update(dt);
 }
 requestAnimationFrame(frame);
+if (!params.has('fresh') && !params.has('bot') && !params.has('nolobby')) showMaps(true);
 
-Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId, __modes: MODES, __layout: { WEAPON_PADS, POWER_PADS, UPGRADE_PAD, SPAWN_X } });
+Object.assign(window, { __game: game, __view: view, __input: input, __config: CONFIG, __profile: profile, __armory: armory, __map: mapId, __modes: MODES, __lobby: mapChooser, __layout: { WEAPON_PADS, POWER_PADS, UPGRADE_PAD, SPAWN_X, MYSTERY_PAD, PERK_PAD }, __hud: hud });
