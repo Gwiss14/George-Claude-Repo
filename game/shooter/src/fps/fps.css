@@ -288,3 +288,22 @@ body.touch #radar { top: calc(190px + env(safe-area-inset-top)); width: 96px; he
 #settings label { display: grid; grid-template-columns: 130px 1fr 48px; gap: 8px; align-items: center; text-align: left; }
 #settings b { font-family: var(--font); font-weight: 400; font-size: 16px; text-align: right; }
 @media (prefers-reduced-motion: reduce) { #lowhp.show { animation: none; opacity: 0.6; } #streak.show { animation-duration: 0.01s; } }
+
+/* FIRE on a phone: a bigger target with slack around it, an ammo ring, and a reload state */
+body.touch #attack-btn { width: 104px; height: 104px; right: calc(20px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); font-size: 28px;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none;
+  background: conic-gradient(var(--accent) calc(var(--ammo, 1) * 360deg), #c9bfae 0); transition: transform 0.05s; }
+body.touch #attack-btn::before { content: ''; position: absolute; inset: -18px; border-radius: 50%; }                 /* touches just outside still count */
+body.touch #attack-btn::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: var(--accent); z-index: -1; } /* the ring is the outer 9 px */
+body.touch #attack-btn { isolation: isolate; }
+body.touch #attack-btn.low { background: conic-gradient(#ff4a4a calc(var(--ammo, 1) * 360deg), #c9bfae 0); }
+body.touch #attack-btn.reloading { background: conic-gradient(#7fe0ff calc(var(--ammo, 0) * 360deg), #c9bfae 0); font-size: 19px; }
+body.touch #attack-btn.reloading::after { background: var(--paper); }
+body.touch #attack-btn.down { transform: scale(0.93); box-shadow: 1px 1px 0 var(--ink); }
+
+/* a phone held sideways is only ~390 px tall: the small buttons sit in columns beside FIRE instead of stacked above it */
+@media (max-height: 500px) {
+  body.touch #jump-btn { right: calc(214px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); }
+  body.touch #dash-btn { right: calc(214px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
+  body.touch #swap-btn.show { right: calc(294px + env(safe-area-inset-right)); bottom: calc(36px + env(safe-area-inset-bottom)); }
+}

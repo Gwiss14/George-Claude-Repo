@@ -83,6 +83,15 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
 
 ## Controls
 
+- **FIRE button on an iPhone** ("optimize the fire button for when playing on iOS"):
+  - 104 px wide, and touches up to 18 px outside the circle still count.
+  - The thumb is captured: sliding off the button keeps firing until you lift it. Before, leaving the circle stopped the gun.
+  - Dragging while you hold FIRE aims, so one thumb shoots and follows a target (`CONFIG.fps.fireDragLook`).
+  - No text selection, callout or magnifier from a long press; firing stops if the page loses focus (a call, the home swipe).
+  - The rim of the button is the magazine: it empties as you shoot, turns red for the last quarter, and the button reads RELOAD with a blue rim filling up while reloading.
+  - Phone held sideways: JUMP, DASH and SWAP sit in columns left of FIRE instead of running into the top bar.
+  - Test: `node tests/run-touch-tests.mjs` (iPhone 14 sideways, real touch events). Not yet tried on a real iPhone.
+
 | Action | Keyboard and mouse | Touch |
 |---|---|---|
 | Aim | Mouse (click to lock it, Esc to free it; dragging also aims) · left/right arrows turn | Drag on the right half |

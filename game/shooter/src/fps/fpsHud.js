@@ -196,6 +196,18 @@ export class FpsHud extends Hud {
       const a = Math.atan2(right, fwd), r = Math.min(window.innerWidth, window.innerHeight) * 0.36;
       box.children[i].style.transform = `translate(-50%, -50%) translate(${Math.sin(a) * r}px, ${-Math.cos(a) * r}px) rotate(${a}rad)`;
     });
+    // the FIRE button doubles as an ammo gauge on a phone: a ring for the magazine, blue while reloading
+    if (document.body.classList.contains('touch')) {
+      const fb = this.fireBtn ||= document.getElementById('attack-btn'), rl = gun.reloading > 0;
+      const frac = rl ? 1 - gun.reloading / def.reload : gun.mag / def.mag, label = rl ? 'RELOAD' : 'FIRE';
+      const key = `${label}|${frac.toFixed(2)}|${gun.mag <= Math.ceil(def.mag * 0.25)}`;
+      if (key !== this.fireKey) {
+        this.fireKey = key;
+        fb.style.setProperty('--ammo', frac.toFixed(3));
+        fb.classList.toggle('reloading', rl); fb.classList.toggle('low', !rl && gun.mag <= Math.ceil(def.mag * 0.25));
+        if (fb.textContent !== label) fb.textContent = label;
+      }
+    }
     // the gun in the other slot
     const og = g.otherGun, oHtml = og && !g.gg ? `<b>X</b>${NAMES[og.id]} ${og.mag} / ${og.reserve === Infinity ? '∞' : og.reserve}` : '';
     if (oHtml !== this.otherHtml) { document.getElementById('ammo-other').innerHTML = oHtml; this.otherHtml = oHtml; }

@@ -147,7 +147,33 @@ export class FpsInput {
       el.addEventListener('pointerdown', (e) => { down(); el.classList.add('down'); e.preventDefault(); e.stopPropagation(); });
       for (const t of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(t, () => { up(); el.classList.remove('down'); });
     };
-    hold('attack-btn', () => { this.touchFire = true; S.firePresses++; }, () => { this.touchFire = false; });
+    // FIRE, tuned for a thumb on an iPhone (player asked to optimise it for iOS):
+    //  - the finger is captured, so sliding off the button keeps firing until it lifts
+    //  - dragging while it is held aims, so one thumb can shoot and track a target
+    //  - the touch never starts a text selection, a callout or the magnifier
+    {
+      const el = document.getElementById('attack-btn');
+      this.fireTouch = null;
+      const stop = (e) => { if (!this.fireTouch || (e && e.pointerId !== this.fireTouch.id)) return; this.fireTouch = null; this.touchFire = false; el.classList.remove('down'); };
+      el.addEventListener('pointerdown', (e) => {
+        if (this.fireTouch) return;
+        this.fireTouch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        try { el.setPointerCapture(e.pointerId); } catch { /* older Safari: the window listeners below still follow it */ }
+        this.touchFire = true; S.firePresses++; el.classList.add('down');
+        e.preventDefault(); e.stopPropagation();
+      });
+      window.addEventListener('pointermove', (e) => {
+        const f = this.fireTouch;
+        if (!f || e.pointerId !== f.id) return;
+        look((e.clientX - f.x) * CONFIG.fps.fireDragLook, (e.clientY - f.y) * CONFIG.fps.fireDragLook);
+        f.x = e.clientX; f.y = e.clientY;
+      });
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
+      window.addEventListener('blur', () => stop());
+      document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }); // a call or the home swipe: never left firing
+      for (const t of ['touchstart', 'contextmenu', 'gesturestart']) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+    }
     hold('buy-btn', () => { S.buyPresses++; }, () => {});
     hold('reload-btn', () => { S.reloadPresses++; }, () => {});
     hold('swap-btn', () => { S.swapPresses++; }, () => {});

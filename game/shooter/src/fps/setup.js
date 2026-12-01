@@ -283,3 +283,5 @@ CONFIG.store = {
     tesla: 'the bolt jumps between zombies', minigun: '200 rounds, slows you down',
   },
 };
+
+CONFIG.fps.fireDragLook = 1.4; // aiming by dragging the FIRE button: as fast as dragging the right half of the screen

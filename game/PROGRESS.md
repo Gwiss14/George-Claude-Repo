@@ -79,6 +79,8 @@
 
 - Stage 4: TRIPO.md has the table of all the models and the export settings. Waiting for the player to make them in Tripo Studio and put the GLBs in public/assets/.
 
+- Rooftop Shootout, FIRE button for iOS: bigger target, thumb capture, drag-to-aim while firing, ammo ring and RELOAD state, sideways layout. tests/run-touch-tests.mjs passes; not tried on a real iPhone.
+
 - Unreal port: needs a first compile and fix round on the player's PC; no sounds, haptics, comic font or toon outlines yet.
 
 ## Next
