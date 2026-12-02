@@ -10,6 +10,6 @@ Open `index.html` in a browser. Single file, no build step. Art in `art/` was ge
 - Stars carry across seasons and unlock permanent perks.
 - Calder's notebook carries across seasons; rivals start quicker each season.
 
-## Status
+## Look
 
-Three visual looks are in the file (`console`, `glass`, `broadcast`); a look is still to be chosen. `looks-race.png` and `looks-title.png` compare them.
+Glass: frosted panels over a painted night map of each circuit, cyan accent, Outfit type.

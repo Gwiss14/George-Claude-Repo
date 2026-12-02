@@ -20,6 +20,7 @@
 html,body{height:100%}
 body{background:var(--ink);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.4;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:not(:disabled):active{transform:scale(.97)}
 button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 24px;display:flex;flex-direction:column;gap:14px}
 .screen{min-height:100%}
@@ -84,7 +85,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.0
 .hud-top{position:absolute;inset:0 0 auto 0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px max(12px,env(safe-area-inset-right,0px)) 18px max(12px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(5,7,12,.85),transparent)}
 .lapc{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;text-shadow:0 2px 8px #000}
 .lapc small{font-size:15px;color:var(--dim);font-weight:600;margin-left:4px}
-.flag{font-family:var(--display);font-weight:800;letter-spacing:.12em;font-size:13px;padding:5px 10px;border-radius:var(--r2);background:rgba(18,48,28,.9);color:var(--good)}
+.flag{white-space:nowrap;font-family:var(--display);font-weight:800;letter-spacing:.12em;font-size:13px;padding:5px 10px;border-radius:var(--r2);background:rgba(18,48,28,.9);color:var(--good)}
 .flag.sc{background:var(--amber);color:#1b1200;animation:blink 1s steps(2) infinite}
 .flag.fin{background:var(--fg);color:var(--ink)}
 @keyframes blink{50%{opacity:.6}}
@@ -118,10 +119,11 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.0
 .c-head img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--kestrel)}
 .c-pos{font-family:var(--display);font-weight:800;font-size:30px;line-height:.9;color:var(--kestrel)}
 .c-name{font-weight:700;font-size:14px;line-height:1.15;min-width:0}
+.c-gaps{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--dim);white-space:nowrap}
 .c-name small{display:block;font-family:var(--mono);font-weight:400;font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c-tyre{display:flex;align-items:center;gap:8px;font-size:12px}
 .bar{flex:1;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--good);border-radius:4px;transition:width .3s}
+.bar i{display:block;height:100%;width:100%;background:var(--good);border-radius:4px;transform-origin:left center;transition:transform .3s ease-out}
 .bar i.warn{background:var(--amber)} .bar i.bad{background:var(--soft)}
 .card .seg{width:100%} .card .seg button{flex:1;min-width:0;padding:0 4px;font-size:14px}
 .boxbtn{min-height:48px;border-radius:var(--r2);background:#2a1f05;border:1px solid #6b4d0c;color:var(--amber);font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.14em}
@@ -135,6 +137,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.0
 .career{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panelbg)}
 .career .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .career .stars{font-family:var(--display);font-weight:800;font-size:26px;color:var(--amber)}
+.career.flat{border:0;padding:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .goal{display:flex;gap:10px;align-items:center;font-size:14px}
 .goal .st{font-size:20px;color:var(--line);line-height:1}
 .goal.done .st{color:var(--amber);text-shadow:0 0 12px color-mix(in srgb,var(--amber) 60%,transparent)}
@@ -179,6 +182,11 @@ body[data-look="glass"] .title h1 span{background:linear-gradient(135deg,#7df9ff
 body[data-look="glass"] .trackname{text-transform:none;letter-spacing:-.03em;font-size:38px}
 body[data-look="glass"] .boxbtn{background:linear-gradient(135deg,rgba(255,200,87,.25),rgba(255,92,138,.2));border-color:rgba(255,200,87,.5);letter-spacing:.08em;font-size:17px}
 
+body[data-look="glass"] .sheet-inner{background:rgba(24,14,60,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top-color:var(--amber);border-radius:28px 28px 0 0}
+body[data-look="glass"] .upg{background:rgba(255,255,255,.06);border-radius:16px}
+body[data-look="glass"] .upg[aria-pressed="true"]{background:rgba(125,249,255,.12)}
+body[data-look="glass"] .garage{background-color:#0a0620}
+body[data-look="glass"] .calder img{border-radius:50%;border-color:var(--rival)}
 body[data-look="glass"] .seg button[aria-pressed="true"]{background:rgba(125,249,255,.18);box-shadow:none}
 body[data-look="glass"] .trow.mine{background:rgba(125,249,255,.12)}
 body[data-look="glass"] .c-pos{font-size:30px;letter-spacing:-.03em}
@@ -186,32 +194,6 @@ body[data-look="glass"] .garage .wrap{background:linear-gradient(180deg,rgba(10,
 body[data-look="glass"] .title{background-color:#0a0620}
 body[data-look="glass"] .title::before{background:linear-gradient(180deg,rgba(60,20,140,.25) 0%,rgba(10,6,32,0) 48%,rgba(10,6,32,.9) 68%,#0a0620 76%)}
 
-/* ---- Look: Broadcast ---- */
-body[data-look="broadcast"]{--ink:#08080a;--panel:#131316;--panel2:#1d1d22;--line:#2b2b32;--fg:#ffffff;--dim:#9a9aa6;
-  --kestrel:#e2ff3a;--amber:#ffd400;--rival:#ff2b3d;--r:0px;--r2:0px;--panelbg:rgba(19,19,22,.94);--track:#0c0c0e;--trackedge:#ffffff;--veil:rgba(0,0,0,.6);--onaccent:#08080a;
-  --display:'Barlow Condensed','Arial Narrow',sans-serif}
-body[data-look="broadcast"] h1,body[data-look="broadcast"] .btn,body[data-look="broadcast"] .c-pos,body[data-look="broadcast"] .lapc,body[data-look="broadcast"] .trow .code,body[data-look="broadcast"] .boxbtn,body[data-look="broadcast"] .flag,body[data-look="broadcast"] .label{font-style:italic}
-body[data-look="broadcast"] .btn,body[data-look="broadcast"] .boxbtn{clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
-body[data-look="broadcast"] .btn{font-size:22px}
-body[data-look="broadcast"] .card,body[data-look="broadcast"] .panel,body[data-look="broadcast"] .career{border:0;border-top:4px solid var(--kestrel);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
-
-body[data-look="broadcast"] .tower{border:0;gap:2px;background:none}
-body[data-look="broadcast"] .trow{background:rgba(19,19,22,.88);border:0;grid-template-columns:20px 3px 32px minmax(0,1fr) 20px;padding-left:0}
-body[data-look="broadcast"] .trow .pos{background:#fff;color:#000;align-self:stretch;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:15px;font-style:italic}
-body[data-look="broadcast"] .trow.mine{background:#232a0a}
-body[data-look="broadcast"] .trow.mine .pos{background:var(--kestrel)}
-body[data-look="broadcast"] .trow.rival .pos{background:var(--rival);color:#fff}
-body[data-look="broadcast"] .trow .code{font-size:17px}
-body[data-look="broadcast"] .boxbtn{background:var(--amber);color:#000;border:0;font-size:24px}
-body[data-look="broadcast"] .c-pos{font-size:40px}
-body[data-look="broadcast"] .lapc{font-size:34px}
-body[data-look="broadcast"] .flag{background:var(--good);color:#000;font-size:16px;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);padding:4px 12px}
-body[data-look="broadcast"] .flag.sc{background:var(--amber)}
-
-body[data-look="broadcast"] .title h1{font-size:clamp(76px,26vw,132px);line-height:.78}
-body[data-look="broadcast"] .title h1 span{background:var(--kestrel);color:#000;padding:0 .12em 0 .06em;margin-left:-.06em;display:inline-block;clip-path:polygon(.12em 0,100% 0,calc(100% - .12em) 100%,0 100%)}
-body[data-look="broadcast"] .trackname{font-size:56px}
-body[data-look="broadcast"] .seg button[aria-pressed="true"]{background:var(--kestrel);color:#000;box-shadow:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 </style>
@@ -765,7 +747,8 @@ function setupRaceUI(){
   const cards=$('#cards');cards.innerHTML='';cardEls=[];
   R.player.forEach((car,i)=>{
     const el=document.createElement('div');el.className='card';el.dataset.i=i;
-    el.innerHTML=`<div class="c-head"><img src="art/drv-${car.id.toLowerCase()}.jpg" alt=""><span class="c-name">${car.drv.name}<small class="ga"></small><small class="gb"></small></span><span class="c-pos">P-</span></div>
+    el.innerHTML=`<div class="c-head"><img src="art/drv-${car.id.toLowerCase()}.jpg" alt=""><span class="c-name">${car.drv.name}</span><span class="c-pos">P-</span></div>
+      <div class="c-gaps mono"><span class="ga"></span><span class="gb"></span></div>
       <div class="c-tyre"><span class="chip"></span><span class="tl mono"></span><div class="bar"><i></i></div></div>
       <div class="seg" role="group" aria-label="Driver mode">${Object.entries(MODES).map(([k,m])=>`<button data-mode="${k}" aria-pressed="${k==='std'}">${m.label}</button>`).join('')}</div>
       <div class="boxzone"></div>
@@ -849,7 +832,7 @@ function renderCards(ord){
     el.querySelector('.gb').textContent=behind?`▼ ${gapText(behind,car)||'–'} ${behind.id}`:'▼ –';
     const chip=el.querySelector('.c-tyre .chip');chip.className='chip '+car.tyre;chip.textContent=car.tyre;
     const life=lifeOf(car);el.querySelector('.tl').textContent=`${car.age} laps`;
-    const pct=clamp(1-car.wear/life,0,1);const bi=el.querySelector('.bar i');bi.style.width=(pct*100).toFixed(0)+'%';
+    const pct=clamp(1-car.wear/life,0,1);const bi=el.querySelector('.bar i');bi.style.transform=`scaleX(${pct.toFixed(3)})`;
     bi.className=pct<0.12?'bad':pct<0.3?'warn':'';
     el.querySelector('.c-plan').textContent=car.done<N?'Engineer: '+engineerAdvice(car):'';
     const ob=el.querySelector('.orders');const mate=R.player[1-i];
@@ -888,7 +871,7 @@ function drawRace(ord){
     else{ctx.fillStyle=c.team.color;ctx.fillRect(-size*0.25,-size*0.45,size*0.5,size*0.9)}
     ctx.restore();
     if(c.team.player||c.team.rival){
-      ctx.font=`700 ${Math.round(side*0.045)}px 'Saira Condensed', sans-serif`;
+      ctx.font=`700 ${Math.round(side*0.045)}px ${getComputedStyle(document.body).getPropertyValue('--display')}`;
       const tx=x+size*0.6,ty=y-size*0.45;ctx.lineWidth=side*0.012;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(c.id,tx,ty);
       ctx.fillStyle=c.team.player?LOOKC.me:'#ff6474';ctx.fillText(c.id,tx,ty);
     }
@@ -1066,7 +1049,7 @@ function showPost(before){
       <p class="small" style="margin:0">${kRank<cRank?'Calder spent the season reading you and still finished behind.':'He read you better this year. Mix up your calls next season.'}</p></div>`:''}
     <div class="panel">${goalsHTML(h.stars||[])}
       ${(h.newPerks||[]).map(n=>`<div class="goal done"><span class="st">◆</span><span><b>Career perk unlocked: ${n}</b></span></div>`).join('')}
-      <div class="career" style="border:0;padding:0;background:none">${careerHTML()}</div></div>
+      <div class="career flat">${careerHTML()}</div></div>
     <div class="panel"><div class="label">Race result</div>
       <table><tr><th>Pos</th><th>Driver</th><th class="r">Gap</th><th class="r">Pts</th></tr>
       ${res.map((r,i)=>`<tr><td class="mono">${i+1}</td><td><span class="stripe" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${TEAMS.find(t=>t.id===r.team).color}"></span><span class="${r.team==='kestrel'?'me':''}">${r.name}</span>${r.pen?' <span class="small" style="color:var(--amber)">+25 s</span>':''}</td><td class="r mono">${r.gap}</td><td class="r mono">${r.pts||''}</td></tr>`).join('')}
@@ -1097,7 +1080,7 @@ function showPost(before){
 
 function showTitle(){
   const has=S&&S.race<TRACKS.length&&(S.race>0||S.stage==='post');
-  $('#btnContinue').hidden=!(S&&S.race<TRACKS.length&&S.race>0);
+  $('#btnContinue').hidden=!(S&&S.race<TRACKS.length&&S.race>0);$('#btnNew').className=$('#btnContinue').hidden?'btn primary':'btn ghost';
   $('#btnContinue').textContent=S&&S.race>0?`Continue · Round ${Math.min(S.race+(S.stage==='post'&&S.offer?0:1),TRACKS.length)} of ${TRACKS.length}`:'Continue season';
   $('#newWarn').hidden=true;newArmed=false;$('#career').innerHTML=careerHTML();$('#career').hidden=!(META.stars||META.seasons);
   show('scr-title');
@@ -1135,7 +1118,7 @@ window.__pitwallSim=function(n=20,raceIdx){
 };
 
 /* ---------- Boot ---------- */
-applyLook(META.look);
+applyLook('glass');
 if(!S)S=newSeason();
 if(S.stage==='race'){S.stage='pre'} // a race in progress can't be resumed; restart it
 showTitle();
