@@ -15,23 +15,23 @@ async function load(id) {
   const inst = INSTRUMENTS.find((i) => i.id === id);
   if (feed) feed.stop && feed.stop();
   clearInterval(snapTimer);
-  status.textContent = 'connecting…'; status.className = '';
+  status.textContent = 'connecting'; status.className = 'chip';
   try {
     if (inst.kind === 'live') {
       feed = new BinanceFeed({ symbol: inst.symbol, tick: inst.tick });
-      feed.onStatus = (s) => { status.textContent = s; status.className = s === 'live' ? 'live' : 'warn'; };
+      feed.onStatus = (s) => { status.textContent = s; status.className = 'chip ' + (s === 'live' ? 'live' : 'warn'); };
       await feed.start();
     } else if (inst.kind === 'bridge') {
       const url = prompt('WebSocket bridge URL', 'ws://localhost:8765'); if (!url) return load('ES');
       const tick = parseFloat(prompt('Tick size', String(inst.tick))) || inst.tick;
-      feed = new BridgeFeed({ url, tick }); feed.onStatus = (s) => { status.textContent = s; status.className = s === 'live' ? 'live' : 'warn'; };
+      feed = new BridgeFeed({ url, tick }); feed.onStatus = (s) => { status.textContent = s; status.className = 'chip ' + (s === 'live' ? 'live' : 'warn'); };
       await feed.start();
     } else {
       feed = new SimFeed({ tick: inst.tick, start: inst.start, scale: inst.scale, name: 'SIM ' + inst.id, seed: Date.now() });
-      feed.start(); status.textContent = 'simulated'; status.className = 'sim';
+      feed.start(); status.textContent = 'simulated'; status.className = 'chip sim';
     }
   } catch (err) {
-    status.textContent = 'failed: ' + err.message + ' — falling back to ES sim'; status.className = 'warn';
+    status.textContent = 'failed: ' + err.message + ' — falling back to ES sim'; status.className = 'chip warn';
     sel.value = 'ES'; return load('ES');
   }
   engine = new Engine(feed);
