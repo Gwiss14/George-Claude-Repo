@@ -1,0 +1,13 @@
+{
+  "name": "bookmap-clone",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Original Bookmap-style liquidity heatmap terminal (canvas, no framework)",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=dist/app.js && cp index.html styles.css dist/",
+    "dev": "esbuild src/main.js --bundle --format=iife --outfile=dist/app.js --servedir=dist --watch",
+    "test": "node --test test/engine.test.js"
+  },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

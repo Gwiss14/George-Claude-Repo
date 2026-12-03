@@ -1,0 +1,10 @@
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#05070d;color:#c9d3e6;font:13px system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:6px 12px;background:#0a0e17;border-bottom:1px solid #1c2438;flex:none}
+.brand{letter-spacing:.12em;color:#7aa2ff}.sp{flex:1}
+select,button{background:#121a2b;color:#c9d3e6;border:1px solid #26314a;border-radius:4px;padding:4px 8px;font:inherit}
+button:hover{background:#1a2540;cursor:pointer}label{display:flex;gap:6px;align-items:center;color:#7d8aa5}
+#status{font-size:12px;padding:2px 8px;border-radius:10px;background:#1a2540}#status.live{color:#2ecc71}#status.sim{color:#e8b13a}#status.warn{color:#ff5a4f}
+#tickinfo{color:#566079;font-size:12px}
+#chart{flex:1;width:100%;min-height:0;cursor:crosshair;display:block}
+footer{flex:none;padding:3px 12px;font-size:11px;color:#566079;background:#0a0e17;border-top:1px solid #1c2438}
