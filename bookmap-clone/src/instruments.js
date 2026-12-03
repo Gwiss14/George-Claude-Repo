@@ -11,6 +11,7 @@ export const INSTRUMENTS = [
   { id: 'BTCUSDT', label: 'BTCUSDT · Binance perp (live)', kind: 'live', tick: 1, start: 0, symbol: 'btcusdt' },
   { id: 'ETHUSDT', label: 'ETHUSDT · Binance perp (live)', kind: 'live', tick: 0.1, start: 0, symbol: 'ethusdt' },
   { id: 'ES_LIVE', label: 'ES · E-mini S&P 500 (live, Databento relay)', kind: 'bridge', tick: 0.25, url: 'ws://localhost:8765' },
+  { id: 'STOCK_LIVE', label: 'Stock (live, Databento relay on :8766)', kind: 'bridge', tick: 0.01, url: 'ws://localhost:8766' },
   { id: 'BRIDGE',  label: 'Custom WebSocket bridge…',      kind: 'bridge', tick: 0.25, start: 0 },
 ];
 export const decimals = (tick) => (String(tick).split('.')[1] || '').length;

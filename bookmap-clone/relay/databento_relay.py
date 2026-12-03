@@ -5,12 +5,18 @@
     python databento_relay.py --symbol ES.c.0          # front-month E-mini S&P
     # then in the terminal: "Custom WebSocket bridge", ws://localhost:8765, tick 0.25
 
-Needs a Databento account with CME Globex (GLBX.MDP3) live access.
+    python databento_relay.py --market stocks --symbol AAPL   # port 8766, tick 0.01
+
+Needs Databento live access to the dataset: GLBX.MDP3 for CME futures, XNAS.ITCH for
+Nasdaq stocks, ARCX.PILLAR for NYSE Arca ETFs such as SPY.
 """
 import argparse, asyncio, json, os
 import databento as db
 import websockets
 from book import Book, PX_SCALE
+
+
+ARCA = {"SPY", "DIA", "GLD", "USO", "TLT"}  # a default guess; override with --dataset
 
 
 async def main(a):
@@ -57,11 +63,22 @@ async def main(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--symbol", default="ES.c.0")
-    p.add_argument("--stype", default="continuous")
-    p.add_argument("--dataset", default="GLBX.MDP3")
+    p.add_argument("--market", choices=["futures", "stocks"], default="futures")
+    p.add_argument("--symbol")
+    p.add_argument("--stype")
+    p.add_argument("--dataset")
     p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--port", type=int)
     p.add_argument("--depth", type=int, default=500)
     p.add_argument("--interval", type=float, default=0.1)
-    asyncio.run(main(p.parse_args()))
+    a = p.parse_args()
+    if a.market == "stocks":
+        if not a.symbol:
+            raise SystemExit("--symbol is required for stocks, e.g. --symbol AAPL")
+        # Nasdaq-listed names use Nasdaq TotalView-ITCH; NYSE Arca ETFs such as SPY use Arca.
+        a.dataset = a.dataset or ("ARCX.PILLAR" if a.symbol.upper() in ARCA else "XNAS.ITCH")
+        a.stype, a.port = a.stype or "raw_symbol", a.port or 8766
+    else:
+        a.symbol, a.dataset = a.symbol or "ES.c.0", a.dataset or "GLBX.MDP3"
+        a.stype, a.port = a.stype or "continuous", a.port or 8765
+    asyncio.run(main(a))

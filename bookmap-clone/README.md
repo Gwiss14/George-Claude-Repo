@@ -50,7 +50,18 @@ Then choose **ES · E-mini S&P 500 (live, Databento relay)** in the terminal. Fo
 other contracts pick the custom bridge and set that contract's tick size. The
 book logic is unit-tested (`pytest relay/tests`) and the bridge was tested
 against a mock server, but the Databento connection itself has not been run
-against live data. Stocks work the same way with `--dataset XNAS.ITCH --stype raw_symbol --symbol AAPL`.
+against live data. 
+### Live stocks
+
+```bash
+python databento_relay.py --market stocks --symbol AAPL     # Nasdaq (XNAS.ITCH), port 8766
+python databento_relay.py --market stocks --symbol SPY      # NYSE Arca (ARCX.PILLAR)
+```
+
+Choose **Stock (live, Databento relay on :8766)**. One relay serves one symbol; to
+watch another stock, restart it with a different `--symbol`. Each dataset is a single
+venue, so depth and volume are that exchange's, not the consolidated market. Run a
+second relay on `--port 8767` and use the custom bridge to watch two names at once.
 
 ## Controls
 
