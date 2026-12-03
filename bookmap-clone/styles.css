@@ -18,6 +18,7 @@ select, .btn { min-height: 32px; padding: 0 var(--space-sm); font-family: var(--
 .btn:hover { background: var(--color-paper-3); border-color: var(--color-muted); }
 .btn:active { background: var(--color-paper); }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn[aria-pressed="true"] { border-color: var(--color-cool); color: var(--color-cool); }
 .btn.primary { background: var(--color-accent); color: var(--color-accent-ink); border-color: var(--color-accent); }
 .btn.primary:hover { background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink)); }
 .btn.primary:active { background: color-mix(in oklab, var(--color-accent) 80%, var(--color-paper-3)); }

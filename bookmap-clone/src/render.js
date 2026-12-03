@@ -31,7 +31,7 @@ export class Renderer {
     T = readTheme(); this.cv = canvas; this.ctx = canvas.getContext('2d'); this.engine = engine;
     this.pxT = 8; this.colW = 3; this.contrast = 1; this.bubble = 1;
     this.viewC = null; this.follow = true; this.paused = false; this.frozenNow = 0;
-    this.mouse = null; this.refLq = 20; this.refTrade = 5; this.dec = decimals(engine.tick);
+    this.mouse = null; this.showProfile = true; this.refLq = 20; this.refTrade = 5; this.dec = decimals(engine.tick);
     this.img = document.createElement('canvas');
   }
   resize() {
@@ -110,6 +110,26 @@ export class Renderer {
       if (rad > 14) { ctx.fillStyle = T.ink; ctx.font = sans(10, ''); ctx.textAlign = 'center'; ctx.fillText(t.size >= 1000 ? (t.size / 1000).toFixed(1) + 'k' : Math.round(t.size), x, y + 3.5); }
     }
     this.refTrade += (Math.max(2, tmax * 0.25) - this.refTrade) * 0.02;
+    // volume profile: traded volume by price on the right edge of the heatmap
+    if (this.showProfile) {
+      const pf = e.profile();
+      if (pf.poc !== null) {
+        const maxW = Math.min(120, heatW * 0.22), unit = maxW / pf.max, h = Math.max(1, pxT - 1);
+        for (const [k, r] of pf.rows) {
+          const y = yOf(k) - h / 2; if (y < -h || y > heatH) continue;
+          const inVA = k >= pf.val && k <= pf.vah, wSell = r.sell * unit, wBuy = r.buy * unit;
+          ctx.globalAlpha = inVA ? 0.75 : 0.35;
+          ctx.fillStyle = T.bad; ctx.fillRect(heatW - wSell, y, wSell, h);
+          ctx.fillStyle = T.ok; ctx.fillRect(heatW - wSell - wBuy, y, wBuy, h);
+        }
+        ctx.globalAlpha = 0.7; ctx.strokeStyle = T.cool; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(0, yOf(pf.poc)); ctx.lineTo(heatW, yOf(pf.poc)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = 0.25; ctx.fillStyle = T.cool;
+        ctx.fillRect(heatW - maxW - 8, yOf(pf.vah) - pxT / 2, maxW + 8, (pf.vah - pf.val + 1) * pxT); ctx.globalAlpha = 1;
+        ctx.fillStyle = T.cool; ctx.font = mono(10, ''); ctx.textAlign = 'right';
+        ctx.fillText('POC ' + this.fmt(pf.poc), heatW - 6, yOf(pf.poc) - 4); ctx.textAlign = 'left';
+      }
+    }
     ctx.restore(); ctx.textAlign = 'left';
 
     // ---- price axis (right of heatmap)

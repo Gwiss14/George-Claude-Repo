@@ -11,6 +11,28 @@ export class Engine {
     this.acc[side] += size;
     this.cvd += side === 'buy' ? size : -size;
   }
+  // Traded volume by price over the retained window, with point of control and 70% value area.
+  profile() {
+    const key = this.trades.length + ':' + (this.trades[0] ? this.trades[0].t : 0);
+    if (this._pk === key) return this._pv;
+    const rows = new Map(); let total = 0;
+    for (const t of this.trades) {
+      const k = Math.round(t.p), r = rows.get(k) || { buy: 0, sell: 0 };
+      r[t.side] += t.size; total += t.size; rows.set(k, r);
+    }
+    let poc = null, max = 0;
+    for (const [k, r] of rows) if (r.buy + r.sell > max) { max = r.buy + r.sell; poc = k; }
+    let lo = poc, hi = poc;
+    if (poc !== null) {
+      let acc = max; const vol = (k) => { const r = rows.get(k); return r ? r.buy + r.sell : 0; };
+      while (acc < total * 0.7) {
+        const up = vol(hi + 1) + vol(hi + 2), dn = vol(lo - 1) + vol(lo - 2);
+        if (!up && !dn) break;
+        if (up >= dn) { hi++; acc += vol(hi); } else { lo--; acc += vol(lo); }
+      }
+    }
+    return (this._pk = key, this._pv = { rows, max, poc, vah: hi, val: lo, total });
+  }
   snapshot(t = Date.now()) {
     const book = (this.book = this.feed.getBook());
     if (!book.bids.length || !book.asks.length) return null;

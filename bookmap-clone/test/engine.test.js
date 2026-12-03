@@ -18,3 +18,13 @@ for (const inst of INSTRUMENTS.filter((i) => i.kind !== 'live' && i.kind !== 'br
     assert.ok(c.lq.some((v) => v > 0));
   });
 }
+
+test('volume profile: POC and 70% value area', () => {
+  const e = new Engine(new SimFeed({ tick: 0.25, start: 6000, seed: 1 }));
+  for (const [p, sz, side] of [[100, 50, 'buy'], [100, 30, 'sell'], [101, 10, 'buy'], [99, 8, 'sell'], [105, 2, 'buy']]) e.addTrade(p, sz, side, 1000);
+  const pf = e.profile();
+  assert.equal(pf.poc, 100); assert.equal(pf.max, 80); assert.equal(pf.total, 100);
+  assert.ok(pf.val <= 100 && pf.vah >= 100 && pf.vah < 105, 'value area excludes the outlier');
+  e.addTrade(105, 500, 'buy', 1001);
+  assert.equal(e.profile().poc, 105, 'cache refreshes when trades change');
+});

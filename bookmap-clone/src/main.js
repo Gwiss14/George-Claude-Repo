@@ -37,7 +37,7 @@ async function load(id) {
   engine = new Engine(feed);
   const keep = renderer; // preserve view settings across instruments
   renderer = new Renderer(cv, engine);
-  if (keep) Object.assign(renderer, { pxT: keep.pxT, colW: keep.colW, contrast: keep.contrast, bubble: keep.bubble });
+  if (keep) Object.assign(renderer, { pxT: keep.pxT, colW: keep.colW, contrast: keep.contrast, bubble: keep.bubble, showProfile: keep.showProfile });
   renderer.resize();
   // warm start for simulators so the heatmap isn't empty
   if (feed instanceof SimFeed) { const N = 1600, t0 = Date.now(); for (let i = 0; i < N; i++) { engine.clock = t0 - (N - i) * 100; feed.step(); if (i % 5 === 0 || i % 5 === 2) engine.snapshot(engine.clock); } engine.clock = null; }
@@ -50,6 +50,7 @@ sel.onchange = () => load(sel.value);
 $('pause').onclick = (e) => { renderer.setPaused(!renderer.paused); e.target.textContent = renderer.paused ? 'Resume' : 'Pause'; };
 $('contrast').oninput = (e) => (renderer.contrast = +e.target.value);
 $('bubbles').oninput = (e) => (renderer.bubble = +e.target.value);
+$('profile').onclick = (e) => { renderer.showProfile = !renderer.showProfile; e.target.setAttribute('aria-pressed', renderer.showProfile); };
 $('follow').onclick = () => (renderer.follow = true);
 addEventListener('resize', () => renderer && renderer.resize());
 cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); if (!renderer) return; const m = (renderer.mouse = { x: e.clientX - r.left, y: e.clientY - r.top }); if (drag) { renderer.viewC += (m.y - drag.y) / renderer.pxT; drag.y = m.y; renderer.follow = false; } });

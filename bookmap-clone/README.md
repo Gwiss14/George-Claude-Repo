@@ -65,6 +65,8 @@ second relay on `--port 8767` and use the custom bridge to watch two names at on
 
 ## Controls
 
+The Profile button toggles a volume profile on the heatmap: traded volume by price (buy and sell), the point of control (dashed line) and the 70% value area (shaded).
+
 Wheel = price zoom · Shift+wheel = time zoom · drag = scroll · double-click = follow price · Space = pause.
 
 The live Binance and bridge feeds are implemented but untested here, because the build sandbox has no market-data network access.
