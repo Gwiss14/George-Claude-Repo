@@ -285,3 +285,13 @@ CONFIG.store = {
 };
 
 CONFIG.fps.fireDragLook = 1.4; // aiming by dragging the FIRE button: as fast as dragging the right half of the screen
+
+// The touch move stick (player asked: "optimize the move stick for iOS too")
+CONFIG.fps.stick = {
+  radius: 58,          // px the knob travels from the middle to the rim
+  dead: 0.14,          // the first 14% of travel does nothing: a resting thumb does not creep
+  follow: 1.0,         // past the rim the base slides along behind the thumb
+  sprintAt: 0.92,      // push this far (after the dead zone) ...
+  sprintForward: 0.6,  // ... and at least this much of it forward, to sprint
+  bottomGap: 14,       // px kept clear above the home bar, on top of the safe area
+};

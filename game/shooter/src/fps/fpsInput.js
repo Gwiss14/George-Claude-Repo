@@ -96,29 +96,55 @@ export class FpsInput {
     const extraFinger = (e) => { this.fireTouches.add(e.pointerId); S.firePresses++; e.preventDefault(); };
     const liftFinger = (e) => this.fireTouches.delete(e.pointerId);
     for (const z of [moveZone, lookZone]) { z.addEventListener('pointerup', liftFinger); z.addEventListener('pointercancel', liftFinger); }
+    // The move stick, tuned for a thumb on an iPhone (player asked: "optimize the move stick for iOS too"):
+    //  - it appears where the thumb lands; near an edge or the home bar its picture stays fully on screen
+    //  - a small dead zone, so a resting thumb does not creep; past it the speed ramps smoothly from zero
+    //  - the base follows a thumb that slides past the rim, so turning back answers at once
+    //  - full push and mostly forward = sprint (the knob turns yellow)
+    const ST = CONFIG.fps.stick;
+    // the stick reads from where the thumb landed; only its picture is kept on screen
+    const placeBase = () => {
+      const r = ST.radius + 12, W = window.innerWidth, H = window.innerHeight;
+      base.style.left = `${Math.min(Math.max(this.stick.ox, r), W - r)}px`; base.style.top = `${Math.min(Math.max(this.stick.oy, r), H - r - ST.bottomGap)}px`;
+    };
     moveZone.addEventListener('pointerdown', (e) => {
       if (this.stick.id !== null) { extraFinger(e); return; }
       this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0, sx: e.clientX, sy: e.clientY, t: e.timeStamp };
-      moveZone.setPointerCapture(e.pointerId);
-      base.style.display = 'block'; base.style.left = `${e.clientX}px`; base.style.top = `${e.clientY}px`;
-      knob.style.transform = 'translate(-50%, -50%)';
+      try { moveZone.setPointerCapture(e.pointerId); } catch { /* older Safari */ }
+      base.style.display = 'block'; base.classList.add('live'); placeBase();
+      moveStick(e);
       e.preventDefault();
     });
-    moveZone.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== this.stick.id) return;
-      let dx = e.clientX - this.stick.ox, dy = e.clientY - this.stick.oy;
-      const d = Math.hypot(dx, dy), m = 55;
-      if (d > m) { dx *= m / d; dy *= m / d; }
-      this.stick.x = dx / m; this.stick.y = -dy / m;
-      knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-    });
+    const moveStick = (e) => {
+      const st = this.stick, m = ST.radius;
+      let dx = e.clientX - st.ox, dy = e.clientY - st.oy, d = Math.hypot(dx, dy);
+      if (d > m * ST.follow) { // drag the base along behind the thumb
+        const pull = (d - m * ST.follow) / d;
+        st.ox += dx * pull; st.oy += dy * pull; placeBase();
+        dx = e.clientX - st.ox; dy = e.clientY - st.oy; d = Math.hypot(dx, dy);
+      }
+      if (d > m) { dx *= m / d; dy *= m / d; d = m; }
+      const raw = d / m, out = raw <= ST.dead ? 0 : (raw - ST.dead) / (1 - ST.dead), k = d > 0 ? out / d : 0;
+      st.x = dx * k; st.y = -dy * k; st.mag = out;
+      knob.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px))`;
+      knob.classList.toggle('sprint', out > ST.sprintAt && st.y > ST.sprintForward);
+    };
+    moveZone.addEventListener('pointermove', (e) => { if (e.pointerId === this.stick.id) moveStick(e); });
+    const dropStick = () => {
+      this.stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+      base.classList.remove('live'); base.style.display = ''; base.style.left = base.style.top = '';
+      knob.style.transform = 'translate(-50%, -50%)'; knob.classList.remove('sprint');
+    };
+    // a call, the home swipe or the app switcher can swallow the lift: never left walking
+    window.addEventListener('blur', dropStick);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) dropStick(); });
+    for (const z of [moveZone, lookZone]) for (const t of ['touchstart', 'touchmove', 'contextmenu', 'gesturestart']) z.addEventListener(t, (e) => e.preventDefault(), { passive: false });
     const isTap = (e, start) => e.type === 'pointerup' && e.timeStamp - start.t < CONFIG.fps.tapTime * 1000
       && Math.hypot(e.clientX - start.sx, e.clientY - start.sy) < CONFIG.fps.tapSlop;
     const endStick = (e) => {
       if (e.pointerId !== this.stick.id) return;
       if (isTap(e, this.stick)) S.firePresses++; // a tap on the move side shoots too
-      this.stick = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
-      base.style.display = 'none';
+      dropStick();
     };
     moveZone.addEventListener('pointerup', endStick);
     moveZone.addEventListener('pointercancel', endStick);
@@ -227,7 +253,7 @@ export class FpsInput {
     S.aim = this.aimHeld || this.aimToggle;
     S.fireHeld = this.mouseFire || this.touchFire || this.fireTouches.size > 0 || k.has('KeyF');
     // sprint: hold Shift, or push the touch stick (nearly) all the way forward
-    S.sprint = k.has('ShiftLeft') || k.has('ShiftRight') || (this.stick.id !== null && this.stick.y > 0.92);
+    S.sprint = k.has('ShiftLeft') || k.has('ShiftRight') || (this.stick.id !== null && this.stick.mag > CONFIG.fps.stick.sprintAt && this.stick.y > CONFIG.fps.stick.sprintForward);
     return S;
   }
 }

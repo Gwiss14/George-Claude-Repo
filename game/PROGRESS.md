@@ -83,6 +83,8 @@
 
 - Rooftop Shootout, other touch buttons for iOS: 72 px, thumb capture, drag-to-aim, DASH charges, SCOPE on state, RELOAD pulse, upright and sideways layouts. Touch tests pass; not tried on a real iPhone.
 
+- Rooftop Shootout, move stick for iOS: resting ring, dead zone, following base, on-screen clamp, wider sprint push with a cue, dropped on focus loss. Touch tests pass; not tried on a real iPhone.
+
 - Unreal port: needs a first compile and fix round on the player's PC; no sounds, haptics, comic font or toon outlines yet.
 
 ## Next

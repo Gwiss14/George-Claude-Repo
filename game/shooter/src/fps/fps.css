@@ -341,3 +341,12 @@ body.touch #reload-btn.show.urgent { background: #ff8a8a; animation: btn-pulse 0
   body.touch #swap-btn.show  { right: calc(316px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); }
   body.touch #scope-btn.show { right: calc(316px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
 }
+
+/* the move stick on a phone: a faint ring shows where the thumb goes; it jumps under the thumb and lights up when used */
+body.touch #stick-base { display: block; width: 132px; height: 132px; margin: -66px 0 0 -66px; opacity: 0.32;
+  left: calc(92px + env(safe-area-inset-left)); top: auto; bottom: calc(38px + env(safe-area-inset-bottom)); margin-bottom: 0;
+  will-change: left, top; transition: opacity 0.12s; -webkit-tap-highlight-color: transparent; }
+body.touch #stick-base.live { opacity: 1; bottom: auto; border-color: var(--paper); }
+body.touch #stick-knob { width: 58px; height: 58px; will-change: transform; }
+body.touch #stick-knob.sprint { background: var(--accent); box-shadow: 0 0 0 4px rgba(255, 210, 63, 0.45); }
+body.touch #touch-zone, body.touch #look-zone { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

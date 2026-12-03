@@ -99,6 +99,14 @@ Aim and shoot the Crows climbing over the back wall → back away from the ones 
   - SCOPE lights up while zoomed. RELOAD turns red and pulses on an empty magazine.
   - Layouts for an upright and a sideways phone, checked for overlaps on iPhone 14 (both ways) and iPhone SE.
 
+- **Move stick on an iPhone** ("optimize the move stick for iOS too"). Numbers in `CONFIG.fps.stick`.
+  - A faint ring bottom-left shows where the thumb goes; the stick still appears wherever you touch the left half, and lights up while used.
+  - Dead zone: the first 14 % of travel does nothing, so a resting thumb does not creep. Past it, speed ramps smoothly from zero.
+  - The base follows a thumb that slides past the rim, so reversing answers at once instead of after a long pull back.
+  - Near the screen edge or the home bar the picture of the stick stays fully on screen; input still reads from where the thumb landed.
+  - Sprint is a full push that is mostly forward (was straight up only); the knob turns yellow while sprinting.
+  - Losing focus (a call, the home swipe) drops the stick, so you are never left walking. No scroll, selection or callout from the play area.
+
 | Action | Keyboard and mouse | Touch |
 |---|---|---|
 | Aim | Mouse (click to lock it, Esc to free it; dragging also aims) · left/right arrows turn | Drag on the right half |
