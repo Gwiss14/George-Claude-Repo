@@ -34,6 +34,24 @@ Brokers, Rithmic, CQG or Polygon that sends JSON to the bridge:
 
 `side` is the aggressor. Pick "Custom WebSocket bridge…" and enter the URL and tick size.
 
+## Live ES (CME) via Databento
+
+`relay/databento_relay.py` rebuilds the full ES order book from Databento's
+market-by-order feed (`GLBX.MDP3`) and streams it to the terminal. It needs a
+Databento account with CME live access and your API key, which stays on your machine.
+
+```bash
+cd relay && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+export DATABENTO_API_KEY=db-xxxxxxxx
+python databento_relay.py --symbol ES.c.0      # front month; try NQ.c.0, CL.c.0, GC.c.0
+```
+
+Then choose **ES · E-mini S&P 500 (live, Databento relay)** in the terminal. For
+other contracts pick the custom bridge and set that contract's tick size. The
+book logic is unit-tested (`pytest relay/tests`) and the bridge was tested
+against a mock server, but the Databento connection itself has not been run
+against live data. Stocks work the same way with `--dataset XNAS.ITCH --stype raw_symbol --symbol AAPL`.
+
 ## Controls
 
 Wheel = price zoom · Shift+wheel = time zoom · drag = scroll · double-click = follow price · Space = pause.

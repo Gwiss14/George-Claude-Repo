@@ -22,8 +22,8 @@ async function load(id) {
       feed.onStatus = (s) => { status.textContent = s; status.className = 'chip ' + (s === 'live' ? 'live' : 'warn'); };
       await feed.start();
     } else if (inst.kind === 'bridge') {
-      const url = prompt('WebSocket bridge URL', 'ws://localhost:8765'); if (!url) return load('ES');
-      const tick = parseFloat(prompt('Tick size', String(inst.tick))) || inst.tick;
+      const url = inst.url || prompt('WebSocket bridge URL', 'ws://localhost:8765'); if (!url) return load('ES');
+      const tick = inst.url ? inst.tick : parseFloat(prompt('Tick size', String(inst.tick))) || inst.tick;
       feed = new BridgeFeed({ url, tick }); feed.onStatus = (s) => { status.textContent = s; status.className = 'chip ' + (s === 'live' ? 'live' : 'warn'); };
       await feed.start();
     } else {
@@ -31,7 +31,7 @@ async function load(id) {
       feed.start(); status.textContent = 'simulated'; status.className = 'chip sim';
     }
   } catch (err) {
-    status.textContent = 'failed: ' + err.message + ' — falling back to ES sim'; status.className = 'chip warn';
+    status.textContent = inst.url ? 'relay not running at ' + inst.url + '; showing the ES simulator' : 'failed: ' + err.message + '; showing the ES simulator'; status.className = 'chip warn';
     sel.value = 'ES'; return load('ES');
   }
   engine = new Engine(feed);

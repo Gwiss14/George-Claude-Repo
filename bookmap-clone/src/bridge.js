@@ -12,7 +12,7 @@ export class BridgeFeed {
       this.ws = new WebSocket(this.url);
       this.ws.onopen = () => { this.onStatus('live'); res(); };
       this.ws.onerror = () => rej(new Error('bridge connection failed'));
-      this.ws.onclose = () => this.onStatus('closed');
+      this.ws.onclose = () => { this.onStatus('reconnecting'); if (!this.stopped) setTimeout(() => this.start().catch(() => {}), 2000); };
       this.ws.onmessage = (e) => {
         const m = JSON.parse(e.data);
         if (m.type === 'book') this.bookRaw = m;
@@ -20,7 +20,7 @@ export class BridgeFeed {
       };
     });
   }
-  stop() { this.ws && this.ws.close(); }
+  stop() { this.stopped = true; this.ws && this.ws.close(); }
   getBook() {
     const agg = (rows) => {
       const o = new Map();
