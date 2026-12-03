@@ -67,6 +67,8 @@ second relay on `--port 8767` and use the custom bridge to watch two names at on
 
 The Profile button toggles a volume profile on the heatmap: traded volume by price (buy and sell), the point of control (dashed line) and the 70% value area (shaded).
 
+The Footprint button switches the bubbles for footprint candles (15s, 30s or 1m): sell and buy volume at every price, delta above each candle, a box on the point of control, and bold outlined cells where one side is at least 3x the opposite side one tick away (diagonal imbalance). Zoom in on price and time until the numbers appear.
+
 Wheel = price zoom · Shift+wheel = time zoom · drag = scroll · double-click = follow price · Space = pause.
 
 The live Binance and bridge feeds are implemented but untested here, because the build sandbox has no market-data network access.

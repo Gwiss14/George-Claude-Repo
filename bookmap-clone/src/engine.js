@@ -33,6 +33,22 @@ export class Engine {
     }
     return (this._pk = key, this._pv = { rows, max, poc, vah: hi, val: lo, total });
   }
+  // Footprint candles: trades bucketed in time, with sell/buy volume at every price.
+  footprint(intervalMs) {
+    const key = intervalMs + ':' + this.trades.length + ':' + (this.trades[0] ? this.trades[0].t : 0);
+    if (this._fk === key) return this._fv;
+    const map = new Map();
+    for (const t of this.trades) {
+      const start = Math.floor(t.t / intervalMs) * intervalMs;
+      let c = map.get(start);
+      if (!c) map.set(start, (c = { t: start, rows: new Map(), open: t.p, high: t.p, low: t.p, close: t.p, buy: 0, sell: 0, maxCell: 0, poc: t.p }));
+      const k = Math.round(t.p), r = c.rows.get(k) || { buy: 0, sell: 0 };
+      r[t.side] += t.size; c.rows.set(k, r); c[t.side] += t.size;
+      c.high = Math.max(c.high, t.p); c.low = Math.min(c.low, t.p); c.close = t.p;
+      const tot = r.buy + r.sell; if (tot > c.maxCell) { c.maxCell = tot; c.poc = k; }
+    }
+    return (this._fk = key, this._fv = [...map.values()].sort((a, b) => a.t - b.t));
+  }
   snapshot(t = Date.now()) {
     const book = (this.book = this.feed.getBook());
     if (!book.bids.length || !book.asks.length) return null;
