@@ -175,20 +175,20 @@ body[data-look="glass"]{--ink:#0a0620;--panel:rgba(255,255,255,.07);--panel2:rgb
 body[data-look="glass"] .card,body[data-look="glass"] .panel,body[data-look="glass"] .career{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14)}
 body[data-look="glass"] .btn,body[data-look="glass"] .seg,body[data-look="glass"] .boxbtn,body[data-look="glass"] .flag{border-radius:999px}
 body[data-look="glass"] .btn{text-transform:none;letter-spacing:0;font-weight:700;font-size:17px}
-body[data-look="glass"] .btn.primary{background:linear-gradient(135deg,#7df9ff,#a78bfa);box-shadow:0 8px 24px rgba(125,249,255,.3)}
+body[data-look="glass"] .btn.primary{background:linear-gradient(135deg,var(--kestrel),#a78bfa);box-shadow:0 8px 24px color-mix(in srgb,var(--kestrel) 30%,transparent)}
 body[data-look="glass"] .label{letter-spacing:.06em;text-transform:none;font-weight:600;font-size:13px}
 body[data-look="glass"] .title h1{text-transform:none;letter-spacing:-.04em;line-height:.9;font-size:clamp(60px,20vw,104px)}
-body[data-look="glass"] .title h1 span{background:linear-gradient(135deg,#7df9ff,#a78bfa 60%,#ff5c8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-look="glass"] .title h1 span{background:linear-gradient(135deg,var(--kestrel),#a78bfa 60%,#ff5c8a);-webkit-background-clip:text;background-clip:text;color:transparent}
 body[data-look="glass"] .trackname{text-transform:none;letter-spacing:-.03em;font-size:38px}
 body[data-look="glass"] .boxbtn{background:linear-gradient(135deg,rgba(255,200,87,.25),rgba(255,92,138,.2));border-color:rgba(255,200,87,.5);letter-spacing:.08em;font-size:17px}
 
 body[data-look="glass"] .sheet-inner{background:rgba(24,14,60,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-top-color:var(--amber);border-radius:28px 28px 0 0}
 body[data-look="glass"] .upg{background:rgba(255,255,255,.06);border-radius:16px}
-body[data-look="glass"] .upg[aria-pressed="true"]{background:rgba(125,249,255,.12)}
+body[data-look="glass"] .upg[aria-pressed="true"]{background:color-mix(in srgb,var(--kestrel) 12%,transparent)}
 body[data-look="glass"] .garage{background-color:#0a0620}
 body[data-look="glass"] .calder img{border-radius:50%;border-color:var(--rival)}
-body[data-look="glass"] .seg button[aria-pressed="true"]{background:rgba(125,249,255,.18);box-shadow:none}
-body[data-look="glass"] .trow.mine{background:rgba(125,249,255,.12)}
+body[data-look="glass"] .seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--kestrel) 18%,transparent);box-shadow:none}
+body[data-look="glass"] .trow.mine{background:color-mix(in srgb,var(--kestrel) 14%,transparent)}
 body[data-look="glass"] .c-pos{font-size:30px;letter-spacing:-.03em}
 body[data-look="glass"] .garage .wrap{background:linear-gradient(180deg,rgba(10,6,32,.5),rgba(10,6,32,.9) 220px)}
 body[data-look="glass"] .title{background-color:#0a0620}
@@ -257,6 +257,24 @@ body[data-look="glass"] .title::before{background:linear-gradient(180deg,rgba(60
 .levelup{text-align:center;font-family:var(--display);font-weight:800;font-size:30px;color:var(--xp);animation:lvlUp 1s cubic-bezier(.2,.9,.2,1.3) both;text-shadow:0 0 30px color-mix(in srgb,var(--xp) 70%,transparent)}
 @keyframes lvlUp{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:none}}
 .title-xp{font-size:13px;color:var(--xp);font-weight:600}
+/* Rewards (garage) and daily challenges */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--xp) 55%,transparent);color:var(--xp);background:color-mix(in srgb,var(--xp) 12%,transparent);white-space:nowrap}
+.rwgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rw{min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--panel2);text-align:left;min-width:0;transition:transform .12s ease-out,opacity .2s}
+.rw:active{transform:scale(.96)}
+.rw>span:last-child{min-width:0;overflow-wrap:anywhere;font-weight:600;font-size:14px;line-height:1.2}
+.rw small{display:block;font-weight:400;font-size:12px;color:var(--dim)}
+.rw .sw{width:24px;height:24px;border-radius:50%;flex:none;box-shadow:0 0 12px var(--c);background:var(--c)}
+.rw .sw.ring{background:none;border:4px solid var(--c)}
+.rw .sw.bd{display:grid;place-items:center;background:none;box-shadow:none;color:var(--xp);font-size:18px}
+.rw[aria-pressed="true"]{border-color:var(--kestrel);box-shadow:inset 0 0 0 1px var(--kestrel);background:color-mix(in srgb,var(--kestrel) 12%,transparent)}
+.rw:disabled{opacity:.42;cursor:default}
+.goal.chal .tx{flex:1;min-width:0}
+.goal.chal b{font-family:var(--mono);font-size:13px;color:var(--xp)}
+.goal.chal.done .tx{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--fg) 40%,transparent)}
+.xprow.ch span{color:var(--amber)}
+.unlocks{text-align:center;font-size:14px;margin:6px 0 0;color:var(--fg)}
+.unlocks b{color:var(--kestrel)}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.callout.on .cbox{opacity:1}}
 
@@ -269,6 +287,7 @@ body[data-look="glass"] .title::before{background:linear-gradient(180deg,rgba(60
     <h1>Pit<br><span>Wall</span></h1>
     <p class="tag">You run strategy for Kestrel. Make the tyre calls, react to safety cars and beat Renzo Calder, who learns your habits as the season goes on.</p>
     <div class="career" id="career"></div>
+    <button class="btn ghost" id="btnRewards">Garage · Rewards</button>
     <div class="actions">
       <button class="btn primary" id="btnContinue" hidden>Continue season</button>
       <button class="btn" id="btnNew">New season</button>
@@ -312,6 +331,7 @@ body[data-look="glass"] .title::before{background:linear-gradient(180deg,rgba(60
       <div class="gridlist" id="preGrid"></div>
     </div>
     <div class="panel" id="preGoals"></div>
+    <div class="panel" id="preDaily"></div>
     <div class="panel startpick">
       <div class="label">Starting tyres</div>
       <div id="prePicks" class="startpick"></div>
@@ -348,6 +368,11 @@ body[data-look="glass"] .title::before{background:linear-gradient(180deg,rgba(60
   <div class="wrap" id="postWrap"></div>
 </section>
 
+<!-- REWARDS / GARAGE -->
+<section id="scr-rewards" class="screen garage" hidden>
+  <div class="wrap" id="rwWrap"></div>
+</section>
+
 <!-- SAFETY CAR SHEET -->
 <div class="sheet" id="scSheet" hidden>
   <div class="sheet-inner" role="dialog" aria-labelledby="scTitle">
@@ -370,7 +395,9 @@ const store={
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
 };
 const KEY='pitwall.season.v1',MKEY='pitwall.career.v1';
-let META=Object.assign({stars:0,seasons:0,titles:0,mem:null,look:null,xp:0},store.get(MKEY)||{});
+let META=Object.assign({stars:0,seasons:0,titles:0,mem:null,look:null,xp:0,unlocked:[],daily:null},store.get(MKEY)||{});
+META.equip=Object.assign({accent:'cyan',glow:'violet',badge:'rookie'},META.equip||{});
+if(!Array.isArray(META.unlocked))META.unlocked=[];
 function saveMeta(){store.set(MKEY,META)}
 const PERKS=[
   {at:3,name:'Data analyst',desc:'See Corsa Nera\'s tyre age and planned stops from race one.'},
@@ -386,6 +413,63 @@ const xpNeed=l=>100+50*(l-1); // XP to go from level l to l+1
 function levelOf(xp){let l=1,rest=xp||0;while(rest>=xpNeed(l)){rest-=xpNeed(l);l++}return {l,rest,need:xpNeed(l)}}
 const rankOf=l=>RANKS[Math.min(RANKS.length-1,Math.floor((l-1)/2))];
 const chargesFor=l=>Math.min(6,3+Math.floor((l-1)/3)); // battle boosts per driver per race
+/* Level rewards: cosmetic only, so race balance is untouched. Equipped choices live in META.equip. */
+const LEVEL_REWARDS=[
+  {lvl:1,kind:'accent',id:'cyan',name:'Kestrel cyan',value:null,sw:'#7df9ff'},
+  {lvl:1,kind:'glow',id:'violet',name:'Night violet',value:null,sw:'#8f7dff'},
+  {lvl:1,kind:'badge',id:'rookie',name:'Rookie'},
+  {lvl:2,kind:'accent',id:'lime',name:'Volt lime',value:'#b8f23e'},
+  {lvl:3,kind:'badge',id:'undercut',name:'Undercut artist'},
+  {lvl:4,kind:'glow',id:'ember',name:'Ember glow',value:'#ff8a3d'},
+  {lvl:5,kind:'accent',id:'gold',name:'Podium gold',value:'#ffd34d'},
+  {lvl:6,kind:'badge',id:'savant',name:'Safety car savant'},
+  {lvl:7,kind:'glow',id:'aqua',name:'Lagoon glow',value:'#2ee6c5'},
+  {lvl:8,kind:'accent',id:'magenta',name:'Hot magenta',value:'#ff5cf0'},
+  {lvl:9,kind:'glow',id:'rose',name:'Rose glow',value:'#ff5c8a'},
+  {lvl:10,kind:'badge',id:'nemesis',name:'Calder\'s nemesis'},
+  {lvl:11,kind:'accent',id:'orange',name:'Papaya',value:'#ff9a3c'},
+  {lvl:12,kind:'glow',id:'ice',name:'Ice glow',value:'#cfe8ff'},
+  {lvl:13,kind:'accent',id:'white',name:'Pure white',value:'#f4f6ff'},
+  {lvl:15,kind:'badge',id:'legend',name:'Paddock legend'},
+];
+const RKIND={accent:'Car accent',glow:'Track glow',badge:'Badge'};
+const rewardOf=(kind,id)=>LEVEL_REWARDS.find(r=>r.kind===kind&&r.id===id);
+const isUnlocked=r=>levelOf(META.xp).l>=r.lvl;
+const rewardsAt=(from,to)=>LEVEL_REWARDS.filter(r=>r.lvl>from&&r.lvl<=to); // unlocked by going from level `from` to `to`
+function syncUnlocks(){const have=LEVEL_REWARDS.filter(isUnlocked).map(r=>r.kind+':'+r.id);const fresh=have.filter(k=>!META.unlocked.includes(k));META.unlocked=have;return fresh}
+function applyEquip(){
+  for(const k of ['accent','glow','badge']){const r=rewardOf(k,META.equip[k]);if(!r||!isUnlocked(r))META.equip[k]=LEVEL_REWARDS.find(x=>x.kind===k).id}
+  const a=rewardOf('accent',META.equip.accent),g=rewardOf('glow',META.equip.glow),bs=document.body.style;
+  if(a.value)bs.setProperty('--kestrel',a.value);else bs.removeProperty('--kestrel');
+  if(g.value)bs.setProperty('--trackedge',g.value);else bs.removeProperty('--trackedge');
+  applyLook(document.body.dataset.look); // re-reads --kestrel / --trackedge into LOOKC for the canvas
+}
+/* Daily challenges: three per calendar day, picked deterministically from the date. Each pays once per day. */
+const CHALLENGES=[
+  {id:'pass3',text:'Pass 3 cars',xp:50,test:c=>c.passes>=3},
+  {id:'passCorsa',text:'Pass a Corsa Nera car',xp:50,test:c=>c.corsaPass>0},
+  {id:'atkWin',text:'Win an attack boost',xp:60,test:c=>c.atkPass>0},
+  {id:'undercut',text:'Make an undercut work',xp:80,test:c=>c.undercut>0},
+  {id:'top5both',text:'Finish both cars in the top 5',xp:60,test:c=>c.kFin.length===2&&c.kFin.every(i=>i<5)},
+  {id:'beatCalder',text:'Beat Calder\'s best car',xp:70,test:c=>c.kFin.length>0&&(c.cBest<0||c.kFin[0]<c.cBest)},
+  {id:'scPit',text:'Pit under the safety car',xp:40,test:c=>c.scPit>0},
+  {id:'podium',text:'Finish on the podium',xp:70,test:c=>c.kFin.length>0&&c.kFin[0]<=2},
+  {id:'noBoost5',text:'Use no boosts and finish top 5',xp:80,test:c=>c.boosts===0&&c.kFin.length>0&&c.kFin[0]<5},
+  {id:'gain3',text:'Gain 3 places from the grid with one driver',xp:50,test:c=>c.gain>=3},
+];
+function todayKey(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+function dailyFor(key){
+  let h=2166136261;for(const ch of key){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+  const rng=()=>{h=(h+0x6D2B79F5)>>>0;let t=h;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+  const ix=CHALLENGES.map((_,i)=>i);for(let i=ix.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[ix[i],ix[j]]=[ix[j],ix[i]]}
+  return ix.slice(0,3).map(i=>CHALLENGES[i]);
+}
+function dailyState(){const k=todayKey();if(!META.daily||META.daily.date!==k)META.daily={date:k,done:[]};return META.daily}
+function dailyHTML(){
+  const d=dailyState();
+  return `<div class="label">Today's challenges · bonus XP</div>`+dailyFor(d.date).map(c=>{const ok=d.done.includes(c.id);
+    return `<div class="goal chal ${ok?'done':''}"><span class="st">◆</span><span class="tx">${c.text}</span><b>${ok?'Done':'+'+c.xp}</b></div>`}).join('');
+}
 const GOALS=['Beat at least one Corsa Nera car','Put a Kestrel on the podium','Outscore Corsa Nera in the race'];
 
 /* ---------- Data ---------- */
@@ -557,7 +641,8 @@ function startRace(gridCars,picks){
   R={track:T,trackIdx:S.race,path:buildPath(T.pts),cars:[],clock:0,speed:1,paused:false,sheet:false,
     scStart:-1,scEnd:-1,scCount:0,rolled:{},onLap:{},last:{},radio:[],swap:null,
     obs:{undercut:0,overcut:0,sc:0,scOpp:0},playerPits:[],done:false,finishedAt:null,calderMoves:0,
-    xp:0,xpLog:{},fx:[],events:[],prevIdx:null,said:{},forceSC:false,incidents:0,lights:0};
+    xp:0,xpLog:{},fx:[],events:[],prevIdx:null,said:{},forceSC:false,incidents:0,lights:0,
+    ch:{corsaPass:0,atkPass:0,undercut:0,scPit:0,boosts:0}};
   for(let l=0;l<=N+1;l++)R.onLap[l]=[];
   gridCars.forEach((c,slot)=>{
     const car={team:c.team,drv:c.drv,id:c.drv.code,teammateIdx:c.teammateIdx,slot,ends:[slot*0.32],pit:[0],rawL:[0],road:[slot*0.32],done:0,
@@ -711,7 +796,7 @@ function playerChecks(car,L,sc){
   if(sc&&L===R.scStart&&left>5)R.obs.scOpp++;
   if(car.uc&&L===car.uc.lap+2){
     const t=car.uc.c;car.uc=null;
-    if(!t.out&&(t.done<L-1||car.ends[L-1]<t.ends[L-1])){addXP(40,'Undercut');callout('Undercut works!',`${car.id} jumps ${t.id} in the pits`,'xp')}
+    if(!t.out&&(t.done<L-1||car.ends[L-1]<t.ends[L-1])){addXP(40,'Undercut');R.ch.undercut++;callout('Undercut works!',`${car.id} jumps ${t.id} in the pits`,'xp')}
   }
   const life=lifeOf(car);
   if(!car.box&&car.wear>life-2&&!car.warned['t'+car.stops]&&left>2){
@@ -726,7 +811,7 @@ function recordPit(car,L,sc,cmp,slow){
   const N=R.track.laps;
   if(car.team.player){
     R.playerPits.push({car,lap:L,sc});
-    if(sc){if(L===R.scStart)R.obs.sc++}
+    if(sc){R.ch.scPit++;if(L===R.scStart)R.obs.sc++}
     else{
       const a=carAhead(car,L-1);
       if(a&&car.ends[L-1]-a.ends[L-1]<3&&!a.box){R.obs.undercut++;car.uc={c:a,lap:L};radio(`Box ${car.drv.code}. Undercut on ${a.drv.code}.`,'me')}
@@ -913,7 +998,7 @@ $('#cards').addEventListener('click',e=>{
   if(b.dataset.mode){car.mode=b.dataset.mode;card.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===car.mode));return}
   if(b.classList.contains('atk')){
     if(car.charges<=0||car.out||(car.boost&&car.boost.lap>car.done))return;
-    const t=b.dataset.t;car.boost={type:t,lap:car.done+1};car.charges--;
+    const t=b.dataset.t;car.boost={type:t,lap:car.done+1};car.charges--;R.ch.boosts++;
     R.fx.push({type:t,car,t0:performance.now()});
     radio(t==='atk'?`${car.drv.name.split(' ')[0]}: Overtake mode. Sending it next lap.`:`${car.drv.name.split(' ')[0]}: Defending. Covering the inside.`,'me');
     renderCards(order());return;
@@ -1074,7 +1159,8 @@ function detectMoves(ord,idxNow){
       if(!passed.length)return;
       const rival=passed.some(o=>o.c.team.rival);
       addXP(15*passed.length+(rival?10:0),rival?'Passes on Corsa Nera':'Overtakes');
-      car.passes+=passed.length;
+      car.passes+=passed.length;if(rival)R.ch.corsaPass++;
+      if(car.boost&&car.boost.type==='atk'&&car.boost.lap>=car.done)R.ch.atkPass++;
       R.fx.push({type:'pass',car,t0:performance.now()});
       callout(`${car.id} P${n+1}`,`Past ${passed.map(o=>o.c.id).join(', ')}${car.boost&&car.boost.type==='atk'&&car.boost.lap>=car.done?' on the attack':''}`,'good');
     }else{
@@ -1176,9 +1262,16 @@ function finishRace(){
   resultRows.forEach((r,i)=>{if(r.team==='kestrel'&&!r.dnf){xlog['Finishing positions']=(xlog['Finishing positions']||0)+(8-i)*8}});
   if(R.player.some(c=>!c.out))xlog['Race complete']=20;
   const ns=stars.filter(Boolean).length;if(ns)xlog['Race goals']=ns*30;
-  const xpTotal=Object.values(xlog).reduce((a,b)=>a+b,0);const xpBefore=META.xp;META.xp+=xpTotal;
+  // Daily challenges: each completed one becomes its own XP row
+  const kFin=resultRows.map((r,i)=>r.team==='kestrel'&&!r.dnf?i:-1).filter(i=>i>=0);
+  const cBest=resultRows.findIndex(r=>r.team==='corsa'&&!r.dnf);
+  const gain=Math.max(-99,...R.player.map(c=>{const i=resultRows.findIndex(r=>r.id===c.id);return resultRows[i].dnf?-99:c.slot-i}));
+  const cctx={...R.ch,passes:R.player.reduce((a,c)=>a+c.passes,0),kFin,cBest,gain};
+  const daily=dailyState(),chDone=[];
+  dailyFor(daily.date).forEach(c=>{if(!daily.done.includes(c.id)&&c.test(cctx)){daily.done.push(c.id);chDone.push(c.id);xlog['Daily: '+c.text]=c.xp}});
+  const xpTotal=Object.values(xlog).reduce((a,b)=>a+b,0);const xpBefore=META.xp;META.xp+=xpTotal;syncUnlocks();
   const newPerks=PERKS.filter(p=>before_stars<p.at&&META.stars>=p.at).map(p=>p.name);
-  S.history.push({track:R.track.name,result:resultRows,obs:o,calderMoves:R.calderMoves,stars,newPerks,xp:{log:xlog,total:xpTotal,before:xpBefore}});
+  S.history.push({track:R.track.name,result:resultRows,obs:o,calderMoves:R.calderMoves,stars,newPerks,challenges:chDone,xp:{log:xlog,total:xpTotal,before:xpBefore}});
   // rivals develop their cars
   for(const t of TEAMS)if(!t.player)S.drift[t.id]-=rnd(0.01,0.06);
   S.race++;S.stage='post';S.offer=S.race<TRACKS.length?pickOffer():null;
@@ -1193,7 +1286,7 @@ function pickOffer(){
 }
 
 /* ---------- Screens ---------- */
-function show(id){['scr-title','scr-pre','scr-race','scr-post'].forEach(s=>$('#'+s).hidden=s!==id);window.scrollTo(0,0);if(R)R.view=id==='scr-race'?'race':'other'}
+function show(id){['scr-title','scr-pre','scr-race','scr-post','scr-rewards'].forEach(s=>$('#'+s).hidden=s!==id);window.scrollTo(0,0);if(R)R.view=id==='scr-race'?'race':'other'}
 function standings(){
   return TEAMS.map(t=>({t,pts:S.teamPts[t.id]||0})).sort((a,b)=>b.pts-a.pts);
 }
@@ -1212,20 +1305,22 @@ function xpPanelHTML(x){
   return `<div class="panel lvl" id="xpPanel"><div class="top"><span class="ln" id="xpLvl">Level ${a.l}</span><span class="small" id="xpRank">${rankOf(a.l)}</span></div>
     <div class="bar"><i id="xpBar" style="transform:scaleX(${(a.rest/a.need).toFixed(3)})"></i></div>
     <div class="top"><span class="small" id="xpNum">${a.rest} / ${a.need} XP</span><b class="mono" style="color:var(--xp)" id="xpGain">+0 XP</b></div>
-    <div>${Object.entries(x.log).filter(([,v])=>v>0).map(([k,v])=>`<div class="xprow"><span>${k}</span><b>+${v}</b></div>`).join('')}</div>
+    <div>${Object.entries(x.log).filter(([,v])=>v>0).map(([k,v])=>`<div class="xprow${k.startsWith('Daily: ')?' ch':''}"><span>${k.startsWith('Daily: ')?'◆ '+k:k}</span><b>+${v}</b></div>`).join('')}</div>
     <div id="xpUp"></div></div>`;
 }
 function animateXP(x){
   const bar=$('#xpBar');if(!bar)return;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const from=x.before,to=x.before+x.total,dur=reduce?0:1600,t0=performance.now()+500;let lastL=levelOf(from).l;
+  const from=x.before,to=x.before+x.total,dur=reduce?0:1600,t0=performance.now()+500;let lastL=levelOf(from).l;const startL=lastL;
   const tick=now=>{
     const k=dur?clamp((now-t0)/dur,0,1):1,e=1-Math.pow(1-k,3);const cur=Math.round(from+(to-from)*e);const lv=levelOf(cur);
     bar.style.transition='none';bar.style.transform=`scaleX(${(lv.rest/lv.need).toFixed(3)})`;
     $('#xpNum').textContent=`${lv.rest} / ${lv.need} XP`;$('#xpGain').textContent=`+${cur-from} XP`;
     if(lv.l>lastL){lastL=lv.l;$('#xpLvl').textContent='Level '+lv.l;$('#xpRank').textContent=rankOf(lv.l);
-      const extra=chargesFor(lv.l)>chargesFor(lv.l-1)?` One more battle boost per race.`:'';
-      $('#xpUp').innerHTML=`<div class="levelup">Level ${lv.l}!</div><p class="small" style="text-align:center;margin:4px 0 0">${rankOf(lv.l)}.${extra}</p>`}
+      const extra=chargesFor(lv.l)>chargesFor(startL)?` ${chargesFor(lv.l)-chargesFor(startL)>1?'More battle boosts':'One more battle boost'} per race.`:'';
+      const un=rewardsAt(startL,lv.l);
+      $('#xpUp').innerHTML=`<div class="levelup">Level ${lv.l}!</div><p class="small" style="text-align:center;margin:4px 0 0">${rankOf(lv.l)}.${extra}</p>`+
+        (un.length?`<p class="unlocks">Unlocked: ${un.map(r=>`<b>${r.name}</b> <span class="small">${RKIND[r.kind].toLowerCase()}</span>`).join(', ')}. Equip it in the Garage.</p>`:'')}
     if(k<1)requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -1234,7 +1329,7 @@ function nextPerk(){return PERKS.find(p=>META.stars<p.at)}
 function careerHTML(noLvl){
   const np=nextPerk();const prev=[...PERKS].reverse().find(p=>META.stars>=p.at);const lo=prev?prev.at:0;
   const lv=levelOf(META.xp);
-  return `${noLvl?'':`<div class="lvl"><div class="top"><span class="ln">Level ${lv.l}</span><span class="title-xp">${rankOf(lv.l)}</span></div><div class="bar"><i style="transform:scaleX(${(lv.rest/lv.need).toFixed(3)})"></i></div><span class="small">${lv.need-lv.rest} XP to level ${lv.l+1}. ${chargesFor(lv.l)} battle boosts per driver.</span></div>`}
+  return `${noLvl?'':`<div class="lvl"><div class="top"><span class="ln">Level ${lv.l}</span><span class="title-xp">${rankOf(lv.l)}</span></div><div><span class="badge">◆ ${rewardOf('badge',META.equip.badge).name}</span></div><div class="bar"><i style="transform:scaleX(${(lv.rest/lv.need).toFixed(3)})"></i></div><span class="small">${lv.need-lv.rest} XP to level ${lv.l+1}. ${chargesFor(lv.l)} battle boosts per driver.</span></div>`}
     <div class="row"><span class="stars">★ ${META.stars}</span><span class="small">Season ${S&&S.race<TRACKS.length&&S.season?S.season:META.seasons+1} · ${META.titles} title${META.titles===1?'':'s'}</span></div>
     ${np?`<div class="bar"><i style="width:${Math.round((META.stars-lo)/(np.at-lo)*100)}%;background:var(--amber)"></i></div>
     <div class="small"><b style="color:var(--fg)">${np.at-META.stars} more star${np.at-META.stars===1?'':'s'}</b> unlocks ${np.name}. ${np.desc}</div>`:'<div class="small">Every career perk unlocked.</div>'}`;
@@ -1257,7 +1352,7 @@ function showPre(){
     ['Soft life',`~${Math.round(TYRES.S.life/(T.wear*playerWear()))} laps`],
   ];
   $('#preTraits').innerHTML=traits.map(([k,v])=>`<div class="trait"><b>${v}</b><span>${k}</span></div>`).join('');
-  $('#preCalder').textContent=calderRead();$('#preGoals').innerHTML=goalsHTML(null);
+  $('#preCalder').textContent=calderRead();$('#preGoals').innerHTML=goalsHTML(null);$('#preDaily').innerHTML=dailyHTML();
   gridCache=makeGrid(T);
   $('#preGrid').innerHTML=gridCache.map((c,i)=>`<div><span class="p mono">${i+1}</span><span class="stripe" style="background:${c.team.color}"></span><span class="${c.team.player?'me':''}">${c.drv.code}</span><span class="small">${c.team.name}</span></div>`).join('');
   const w=T.wear*TEAMS[0].wear*playerWear();
@@ -1348,6 +1443,32 @@ $('#btnNew').addEventListener('click',()=>{
   if(S&&S.race>0&&S.race<TRACKS.length&&!newArmed){newArmed=true;$('#newWarn').hidden=false;$('#btnNew').textContent='Confirm new season';return}
   S=newSeason();save();$('#btnNew').textContent='New season';showPre();
 });
+/* ---------- Garage: level rewards and daily challenges ---------- */
+function showRewards(){
+  const lv=levelOf(META.xp);syncUnlocks();
+  const nextR=LEVEL_REWARDS.filter(r=>r.lvl>lv.l).sort((a,b)=>a.lvl-b.lvl)[0];
+  const sw=r=>r.kind==='badge'?'<span class="sw bd">◆</span>':`<span class="sw${r.kind==='glow'?' ring':''}" style="--c:${r.value||r.sw}"></span>`;
+  const group=k=>`<div class="panel"><div class="label">${RKIND[k]}${k==='accent'?' · car glow, cards and tower':k==='glow'?' · track edge on the map':' · shown with your rank'}</div><div class="rwgrid">${
+    LEVEL_REWARDS.filter(r=>r.kind===k).map(r=>{const ok=isUnlocked(r),on=META.equip[k]===r.id;
+      return `<button class="rw" data-kind="${k}" data-id="${r.id}" aria-pressed="${on}" ${ok?'':'disabled'} aria-label="${r.name}, ${ok?(on?'equipped':'unlocked'):'locked until level '+r.lvl}">${sw(r)}<span>${r.name}<small>${ok?(on?'Equipped':'Tap to equip'):'🔒 Level '+r.lvl}</small></span></button>`}).join('')}</div></div>`;
+  $('#rwWrap').innerHTML=`
+    <div class="round"><span class="label">Garage</span><span class="badge">◆ ${rewardOf('badge',META.equip.badge).name}</span></div>
+    <h1 class="trackname">Rewards</h1>
+    <div class="panel lvl"><div class="top"><span class="ln">Level ${lv.l}</span><span class="title-xp">${rankOf(lv.l)}</span></div>
+      <div class="bar"><i style="transform:scaleX(${(lv.rest/lv.need).toFixed(3)})"></i></div>
+      <span class="small">${lv.rest} / ${lv.need} XP · ${META.xp} total.${nextR?` Level ${nextR.lvl} unlocks ${nextR.name}.`:' Every reward unlocked.'}</span></div>
+    <div class="panel">${dailyHTML()}<span class="small">Resets at midnight. Each pays once a day.</span></div>
+    ${group('accent')}${group('glow')}${group('badge')}
+    <button class="btn ghost" id="btnRwBack">Back to title</button>`;
+  show('scr-rewards');
+}
+$('#rwWrap').addEventListener('click',e=>{
+  const b=e.target.closest('.rw');
+  if(b&&!b.disabled){META.equip[b.dataset.kind]=b.dataset.id;saveMeta();applyEquip();const y=window.scrollY;showRewards();window.scrollTo(0,y);
+    const f=$(`#rwWrap .rw[data-kind="${b.dataset.kind}"][data-id="${b.dataset.id}"]`);if(f)f.focus({preventScroll:true});return}
+  if(e.target.closest('#btnRwBack'))showTitle();
+});
+$('#btnRewards').addEventListener('click',showRewards);
 $('#btnContinue').addEventListener('click',()=>{
   if(S.stage==='post'&&S.offer)showPost(null);else{S.stage='pre';showPre()}
 });
@@ -1377,6 +1498,7 @@ window.__pitwallSim=function(n=20,raceIdx){
 
 /* ---------- Boot ---------- */
 applyLook('glass');
+syncUnlocks();applyEquip();
 if(!S)S=newSeason();
 if(S.stage==='race'){S.stage='pre'} // a race in progress can't be resumed; restart it
 showTitle();
