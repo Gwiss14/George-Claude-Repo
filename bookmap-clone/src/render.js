@@ -31,7 +31,7 @@ export class Renderer {
     T = readTheme(); this.cv = canvas; this.ctx = canvas.getContext('2d'); this.engine = engine;
     this.pxT = 8; this.colW = 3; this.contrast = 1; this.bubble = 1;
     this.viewC = null; this.follow = true; this.paused = false; this.frozenNow = 0;
-    this.mouse = null; this.refLq = 20; this.refTrade = 5; this.dec = decimals(engine.tick);
+    this.mouse = null; this.showProfile = true; this.showFootprint = false; this.fpMs = 30000; this.refLq = 20; this.refTrade = 5; this.dec = decimals(engine.tick);
     this.img = document.createElement('canvas');
   }
   resize() {
@@ -78,7 +78,13 @@ export class Renderer {
         else { d[o] = 14; d[o + 1] = 16; d[o + 2] = 20; d[o + 3] = 255; }
       }
     }
-    this.refLq += (Math.max(8, vmax * 0.6) - this.refLq) * 0.03; // adaptive scale
+    // colour scale follows the liquidity near the touch, not the zoomed window, so zooming never re-saturates the map
+    let nearMax = 1;
+    for (let k = Math.max(0, cols.length - 120); k < cols.length; k++) {
+      const c = cols[k], a = Math.max(0, Math.round(mid) - c.base - 150), b = Math.min(c.lq.length, Math.round(mid) - c.base + 150);
+      for (let j = a; j < b; j++) if (c.lq[j] > nearMax) nearMax = c.lq[j];
+    }
+    this.refLq += (Math.max(8, nearMax * 0.6) - this.refLq) * 0.03;
     ictx.putImageData(id, 0, 0);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, heatW, heatH); ctx.clip();
     ctx.imageSmoothingEnabled = false;
@@ -98,7 +104,7 @@ export class Renderer {
 
     // trade bubbles
     let tmax = 1; const tr = e.trades, tMin = cols[first].t;
-    for (let i = tr.length - 1; i >= 0 && tr[i].t >= tMin; i--) {
+    for (let i = tr.length - 1; !this.showFootprint && i >= 0 && tr[i].t >= tMin; i--) {
       const t = tr[i]; if (t.t > now) continue;
       tmax = Math.max(tmax, t.size);
       const x = xOf(t.t), y = yOf(t.p);
@@ -110,6 +116,65 @@ export class Renderer {
       if (rad > 14) { ctx.fillStyle = T.ink; ctx.font = sans(10, ''); ctx.textAlign = 'center'; ctx.fillText(t.size >= 1000 ? (t.size / 1000).toFixed(1) + 'k' : Math.round(t.size), x, y + 3.5); }
     }
     this.refTrade += (Math.max(2, tmax * 0.25) - this.refTrade) * 0.02;
+    // footprint candles: sell x buy volume at each price, with delta, POC and diagonal imbalances
+    if (this.showFootprint) {
+      const cs = e.footprint(this.fpMs), cw = (this.fpMs / colMs) * colW, gap = Math.min(6, cw * 0.06);
+      let cellMax = 1; for (const c of cs) cellMax = Math.max(cellMax, c.maxCell);
+      this.fpCell = (this.fpCell || cellMax) + (cellMax - (this.fpCell || cellMax)) * 0.05;
+      const text = pxT >= 9 && cw >= 54, h = Math.max(1, pxT - 1);
+      for (const c of cs) {
+        const x0 = xOf(c.t) + gap, w = Math.min(cw, xOf(c.t) + cw - xOf(c.t)) - gap * 2;
+        if (x0 + w < 0 || x0 > heatW) continue;
+        const half = w / 2, up = c.close >= c.open;
+        // wick + body outline
+        ctx.globalAlpha = 0.82; ctx.fillStyle = T.deep; // dark backing so the numbers read over the heatmap
+        ctx.fillRect(x0, yOf(c.high) - pxT / 2, w, (c.high - c.low + 1) * pxT);
+        ctx.strokeStyle = up ? T.ok : T.bad; ctx.lineWidth = 1; ctx.globalAlpha = 0.9;
+        ctx.beginPath(); ctx.moveTo(x0 + half, yOf(c.high) - pxT / 2); ctx.lineTo(x0 + half, yOf(c.low) + pxT / 2); ctx.stroke();
+        for (const [k, r] of c.rows) {
+          const y = yOf(k) - h / 2; if (y < -h || y > heatH) continue;
+          const dn = c.rows.get(k + 1), dd = c.rows.get(k - 1);
+          const floor = Math.max(3, c.maxCell * 0.25); // ignore thin prints
+          const buyImb = r.buy >= floor && r.buy >= 3 * ((dd && dd.sell) || 0), sellImb = r.sell >= floor && r.sell >= 3 * ((dn && dn.buy) || 0);
+          ctx.globalAlpha = 0.12 + 0.55 * Math.min(1, r.sell / this.fpCell);
+          ctx.fillStyle = T.bad; ctx.fillRect(x0, y, half - 1, h);
+          ctx.globalAlpha = 0.12 + 0.55 * Math.min(1, r.buy / this.fpCell);
+          ctx.fillStyle = T.ok; ctx.fillRect(x0 + half + 1, y, half - 1, h);
+          if (sellImb || buyImb) { ctx.globalAlpha = 1; ctx.lineWidth = 1; ctx.strokeStyle = sellImb ? T.bad : T.ok; ctx.strokeRect(sellImb ? x0 + 0.5 : x0 + half + 1.5, y + 0.5, half - 2, h - 1); }
+          if (text) {
+            ctx.globalAlpha = 1; ctx.font = mono(9, sellImb || buyImb ? 'bold ' : ''); ctx.fillStyle = T.ink;
+            ctx.textAlign = 'right'; ctx.fillText(Math.round(r.sell), x0 + half - 4, y + h - 2);
+            ctx.textAlign = 'left'; ctx.fillText(Math.round(r.buy), x0 + half + 4, y + h - 2);
+          }
+        }
+        ctx.globalAlpha = 1; ctx.textAlign = 'left';
+        ctx.lineWidth = 1.5; ctx.strokeStyle = T.cool; ctx.strokeRect(x0 + 0.5, yOf(c.poc) - h / 2 + 0.5, w - 1, h - 1); // point of control
+        const delta = c.buy - c.sell; ctx.font = mono(10, 'bold '); ctx.textAlign = 'center';
+        ctx.fillStyle = delta >= 0 ? T.ok : T.bad; ctx.fillText((delta >= 0 ? '+' : '') + Math.round(delta), x0 + half, Math.max(12, yOf(c.high) - pxT / 2 - 5));
+        ctx.textAlign = 'left';
+      }
+    }
+
+    // volume profile: traded volume by price on the right edge of the heatmap
+    if (this.showProfile) {
+      const pf = e.profile();
+      if (pf.poc !== null) {
+        const maxW = Math.min(120, heatW * 0.22), unit = maxW / pf.max, h = Math.max(1, pxT - 1);
+        for (const [k, r] of pf.rows) {
+          const y = yOf(k) - h / 2; if (y < -h || y > heatH) continue;
+          const inVA = k >= pf.val && k <= pf.vah, wSell = r.sell * unit, wBuy = r.buy * unit;
+          ctx.globalAlpha = inVA ? 0.75 : 0.35;
+          ctx.fillStyle = T.bad; ctx.fillRect(heatW - wSell, y, wSell, h);
+          ctx.fillStyle = T.ok; ctx.fillRect(heatW - wSell - wBuy, y, wBuy, h);
+        }
+        ctx.globalAlpha = 0.7; ctx.strokeStyle = T.cool; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(0, yOf(pf.poc)); ctx.lineTo(heatW, yOf(pf.poc)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.globalAlpha = 0.25; ctx.fillStyle = T.cool;
+        ctx.fillRect(heatW - maxW - 8, yOf(pf.vah) - pxT / 2, maxW + 8, (pf.vah - pf.val + 1) * pxT); ctx.globalAlpha = 1;
+        ctx.fillStyle = T.cool; ctx.font = mono(10, ''); ctx.textAlign = 'right';
+        ctx.fillText('POC ' + this.fmt(pf.poc), heatW - 6, yOf(pf.poc) - 4); ctx.textAlign = 'left';
+      }
+    }
     ctx.restore(); ctx.textAlign = 'left';
 
     // ---- price axis (right of heatmap)
