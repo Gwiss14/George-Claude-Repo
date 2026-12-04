@@ -16,7 +16,7 @@ Hamilton P3 in FP1, Norris P8, Russell sat it out for Vesti. Early days. But Lew
 
 https://x.com/F1/status/2128799690590404763
 
-## 3. Six in a row at Yas Marina (quotes @F1 classification)
+## 3. WITHDRAWN, DO NOT POST (wrong stat: Verstappen has five Abu Dhabi wins, not six in a row). Six in a row at Yas Marina (quotes @F1 classification)
 Max has won the last six races at Yas Marina. Six. 2020 through 2025, different cars, different rules, same result.
 
 New regs this year and he's top of FP1 again. At some point it's not the car, it's the bloke. Anyone betting against seven on Sunday?
