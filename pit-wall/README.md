@@ -54,6 +54,10 @@ Pool: pass 3 cars; pass a Corsa Nera car; win an attack boost (pass while attack
 
 Seven booster types (Attack, Defend, ERS burst, Slipstream, Tyre saver, Fresh grip, Rapid stop) live in a team inventory that carries over every race and season. Each driver card shows three booster cards picked for the moment (Attack/Defend when wheel to wheel). After every race you pick one of three booster packs. Per-race uses per driver grow with your level. The Garage (title, pre-race and post-race) shows the stock.
 
+## Race views
+
+The camera button on the race screen switches between the track map and a chase cam behind either Kestrel: a pseudo-3D road that bends with the real circuit, the cars ahead placed by their real gap, a mirror for the car behind and a duel bar against the nearest Corsa Nera car. Design cues (head-to-head focus, quick in-race calls) were drawn from mobile race-management games; the view and art are original.
+
 ## Look
 
 Glass: frosted panels over a painted night map of each circuit, cyan accent by default (change it in the Garage), Outfit type.
