@@ -18,7 +18,7 @@ One name in both. Everyone else gets a good hour and a bad hour, Max just turns 
 https://x.com/F1/status/2128854382791860479
 
 ## 3. Who looks in trouble (quotes @F1 Stroll radio)
-'No power' and a crawl back to the pits in the only session run at race time. Aston gave up FP1 with both race drivers benched for rookies.
+'No power' and a crawl back to the pits in the only session run at race time. Aston gave up FP1 with both race drivers benched for stand-ins.
 
 That's a team heading into qualifying with barely any running. Who else looks in trouble? I'd say Ferrari.
 
