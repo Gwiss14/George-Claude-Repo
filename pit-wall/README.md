@@ -50,6 +50,10 @@ Three challenges a day, picked from the date so everyone gets the same set on th
 
 Pool: pass 3 cars; pass a Corsa Nera car; win an attack boost (pass while attacking); make an undercut work; both cars in the top 5; beat Calder's best car; pit under the safety car; finish on the podium; use no boosts and finish top 5; gain 3 places from the grid with one driver.
 
+## Boosters
+
+Seven booster types (Attack, Defend, ERS burst, Slipstream, Tyre saver, Fresh grip, Rapid stop) live in a team inventory that carries over every race and season. Each driver card shows three booster cards picked for the moment (Attack/Defend when wheel to wheel). After every race you pick one of three booster packs. Per-race uses per driver grow with your level. The Garage (title, pre-race and post-race) shows the stock.
+
 ## Look
 
 Glass: frosted panels over a painted night map of each circuit, cyan accent by default (change it in the Garage), Outfit type.

@@ -236,6 +236,30 @@ body[data-look="glass"] .title::before{background:linear-gradient(180deg,rgba(60
 .atk{min-height:44px;border-radius:var(--r2);border:1px solid color-mix(in srgb,var(--hot) 70%,transparent);background:color-mix(in srgb,var(--hot) 22%,transparent);color:var(--fg);font-family:var(--display);font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:pulse 1.1s ease-in-out infinite}
 .atk.def{border-color:color-mix(in srgb,var(--kestrel) 60%,transparent);background:color-mix(in srgb,var(--kestrel) 16%,transparent)}
 .atk:disabled{animation:none;opacity:.72}
+.boosts{display:grid;gap:4px}
+.bcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.bcard{min-height:52px;padding:4px 2px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--fg) 6%,transparent);color:var(--fg);display:grid;place-items:center;gap:0;font-family:var(--display);line-height:1.05;transition:transform .12s ease-out,opacity .2s}
+.bcard b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bcard small{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.bcard.hot{border-color:color-mix(in srgb,var(--hot) 70%,transparent);background:color-mix(in srgb,var(--hot) 22%,transparent);animation:pulse 1.1s ease-in-out infinite}
+.bcard.cool{border-color:color-mix(in srgb,var(--kestrel) 60%,transparent);background:color-mix(in srgb,var(--kestrel) 14%,transparent)}
+.bcard.on{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 20%,transparent)}
+.bcard.on small{color:var(--amber)}
+.bcard:active{transform:scale(.95)}
+.bcard:disabled{opacity:.45;animation:none}
+.bcard.on:disabled{opacity:1}
+.packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pack{min-height:150px;padding:12px 8px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(160deg,color-mix(in srgb,var(--kestrel) 14%,transparent),color-mix(in srgb,var(--xp) 12%,transparent));color:var(--fg);display:grid;align-content:start;gap:6px;text-align:left;transition:transform .15s ease-out}
+.pack .q{font-family:var(--display);font-weight:800;font-size:28px;color:var(--kestrel);line-height:1}
+.pack b{font-family:var(--display);font-size:16px}
+.pack span{font-size:12px;color:var(--dim)}
+.pack[aria-pressed="true"]{border-color:var(--kestrel);box-shadow:0 0 0 2px var(--kestrel) inset;transform:translateY(-4px)}
+.pack:disabled{opacity:.5}
+.inv{display:grid;gap:6px}
+.inv div{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line)}
+.inv div:first-child{border-top:0}
+.inv b{font-family:var(--mono);font-size:18px;color:var(--kestrel);grid-row:span 2}
+.inv span{font-size:12px;color:var(--dim)}
 @keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--hot) 25%,transparent)}}
 .charges{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:center}
 .charges b{color:var(--hot)}
@@ -344,6 +368,7 @@ body[data-look="glass"] .title::before{background:linear-gradient(180deg,rgba(60
       <div id="prePicks" class="startpick"></div>
       <div class="advice" id="preAdvice"></div>
     </div>
+    <button class="btn ghost" id="btnPreGarage">Garage: customise and boosters</button>
     <button class="btn primary" id="btnStart">Lights out</button>
   </div>
 </section>
@@ -419,7 +444,24 @@ const RANKS=['Junior strategist','Strategist','Senior strategist','Race engineer
 const xpNeed=l=>150+75*(l-1); // XP to go from level l to l+1
 function levelOf(xp){let l=1,rest=xp||0;while(rest>=xpNeed(l)){rest-=xpNeed(l);l++}return {l,rest,need:xpNeed(l)}}
 const rankOf=l=>RANKS[Math.min(RANKS.length-1,Math.floor((l-1)/2))];
-const chargesFor=l=>Math.min(6,3+Math.floor((l-1)/3)); // battle boosts per driver per race
+const chargesFor=l=>Math.min(6,3+Math.floor((l-1)/3)); // boosters each driver may use per race
+/* Boosters: a team inventory that carries over races and seasons. Earned as card packs after every race. */
+const BOOSTERS={
+  atk:{name:'Attack',short:'Attack',desc:'Much better odds of passing the car ahead next lap. Extra tyre wear.',w:3},
+  def:{name:'Defend',short:'Defend',desc:'Much harder to pass next lap. Costs a little time.',w:3},
+  ers:{name:'ERS burst',short:'ERS',desc:'0.6 s quicker next lap.',w:2},
+  slip:{name:'Slipstream',short:'Tow',desc:'Easier overtakes for the next 3 laps.',w:2},
+  tyre:{name:'Tyre saver',short:'Saver',desc:'40% less tyre wear for the next 4 laps, no pace lost.',w:2},
+  grip:{name:'Fresh grip',short:'Grip',desc:'Wipes about 3 laps of wear off your tyres right now.',w:1},
+  pit:{name:'Rapid stop',short:'Pit',desc:'Your next stop is 2 s quicker and never slow.',w:1},
+};
+const BKEYS=Object.keys(BOOSTERS);
+function boostInv(){if(!META.boosts){META.boosts={atk:4,def:4,ers:2,slip:1,tyre:2,grip:1,pit:1};saveMeta()}for(const k of BKEYS)if(META.boosts[k]==null)META.boosts[k]=0;return META.boosts}
+function makePacks(){
+  const pool=[];BKEYS.forEach(k=>{for(let i=0;i<BOOSTERS[k].w;i++)pool.push(k)});
+  const out=[];while(out.length<3){const k=pool[Math.floor(Math.random()*pool.length)];if(out.some(p=>p.k===k))continue;out.push({k,n:BOOSTERS[k].w>=3?3:BOOSTERS[k].w===2?2:Math.random()<0.5?1:2})}
+  return out;
+}
 /* Level rewards: cosmetic only, so race balance is untouched. Equipped choices live in META.equip. */
 const LEVEL_REWARDS=[
   {lvl:1,kind:'accent',id:'cyan',name:'Kestrel cyan',value:null,sw:'#7df9ff'},
@@ -844,7 +886,8 @@ function computeLap(car){
     const cmp=car.box;car.box=null;let slow=false;
     let stop=2.3+rnd(0,0.7)-(car.team.player?0.5*S.upgrades.crew:0);
     const slowP=car.team.player?Math.max(0.02,0.06-0.02*S.upgrades.crew):0.06;
-    if(Math.random()<slowP){stop+=rnd(2,4);slow=true}
+    if(car.eff&&car.eff.pit){stop=Math.max(1.6,stop-2);car.eff.pit=false}
+    else if(Math.random()<slowP){stop+=rnd(2,4);slow=true}
     pitExtra=(sc?T.pitLoss*0.45:T.pitLoss)+stop;
     recordPit(car,L,sc,cmp,slow);
     car.tyre=cmp;car.wear=0;car.age=0;car.used.add(cmp);car.stops++;car.lastPit=L;
@@ -853,9 +896,11 @@ function computeLap(car){
   const md=car.team.player?MODES[car.mode]:MODES.std;
   let raw=T.base+teamPace(car)+car.drv.skill+tyreTime(car.tyre,car.wear)+(N-L)*0.035+md.pace+rnd(-0.22,0.22);
   if(L===1)raw+=rnd(0,0.9)-(car.team.player?0.5*S.upgrades.launch:0);
-  if(sc&&car.boost&&car.boost.lap===L){car.charges++;car.boost=null}
+  if(sc&&car.boost&&car.boost.lap===L){car.charges++;if(car.team.player){boostInv()[car.boost.type]++;saveMeta()}car.boost=null}
+  const ef=car.eff||{};if(sc&&ef.ers===L){car.charges++;boostInv().ers++;saveMeta();ef.ers=null}
+  const ersOn=ef.ers===L,slipOn=ef.slip&&L>=ef.slip[0]&&L<=ef.slip[1],saverOn=ef.tyre&&L>=ef.tyre[0]&&L<=ef.tyre[1];
   const atk=car.boost&&car.boost.lap===L&&car.boost.type==='atk',def=car.boost&&car.boost.lap===L&&car.boost.type==='def';
-  if(atk)raw-=0.25;if(def)raw+=0.15;
+  if(atk)raw-=0.25;if(def)raw+=0.15;if(ersOn)raw-=0.6;
   let end,road;
   if(sc){
     raw=T.base*1.4;
@@ -874,7 +919,7 @@ function computeLap(car){
       else{
         const delta=c.rawL[L]-raw;
         const cDef=c.boost&&c.boost.lap===L&&c.boost.type==='def';
-        ch=clamp(0.15+(delta-T.overtake)*0.9+(c.pit[L]>0?0.35:0)+(L===1?0.15:0)+(car.team.player?0.12*S.upgrades.power:0)+(atk?0.38:0)-(cDef?0.38:0),0.03,0.95);
+        ch=clamp(0.15+(delta-T.overtake)*0.9+(c.pit[L]>0?0.35:0)+(L===1?0.15:0)+(car.team.player?0.12*S.upgrades.power:0)+(atk?0.38:0)+(slipOn?0.2:0)-(cDef?0.38:0),0.03,0.95);
       }
       if(Math.random()<ch){if(tent>c.ends[L]-0.15)tent=c.ends[L]-0.15-rnd(0,0.2)}
       else{tent=c.ends[L]+0.3+rnd(0,0.4);break}
@@ -883,7 +928,7 @@ function computeLap(car){
     end=tent;road=end-pitExtra;
   }
   car.ends[L]=end;car.pit[L]=pitExtra;car.rawL[L]=raw;car.road[L]=road;car.done=L;car.age++;
-  car.wear+=T.wear*md.wear*wearMult(car)*(sc?0.35:1)*(atk?1.6:1);
+  car.wear+=T.wear*md.wear*wearMult(car)*(sc?0.35:1)*(atk?1.6:1)*(saverOn?0.6:1);
   R.onLap[L].push(car);R.last[L]=car;
 }
 
@@ -980,7 +1025,7 @@ function setupRaceUI(){
       <div class="c-gaps mono"><span class="ga"></span><span class="gb"></span></div>
       <div class="c-tyre"><span class="chip"></span><span class="tl mono"></span><div class="bar"><i></i></div></div>
       <div class="seg" role="group" aria-label="Driver mode">${Object.entries(MODES).map(([k,m])=>`<button data-mode="${k}" aria-pressed="${k==='std'}">${m.label}</button>`).join('')}</div>
-      <div class="cslot"><div class="battle" hidden><button class="atk" data-t="atk"></button><span class="charges"></span></div><button class="orders" hidden></button></div>
+      <div class="cslot"><div class="boosts"><div class="bcards">${[0,1,2].map(k=>`<button class="bcard" data-b=""><b></b><small></small></button>`).join('')}</div><span class="charges"></span></div><button class="orders" hidden></button></div>
       <div class="boxzone"></div>
       <div class="c-plan"></div>`;
     cards.appendChild(el);cardEls.push(el);renderBoxZone(i);
@@ -1005,12 +1050,8 @@ $('#cards').addEventListener('click',e=>{
   const card=e.target.closest('.card');if(!card||!R)return;const i=+card.dataset.i,car=R.player[i];
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.mode){car.mode=b.dataset.mode;card.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===car.mode));return}
-  if(b.classList.contains('atk')){
-    if(car.charges<=0||gone(car)||(car.boost&&car.boost.lap>car.done))return;
-    const t=b.dataset.t;car.boost={type:t,lap:car.done+1};car.charges--;R.ch.boosts++;
-    R.fx.push({type:t,car,t0:performance.now()});
-    radio(t==='atk'?`${car.drv.name.split(' ')[0]}: Overtake mode. Sending it next lap.`:`${car.drv.name.split(' ')[0]}: Defending. Covering the inside.`,'me');
-    renderCards(order());return;
+  if(b.classList.contains('bcard')){
+    if(b.disabled||!b.dataset.b)return;useBoost(car,b.dataset.b);renderCards(order());return;
   }
   if(b.classList.contains('orders')){
     const mate=R.player[1-i];R.swap=mate;radio(`${car.drv.name.split(' ')[0]}, let ${mate.drv.name.split(' ')[0]} through. Team order.`,'me');b.hidden=true;return;
@@ -1070,19 +1111,15 @@ function renderCards(ord){
   R.player.forEach((car,i)=>{
     const el=cardEls[i];const idx=ord.findIndex(o=>o.c===car);
     el.querySelector('.c-pos').textContent=gone(car)?'OUT':'P'+(idx+1);
-    // wheel-to-wheel: attack the car ahead or defend from the one behind
-    const bt=el.querySelector('.battle'),ab=bt.querySelector('.atk');car.battle=null;
+    // boosters: three cards picked for the moment (attack/defend when wheel to wheel)
+    car.battle=null;
     const me=ord[idx],live=!gone(car)&&car.done<N-0&&!me.a.inPit&&!me.a.pre&&!isSCNow();
     let mode=null,foe=null;
     if(live&&idx>0){const a=ord[idx-1];const g=+gapText(car,a.c);if(!a.a.inPit&&!a.a.out&&a.c.team!==car.team&&g>0&&g<1.2){mode='atk';foe=a.c}}
     if(live&&!mode&&idx<ord.length-1){const b=ord[idx+1];const g=+gapText(b.c,car);if(!b.a.inPit&&!b.a.out&&b.c.team!==car.team&&g>0&&g<1.0){mode='def';foe=b.c}}
     const armed=car.boost&&car.boost.lap>car.done;
-    if(mode||armed){
-      car.battle=foe;bt.hidden=false;
-      if(armed){ab.textContent=car.boost.type==='atk'?'Attack armed':'Defending';ab.disabled=true;ab.className='atk'+(car.boost.type==='def'?' def':'')}
-      else{ab.dataset.t=mode;ab.className='atk'+(mode==='def'?' def':'');ab.textContent=mode==='atk'?`Attack ${foe.id}`:`Defend from ${foe.id}`;ab.disabled=car.charges<=0}
-      bt.querySelector('.charges').innerHTML=`<b>${car.charges}</b> left`;
-    }else bt.hidden=true;
+    if(mode||armed)car.battle=foe;
+    renderBoostCards(el,car,live,armed?car.boost.type:mode,foe);
     const ahead=idx>0?ord[idx-1].c:null,behind=idx<ord.length-1?ord[idx+1].c:null;
     el.querySelector('.ga').textContent=ahead?`▲ ${gapText(car,ahead)||'–'} ${ahead.id}`:'▲ Leading';
     el.querySelector('.gb').textContent=behind?`▼ ${gapText(behind,car)||'–'} ${behind.id}`:'▼ –';
@@ -1094,7 +1131,7 @@ function renderCards(ord){
     const ob=el.querySelector('.orders');const mate=R.player[1-i];
     const mi=ord.findIndex(o=>o.c===mate);
     const showOrder=!mate.out&&!car.out&&mi===idx+1&&R.swap!==mate&&car.done<N-1&&Math.abs(+gapText(mate,car))<1.5;
-    if(showOrder){ob.hidden=false;ob.textContent=`Let ${mate.id} through`;el.querySelector('.battle').hidden=true}else ob.hidden=true;
+    const bx=el.querySelector('.boosts');if(showOrder){ob.hidden=false;ob.textContent=`Let ${mate.id} through`;bx.hidden=true}else{ob.hidden=true;bx.hidden=false}
   });
 }
 function renderRadio(){
@@ -1154,6 +1191,44 @@ function drawRace(ord,ts=performance.now()){
       ctx.strokeStyle=`rgba(${col},${(1-kk)*0.9})`;ctx.lineWidth=side*0.01*(1-kk)+1;ctx.stroke();
     }
   }
+}
+function boostActive(car,k){
+  const e=car.eff||{},L=car.done+1;
+  if(k==='atk'||k==='def')return car.boost&&car.boost.lap>car.done&&car.boost.type===k;
+  if(k==='ers')return e.ers===L;
+  if(k==='slip')return e.slip&&e.slip[1]>=L;
+  if(k==='tyre')return e.tyre&&e.tyre[1]>=L;
+  if(k==='pit')return !!e.pit;
+  return false;
+}
+function renderBoostCards(el,car,live,battle,foe){
+  const inv=boostInv();const N=R.track.laps;
+  let opts=battle==='atk'?['atk','slip','ers']:battle==='def'?['def','ers','tyre']:['tyre','pit','grip'];
+  if(!battle&&car.used.size>=2&&car.done>N-8)opts=['ers','slip','tyre'];
+  const can=!gone(car)&&car.done<N-1&&car.charges>0;
+  el.querySelectorAll('.bcard').forEach((b,i)=>{
+    const k=opts[i],on=boostActive(car,k);const needLive=k==='atk'||k==='def'||k==='ers'||k==='slip';
+    b.dataset.b=k;b.className='bcard'+(on?' on':k==='atk'&&battle==='atk'?' hot':k==='def'&&battle==='def'?' cool':'');
+    b.disabled=on||!can||inv[k]<=0||(needLive&&!live)||(k==='atk'&&battle!=='atk')||(k==='def'&&battle!=='def')||(car.boost&&car.boost.lap>car.done&&(k==='atk'||k==='def'));
+    b.querySelector('b').textContent=k==='atk'&&foe&&battle==='atk'?`Attack ${foe.id}`:k==='def'&&foe&&battle==='def'?`Defend ${foe.id}`:BOOSTERS[k].short;
+    b.querySelector('small').textContent=on?'Active':`×${inv[k]}`;
+    b.setAttribute('aria-label',`${BOOSTERS[k].name}: ${BOOSTERS[k].desc} ${inv[k]} left.`);
+  });
+  el.querySelector('.charges').innerHTML=gone(car)?'':`<b>${car.charges}</b> uses left`;
+}
+function useBoost(car,k){
+  const inv=boostInv();if(inv[k]<=0||car.charges<=0)return;
+  const L=car.done+1,first=car.drv.name.split(' ')[0];car.eff=car.eff||{};
+  if(k==='atk'||k==='def')car.boost={type:k,lap:L};
+  else if(k==='ers')car.eff.ers=L;
+  else if(k==='slip')car.eff.slip=[L,L+2];
+  else if(k==='tyre')car.eff.tyre=[L,L+3];
+  else if(k==='pit')car.eff.pit=true;
+  else if(k==='grip')car.wear=Math.max(0,car.wear-3*R.track.wear);
+  inv[k]--;car.charges--;R.ch.boosts++;saveMeta();
+  R.fx.push({type:k==='def'||k==='tyre'||k==='grip'?'def':'atk',car,t0:performance.now()});
+  const say={atk:`${first}: Overtake mode. Sending it next lap.`,def:`${first}: Defending. Covering the inside.`,ers:`${first}: Full deploy next lap.`,slip:`${first}: Tucking into the tow.`,tyre:`${first}: Managing the tyres. Lift and coast.`,grip:`${first}: Grip's come back. Tyres feel fresh.`,pit:`Crew: Rapid stop ready for ${car.id}.`};
+  radio(say[k],'me');
 }
 /* Who moved since the last UI tick, and was it a real on-track pass? */
 function detectMoves(ord,idxNow){
@@ -1284,7 +1359,7 @@ function finishRace(){
   S.history.push({track:R.track.name,result:resultRows,obs:o,calderMoves:R.calderMoves,stars,newPerks,challenges:chDone,xp:{log:xlog,total:xpTotal,before:xpBefore}});
   // rivals develop their cars
   for(const t of TEAMS)if(!t.player)S.drift[t.id]-=rnd(0.01,0.04);
-  S.race++;S.stage='post';S.offer=S.race<TRACKS.length?pickOffer():null;
+  S.race++;S.stage='post';S.offer=S.race<TRACKS.length?pickOffer():null;S.packs=makePacks();S.packTaken=null;
   if(S.race>=TRACKS.length){META.seasons++;const stf=TEAMS.map(t=>({t,p:S.teamPts[t.id]||0})).sort((a,b)=>b.p-a.p);if(stf[0].t.player)META.titles++}
   saveMeta();save();
   setTimeout(()=>showPost(before),1600);
@@ -1339,7 +1414,7 @@ function nextPerk(){return PERKS.find(p=>META.stars<p.at)}
 function careerHTML(noLvl){
   const np=nextPerk();const prev=[...PERKS].reverse().find(p=>META.stars>=p.at);const lo=prev?prev.at:0;
   const lv=levelOf(META.xp);
-  return `${noLvl?'':`<div class="lvl"><div class="top"><span class="ln">Level ${lv.l}</span><span class="title-xp">${rankOf(lv.l)}</span></div><div><span class="badge">◆ ${rewardOf('badge',META.equip.badge).name}</span></div><div class="bar"><i style="transform:scaleX(${(lv.rest/lv.need).toFixed(3)})"></i></div><span class="small">${lv.need-lv.rest} XP to level ${lv.l+1}. ${chargesFor(lv.l)} battle boosts per driver.</span></div>`}
+  return `${noLvl?'':`<div class="lvl"><div class="top"><span class="ln">Level ${lv.l}</span><span class="title-xp">${rankOf(lv.l)}</span></div><div><span class="badge">◆ ${rewardOf('badge',META.equip.badge).name}</span></div><div class="bar"><i style="transform:scaleX(${(lv.rest/lv.need).toFixed(3)})"></i></div><span class="small">${lv.need-lv.rest} XP to level ${lv.l+1}. ${chargesFor(lv.l)} booster uses per driver per race.</span></div>`}
     <div class="row"><span class="stars">★ ${META.stars}</span><span class="small">Season ${S&&S.race<TRACKS.length&&S.season?S.season:META.seasons+1} · ${META.titles} title${META.titles===1?'':'s'}</span></div>
     ${np?`<div class="bar"><i style="width:${Math.round((META.stars-lo)/(np.at-lo)*100)}%;background:var(--amber)"></i></div>
     <div class="small"><b style="color:var(--fg)">${np.at-META.stars} more star${np.at-META.stars===1?'':'s'}</b> unlocks ${np.name}. ${np.desc}</div>`:'<div class="small">Every career perk unlocked.</div>'}`;
@@ -1381,7 +1456,7 @@ $('#prePicks').addEventListener('click',e=>{
 $('#btnStart').addEventListener('click',()=>{
   startRace(gridCache,picks);S.stage='race';
   show('scr-race');setupRaceUI();
-  radio(`${R.track.laps} laps at ${R.track.name}. ${R.player[0].charges} attack or defend boosts per driver.`,'');
+  radio(`${R.track.laps} laps at ${R.track.name}. ${BKEYS.reduce((a,k)=>a+boostInv()[k],0)} boosters in stock, ${R.player[0].charges} uses per driver.`,'');
   startLights();
   rafT=0;requestAnimationFrame(frame);
 });
@@ -1424,6 +1499,13 @@ function showPost(before){
       ${lines.length?`<p class="small" style="margin:0">${lines.join(' ')}</p>`:''}
       <p class="small" style="margin:0">The higher a bar, the more likely Corsa Nera are to counter that move next race.</p>
     </div>`;
+  if(S.packs){
+    const inv=boostInv();
+    html+=`<div class="panel"><div class="label">Booster pack: pick one card</div><div class="packs" id="packs">
+      ${S.packs.map((p,i)=>`<button class="pack" data-i="${i}" aria-pressed="${S.packTaken===i}" ${S.packTaken!=null?'disabled':''}><span class="q">+${p.n}</span><b>${BOOSTERS[p.k].name}</b><span>${BOOSTERS[p.k].desc}</span><span>You have ${inv[p.k]}</span></button>`).join('')}
+      </div><span class="small">Boosters you don't use carry over to every race and every season.</span></div>`;
+  }
+  html+=`<button class="btn ghost" id="btnGarage">Garage: customise and boosters</button>`;
   if(!last&&S.offer){
     html+=`<div class="panel"><div class="label">Pick one upgrade</div><div class="upgrades" id="upgs">
       ${S.offer.map(k=>`<button class="upg" data-k="${k}" aria-pressed="false"><b>${UPGRADES[k].name}</b><span class="mono small">${S.upgrades[k]}/${UPGRADES[k].max}</span><span>${UPGRADES[k].desc}</span></button>`).join('')}
@@ -1435,9 +1517,14 @@ function showPost(before){
   if(h.xp)animateXP(h.xp);
   let chosen=null;
   const upgs=$('#upgs');
-  if(upgs)upgs.addEventListener('click',e=>{const b=e.target.closest('.upg');if(!b)return;chosen=b.dataset.k;upgs.querySelectorAll('.upg').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#btnNext').disabled=false});
-  const nx=$('#btnNext');if(nx)nx.addEventListener('click',()=>{if(!chosen)return;S.upgrades[chosen]++;S.offer=null;S.stage='pre';save();showPre()});
-  const ag=$('#btnAgain');if(ag)ag.addEventListener('click',()=>{S=newSeason();save();showPre()});
+  const ready=()=>{const nb=$('#btnNext');if(nb)nb.disabled=!(chosen&&(S.packTaken!=null||!S.packs))};
+  if(upgs)upgs.addEventListener('click',e=>{const b=e.target.closest('.upg');if(!b)return;chosen=b.dataset.k;upgs.querySelectorAll('.upg').forEach(x=>x.setAttribute('aria-pressed',x===b));ready()});
+  const pk=$('#packs');if(pk)pk.addEventListener('click',e=>{const b=e.target.closest('.pack');if(!b||S.packTaken!=null)return;const i=+b.dataset.i,p=S.packs[i];
+    boostInv()[p.k]+=p.n;S.packTaken=i;saveMeta();save();
+    pk.querySelectorAll('.pack').forEach(x=>{x.setAttribute('aria-pressed',x===b);x.disabled=true});b.querySelector('span:last-child').textContent=`You have ${META.boosts[p.k]}`;ready()});
+  $('#btnGarage').addEventListener('click',()=>showRewards('scr-post'));
+  const nx=$('#btnNext');if(nx)nx.addEventListener('click',()=>{if(!chosen||(S.packs&&S.packTaken==null))return;S.packs=null;S.upgrades[chosen]++;S.offer=null;S.stage='pre';save();showPre()});
+  const ag=$('#btnAgain');if(ag)ag.addEventListener('click',()=>{if(S.packs&&S.packTaken==null){const p=S.packs[0];boostInv()[p.k]+=p.n;saveMeta()}S=newSeason();save();showPre()});
   const hm=$('#btnHome');if(hm)hm.addEventListener('click',showTitle);
 }
 
@@ -1454,8 +1541,10 @@ $('#btnNew').addEventListener('click',()=>{
   S=newSeason();save();$('#btnNew').textContent='New season';showPre();
 });
 /* ---------- Garage: level rewards and daily challenges ---------- */
-function showRewards(){
-  const lv=levelOf(META.xp);syncUnlocks();
+let rwBack='scr-title';
+function showRewards(from){
+  if(typeof from==='string')rwBack=from;
+  const lv=levelOf(META.xp);syncUnlocks();const inv=boostInv();
   const nextR=LEVEL_REWARDS.filter(r=>r.lvl>lv.l).sort((a,b)=>a.lvl-b.lvl)[0];
   const sw=r=>r.kind==='badge'?'<span class="sw bd">◆</span>':`<span class="sw${r.kind==='glow'?' ring':''}" style="--c:${r.value||r.sw}"></span>`;
   const group=k=>`<div class="panel"><div class="label">${RKIND[k]}${k==='accent'?' · car glow, cards and tower':k==='glow'?' · track edge on the map':' · shown with your rank'}</div><div class="rwgrid">${
@@ -1468,17 +1557,20 @@ function showRewards(){
       <div class="bar"><i style="transform:scaleX(${(lv.rest/lv.need).toFixed(3)})"></i></div>
       <span class="small">${lv.rest} / ${lv.need} XP · ${META.xp} total.${nextR?` Level ${nextR.lvl} unlocks ${nextR.name}.`:' Every reward unlocked.'}</span></div>
     <div class="panel">${dailyHTML()}<span class="small">Resets at midnight. Each pays once a day.</span></div>
+    <div class="panel"><div class="label">Boosters · ${BKEYS.reduce((a,k)=>a+inv[k],0)} in stock, kept across seasons</div><div class="inv">${BKEYS.map(k=>`<div><b>${inv[k]}</b><strong>${BOOSTERS[k].name}</strong><span>${BOOSTERS[k].desc}</span></div>`).join('')}</div>
+      <span class="small">Each driver can use ${chargesFor(lv.l)} per race. Win more as card packs after every race.</span></div>
     ${group('accent')}${group('glow')}${group('badge')}
-    <button class="btn ghost" id="btnRwBack">Back to title</button>`;
+    <button class="btn ghost" id="btnRwBack">${rwBack==='scr-post'?'Back to race result':rwBack==='scr-pre'?'Back to race setup':'Back to title'}</button>`;
   show('scr-rewards');
 }
 $('#rwWrap').addEventListener('click',e=>{
   const b=e.target.closest('.rw');
   if(b&&!b.disabled){META.equip[b.dataset.kind]=b.dataset.id;saveMeta();applyEquip();const y=window.scrollY;showRewards();window.scrollTo(0,y);
     const f=$(`#rwWrap .rw[data-kind="${b.dataset.kind}"][data-id="${b.dataset.id}"]`);if(f)f.focus({preventScroll:true});return}
-  if(e.target.closest('#btnRwBack'))showTitle();
+  if(e.target.closest('#btnRwBack')){if(rwBack==='scr-title')showTitle();else show(rwBack)}
 });
-$('#btnRewards').addEventListener('click',showRewards);
+$('#btnRewards').addEventListener('click',()=>showRewards('scr-title'));
+$('#btnPreGarage').addEventListener('click',()=>showRewards('scr-pre'));
 $('#btnContinue').addEventListener('click',()=>{
   if(S.stage==='post'&&S.offer)showPost(null);else{S.stage='pre';showPre()}
 });
