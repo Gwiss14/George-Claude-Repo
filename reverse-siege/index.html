@@ -1,0 +1,704 @@
+<title>Reverse Siege</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a war-table board with the army muster below it, and the warlord's dossier beside it (stacked on phones). One deliberate dark look. */
+:root{
+  --ground:#111512; --panel:#191f1a; --panel-2:#20271f; --line:#2e382f;
+  --ink:#ebe5d4; --muted:#9ba393; --brass:#e3a73b; --brass-dim:#6f5523;
+  --enemy:#cf4f3f; --frost:#82c8e3; --ok:#86c26f;
+  --display:'Saira Condensed','Arial Narrow',sans-serif;
+  --body:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:14px}
+body{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 28px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.42}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:14px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(28px,5vw,40px);letter-spacing:.04em;text-transform:uppercase;margin:0;line-height:1}
+h1 span{color:var(--brass)}
+.meta{display:flex;gap:14px;font-family:var(--mono);color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.meta b{color:var(--ink);font-weight:500}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+.boardcol{display:grid;gap:10px;min-width:0}
+.board{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#161c17}
+canvas{display:block;width:100%;aspect-ratio:900/540;max-width:100%;touch-action:manipulation}
+.hud{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+.hud .grow{flex:1 1 200px;display:flex;align-items:center;gap:10px;min-width:0}
+.bar{flex:1;height:8px;background:var(--panel-2);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--enemy);transition:width .2s}
+.label{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:13px;color:var(--muted)}
+.chipbtn{background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:4px 10px;font-family:var(--mono);font-size:12px}
+.controls{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;display:grid;gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lanes{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.lanes button{background:transparent;border:0;padding:7px 14px;font-family:var(--display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:14px;color:var(--muted)}
+.lanes button+button{border-left:1px solid var(--line)}
+.lanes button[aria-checked="true"]{background:var(--brass);color:#1a1408}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.unit{background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:8px;text-align:left;display:grid;grid-template-columns:22px 1fr;gap:2px 8px;align-items:center}
+.unit:hover:not(:disabled){border-color:var(--brass-dim)}
+.unit svg{grid-row:span 2}
+.unit .n{font-weight:600}
+.unit .c{font-family:var(--mono);font-size:12px;color:var(--brass)}
+.unit .d{grid-column:1/-1;font-size:12px;color:var(--muted);line-height:1.35;margin-top:4px}
+.queue{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;align-items:center;padding:6px;border:1px dashed var(--line);border-radius:5px}
+.queue .empty{color:var(--muted);font-size:13px;padding:0 4px}
+.q{display:inline-flex;align-items:center;gap:5px;background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:3px 7px 3px 5px;font-size:12px}
+.q small{font-family:var(--mono);color:var(--muted)}
+.q:hover:not(:disabled){border-color:var(--enemy)}
+.actions{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.gold{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.gold b{color:var(--brass);font-weight:500}
+.btn{background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:9px 14px}
+.primary{background:var(--brass);border-color:var(--brass);color:#1a1408;font-family:var(--display);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:16px;padding:8px 20px}
+.dossier{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:16px;min-width:0}
+.warlord h2{font-family:var(--display);font-weight:800;font-size:26px;text-transform:uppercase;letter-spacing:.04em;margin:2px 0 0;color:var(--enemy);line-height:1.05}
+.warlord .epithet{color:var(--muted);font-size:13px}
+.speech{border-left:2px solid var(--enemy);padding:2px 0 2px 10px;display:grid;gap:6px;font-style:italic;line-height:1.45}
+.read{display:grid;gap:6px}
+.read .r{display:grid;grid-template-columns:62px 1fr 34px;gap:8px;align-items:center;font-size:12px}
+.read .r span:last-child{font-family:var(--mono);color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.read .bar{height:6px}
+.read .bar i{background:var(--brass)}
+.fort{font-size:13px;color:var(--muted);line-height:1.6}
+.fort b{color:var(--ink);font-weight:500}
+.scout{background:var(--panel-2);border-radius:5px;padding:9px 10px;font-size:13px;line-height:1.45}
+.scout b{color:var(--brass)}
+details{font-size:13px;line-height:1.5;color:var(--muted)}
+details summary{cursor:pointer;color:var(--ink)}
+details ul{padding-left:18px;margin:8px 0 0}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,13,11,.78);padding:12px}
+.report{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;max-width:420px;width:100%;display:grid;gap:10px;max-height:100%;overflow:auto}
+.report h3{font-family:var(--display);font-weight:800;font-size:30px;text-transform:uppercase;letter-spacing:.04em;margin:0;line-height:1}
+.report table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.report th,.report td{text-align:left;padding:4px 0;border-bottom:1px solid var(--line)}
+.report td:not(:first-child),.report th:not(:first-child){text-align:right;font-family:var(--mono)}
+.report p{margin:0;color:var(--muted);line-height:1.45}
+@media (max-width:520px){.report h3{font-size:24px}.report{padding:12px}}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Reverse <span>Siege</span></h1>
+    <div class="meta"><span>Siege <b id="runLabel">1</b></span><span>Record <b id="recordLabel">0–0</b></span></div>
+  </header>
+
+  <main class="layout">
+    <section class="boardcol">
+      <div class="board">
+        <canvas id="cv" width="900" height="540" aria-label="Battlefield: three lanes lead from your spawn on the left to the enemy core on the right"></canvas>
+        <div class="overlay" id="overlay" hidden>
+          <div class="report" id="report"></div>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="grow"><span class="label">Enemy core</span><div class="bar"><i id="coreBar" style="width:100%"></i></div><span id="coreTxt">20/20</span></div>
+        <span id="phaseTxt" class="label">Planning</span>
+        <button class="chipbtn" id="speedBtn" type="button">Speed 1×</button>
+      </div>
+
+      <div class="controls">
+        <div class="row">
+          <span class="label">Send down</span>
+          <div class="lanes" role="radiogroup" aria-label="Lane" id="lanes"></div>
+        </div>
+        <div class="units" id="units"></div>
+        <div>
+          <div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="label">Marching order</span><span class="label" style="text-transform:none;letter-spacing:0">Tap a unit to remove it</span></div>
+          <div class="queue" id="queue"></div>
+        </div>
+        <div class="actions">
+          <span class="gold">War chest <b id="goldTxt">0</b> / <span id="goldMax">0</span> gold</span>
+          <div class="row">
+            <button class="btn" id="clearBtn" type="button">Clear</button>
+            <button class="primary" id="launchBtn" type="button">Launch siege</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="dossier">
+      <div class="warlord">
+        <div class="label">Defending warlord</div>
+        <h2 id="wlName">—</h2>
+        <div class="epithet" id="wlEpithet"></div>
+      </div>
+      <div class="speech" id="speech"></div>
+      <div>
+        <div class="label" style="margin-bottom:8px">What it has learned about you</div>
+        <div class="read" id="read"></div>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:6px">Fortress this siege</div>
+        <div class="fort" id="fort"></div>
+      </div>
+      <div class="scout" id="scout" hidden></div>
+      <details>
+        <summary>How to play</summary>
+        <ul>
+          <li>Pick a lane, then tap units to add them to the marching order. They deploy in that order.</li>
+          <li>Tap a tower on the board to see its range. Tap a lane to select it.</li>
+          <li>Deal 20 damage to the core to win. The warlord rebuilds after every siege and counters what you did.</li>
+          <li>Ballistae hit ground and air. Mortars splash ground. Frost Wards slow ground. Skyspikes only hit air.</li>
+          <li>Each warlord has a habit you can exploit. Watch how it builds.</li>
+        </ul>
+      </details>
+      <button class="btn" id="resetBtn" type="button">Face a new warlord</button>
+    </aside>
+  </main>
+</div>
+
+<script>
+(() => {
+'use strict';
+const W = 900, H = 540;
+const CORE = { x: 852, y: 270 };
+const CORE_MAX = 20;
+const LANE_NAMES = ['North', 'Centre', 'South'];
+const BUCKET_NAMES = ['North', 'Centre', 'South', 'Gate'];
+
+const LANES = [
+  { pts: [[20,80],[220,80],[300,140],[480,140],[560,60],[700,60],[790,170],[852,270]] },
+  { pts: [[20,270],[200,270],[260,330],[440,330],[500,250],[680,250],[740,270],[852,270]] },
+  { pts: [[20,460],[220,460],[300,400],[480,400],[560,480],[700,480],[790,370],[852,270]] },
+];
+
+const UNITS = {
+  grunt:  { name: 'Grunt',  cost: 10, hp: 50,  speed: 46,  core: 1, desc: 'Cheap and steady.' },
+  tank:   { name: 'Ram',    cost: 35, hp: 300, speed: 26,  core: 4, desc: 'Soaks fire. Slow.' },
+  runner: { name: 'Runner', cost: 15, hp: 38,  speed: 100, core: 1, desc: 'Fast, fragile.' },
+  sapper: { name: 'Sapper', cost: 30, hp: 75,  speed: 40,  core: 2, desc: 'Blows up the first tower it reaches.' },
+  flyer:  { name: 'Wyvern', cost: 25, hp: 70,  speed: 62,  core: 2, air: true, desc: 'Flies straight at the core.' },
+};
+const TOWERS = {
+  arrow:  { name: 'Ballista',   cost: 40, range: 115, dmg: 9,  rate: 0.55, hits: 'both',   hp: 80 },
+  cannon: { name: 'Mortar',     cost: 70, range: 105, dmg: 22, rate: 1.5,  hits: 'ground', hp: 110, splash: 42 },
+  frost:  { name: 'Frost Ward', cost: 50, range: 90,  dmg: 3,  rate: 0.7,  hits: 'ground', hp: 80 },
+  aa:     { name: 'Skyspike',   cost: 55, range: 150, dmg: 26, rate: 0.9,  hits: 'air',    hp: 80 },
+};
+const WARLORDS = [
+  { name: 'Marshal Vey', epithet: 'Keeper of the Ninth Gate', quirk: 'gate',
+    taunt: 'No army has ever reached my gate. Yours will not be the first.',
+    hint: 'Vey pours a third of every fortress into the gate. The lanes are thinner than they look. Bring enough to survive the gate itself: Rams, or Sappers to open it.' },
+  { name: 'The Frost Abbess', epithet: 'She who stills the march', quirk: 'frost',
+    taunt: 'Everything slows down eventually.',
+    hint: 'The Abbess loves Frost Wards, and Frost cannot touch the sky. She is slow to raise Skyspikes. Wyverns are your friend here.' },
+  { name: 'Old Grieve', epithet: 'Remembers only yesterday', quirk: 'mirror',
+    taunt: 'I only need to see a trick once.',
+    hint: 'Grieve walls off whatever you used last siege and strips the rest. Switch lanes every time and you hit his empty side.' },
+  { name: 'Captain Sorrel', epithet: 'Builds by the book', quirk: 'spread',
+    taunt: 'Every lane held equally. Every lane holds.',
+    hint: 'Sorrel splits towers evenly across lanes, whatever you do. Throw everything down one lane and you face a third of the fortress.' },
+];
+
+// ---------- geometry ----------
+for (const l of LANES) {
+  l.segs = []; let tot = 0;
+  for (let i = 0; i < l.pts.length - 1; i++) {
+    const a = l.pts[i], b = l.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    l.segs.push({ a, b, len, start: tot }); tot += len;
+  }
+  l.total = tot;
+}
+function posAt(l, d) {
+  if (d <= 0) return { x: l.pts[0][0], y: l.pts[0][1] };
+  for (const s of l.segs) {
+    if (d <= s.start + s.len) { const t = (d - s.start) / s.len; return { x: s.a[0] + (s.b[0] - s.a[0]) * t, y: s.a[1] + (s.b[1] - s.a[1]) * t }; }
+  }
+  const p = l.pts[l.pts.length - 1]; return { x: p[0], y: p[1] };
+}
+function distToSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+  let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0; t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+}
+function distToLane(px, py, l) { let m = 1e9; for (const s of l.segs) m = Math.min(m, distToSeg(px, py, s.a[0], s.a[1], s.b[0], s.b[1])); return m; }
+
+const SLOTS = [];
+function addSlot(x, y, bucket) {
+  if (x < 40 || x > W - 22 || y < 24 || y > H - 24) return;
+  for (const l of LANES) if (distToLane(x, y, l) < 30) return;
+  if (Math.hypot(x - CORE.x, y - CORE.y) < 58) return;
+  for (const s of SLOTS) if (Math.hypot(s.x - x, s.y - y) < 44) return;
+  SLOTS.push({ id: SLOTS.length, x, y, bucket });
+}
+LANES.forEach((l, i) => {
+  let side = 1;
+  for (let d = 110; d < l.total - 120; d += 56) {
+    const p = posAt(l, d), q = posAt(l, d + 2), dx = q.x - p.x, dy = q.y - p.y, n = Math.hypot(dx, dy) || 1;
+    addSlot(p.x - dy / n * 44 * side, p.y + dx / n * 44 * side, i);
+    side = -side;
+  }
+});
+for (let a = 90; a <= 270; a += 18) {
+  for (const r of [80, 120]) addSlot(CORE.x + Math.cos(a * Math.PI / 180) * r, CORE.y + Math.sin(a * Math.PI / 180) * r, 3);
+}
+
+// ---------- memory ----------
+const KEY = 'reverse-siege-v1';
+function freshMem(prev) {
+  let w = Math.floor(Math.random() * WARLORDS.length);
+  if (prev != null && WARLORDS.length > 1) while (w === prev) w = Math.floor(Math.random() * WARLORDS.length);
+  return { warlord: w, run: 1, wins: 0, losses: 0, laneThreat: [1/3, 1/3, 1/3],
+    typeThreat: { grunt: .2, tank: .2, runner: .2, sapper: .2, flyer: .2 }, last: null, lastQueue: null };
+}
+let mem = null;
+try { mem = JSON.parse(localStorage.getItem(KEY)); } catch (e) { mem = null; }
+if (!mem || !mem.typeThreat || !WARLORDS[mem.warlord]) mem = freshMem();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* storage unavailable */ } }
+
+const playerGold = () => 260 + 15 * (mem.run - 1);
+const aiGold = () => 220 + 60 * mem.wins + 20 * (mem.run - 1);
+
+// ---------- state ----------
+const G = { phase: 'plan', towers: [], units: [], fx: [], queue: [], spawnQ: [], spawnT: 0, coreHp: CORE_MAX,
+  speed: 1, selLane: 1, selTower: null, intel: [], stats: null, uid: 0 };
+
+function norm(a) { const s = a.reduce((x, y) => x + y, 0) || 1; return a.map(x => x / s); }
+function pickWeighted(entries) { // [[key, weight]]
+  const tot = entries.reduce((s, e) => s + Math.max(0, e[1]), 0);
+  if (tot <= 0) return entries[0] && entries[0][0];
+  let r = Math.random() * tot;
+  for (const [k, w] of entries) { r -= Math.max(0, w); if (r <= 0) return k; }
+  return entries[entries.length - 1][0];
+}
+
+// ---------- the warlord builds ----------
+function buildFortress() {
+  const w = WARLORDS[mem.warlord];
+  let budget = aiGold();
+  let lw = mem.laneThreat.slice();
+  if (w.quirk === 'mirror' && mem.last) lw = mem.last.laneShare.map(x => x * x + 0.0001);
+  if (w.quirk === 'spread') lw = [1, 1, 1];
+  lw = norm(norm(lw).map(x => (w.quirk === 'mirror' ? 0.04 : 0.15) + x));
+  const gateShare = w.quirk === 'gate' ? 0.34 : 0.12;
+  const targets = [...lw.map(x => x * (1 - gateShare) * budget), gateShare * budget];
+
+  const t = mem.typeThreat, amp = w.quirk === 'spread' ? 1.6 : 1;
+  const tw = {
+    arrow:  0.30 + amp * (0.4 * t.tank + 0.3 * t.runner + 0.25 * t.flyer),
+    cannon: 0.22 + amp * (0.7 * t.grunt + 0.3 * t.sapper + 0.2 * t.tank),
+    frost:  0.15 + amp * (0.7 * t.runner + 0.4 * t.tank),
+    aa:     0.02 + amp * (1.5 * t.flyer),
+  };
+  if (w.quirk === 'frost') { tw.frost *= 2.4; tw.aa *= 0.35; }
+
+  const spent = [0, 0, 0, 0], towers = [], used = new Set();
+  const cheapest = Math.min(...Object.values(TOWERS).map(x => x.cost));
+  let guard = 200;
+  while (budget >= cheapest && guard-- > 0) {
+    const order = [0, 1, 2, 3].filter(b => SLOTS.some(s => s.bucket === b && !used.has(s.id)))
+      .sort((a, b) => (targets[b] - spent[b]) - (targets[a] - spent[a]));
+    if (!order.length) break;
+    const b = order[0];
+    const type = pickWeighted(Object.entries(tw).filter(([k]) => TOWERS[k].cost <= budget));
+    if (!type) break;
+    const free = SLOTS.filter(s => s.bucket === b && !used.has(s.id));
+    // Prefer slots in the middle of a lane (more path in range); gate slots any.
+    free.sort((p, q) => (b === 3 ? Math.random() - .5 : Math.abs(p.x - 470) - Math.abs(q.x - 470) + (Math.random() - .5) * 160));
+    const slot = free[0];
+    used.add(slot.id);
+    const T = TOWERS[type];
+    towers.push({ type, x: slot.x, y: slot.y, bucket: b, hp: T.hp, max: T.hp, cd: Math.random() * T.rate, angle: Math.PI, dead: false });
+    budget -= T.cost; spent[b] += T.cost;
+  }
+  return towers;
+}
+
+function intelLines() {
+  const w = WARLORDS[mem.warlord], L = mem.last, out = [];
+  if (!L) return [w.taunt];
+  out.push(L.win ? 'You broke my core once. I have raised the walls.' : 'Again? Bring something new.');
+  const top = L.laneShare.indexOf(Math.max(...L.laneShare));
+  if (w.quirk === 'spread') out.push('Every lane gets its fair share. That is how wars are won.');
+  else if (L.laneShare[top] > 0.5) out.push(`You leaned on the ${LANE_NAMES[top]} lane. It is walled now.`);
+  const ts = L.typeShare;
+  if (ts.flyer > 0.25) out.push(w.quirk === 'frost' ? 'Wyverns. How tiresome.' : 'Your wyverns will find the sky full of spikes.');
+  else if (ts.tank > 0.35) out.push('Rams are slow. Slow things freeze.');
+  else if (ts.runner > 0.35) out.push('Fast feet, thin skin. I have laid frost.');
+  else if (ts.grunt > 0.45) out.push('A crowd is just a target for my mortars.');
+  else if (ts.sapper > 0.3) out.push('Your sappers cost me towers. Not this time.');
+  return out.slice(0, 3);
+}
+
+function newRound() {
+  G.towers = buildFortress();
+  G.units = []; G.fx = []; G.spawnQ = []; G.coreHp = CORE_MAX; G.selTower = null;
+  G.intel = intelLines();
+  G.phase = 'plan';
+  // Keep the last army as a starting point, trimmed to the war chest.
+  let q = mem.lastQueue ? mem.lastQueue.slice() : [
+    { type: 'tank', lane: 0 }, { type: 'sapper', lane: 0 }, { type: 'grunt', lane: 0 }, { type: 'grunt', lane: 0 }, { type: 'grunt', lane: 0 },
+    { type: 'tank', lane: 0 }, { type: 'grunt', lane: 0 }, { type: 'grunt', lane: 0 }, { type: 'grunt', lane: 0 },
+    { type: 'runner', lane: 0 }, { type: 'runner', lane: 0 }, { type: 'runner', lane: 0 },
+    { type: 'flyer', lane: 1 }, { type: 'flyer', lane: 1 },
+  ];
+  while (queueCost(q) > playerGold()) q.pop();
+  G.queue = q;
+  overlay.hidden = true;
+  renderUI();
+}
+
+const queueCost = q => q.reduce((s, u) => s + UNITS[u.type].cost, 0);
+
+// ---------- battle ----------
+function launch() {
+  if (G.phase !== 'plan' || !G.queue.length) return;
+  mem.lastQueue = G.queue.slice(); save();
+  G.phase = 'battle'; G.selTower = null;
+  G.spawnQ = G.queue.slice(); G.spawnT = 0;
+  G.stats = { sentCost: [0, 0, 0], sentCount: [0, 0, 0], sentType: {}, leak: [0, 0, 0], leakType: {}, destroyed: 0, killed: 0 };
+  renderUI();
+}
+
+function spawn(item) {
+  const U = UNITS[item.type], l = LANES[item.lane], start = { x: l.pts[0][0], y: l.pts[0][1] };
+  const total = U.air ? Math.hypot(CORE.x - start.x, CORE.y - start.y) : l.total;
+  G.units.push({ id: G.uid++, type: item.type, lane: item.lane, d: 0, total, hp: U.hp, max: U.hp, slowT: 0,
+    air: !!U.air, x: start.x, y: start.y, sx: start.x, sy: start.y, j: (Math.random() - .5) * 10 });
+  const st = G.stats; st.sentCost[item.lane] += U.cost; st.sentCount[item.lane]++;
+  st.sentType[item.type] = (st.sentType[item.type] || 0) + U.cost;
+}
+
+function fx(o) { G.fx.push(Object.assign({ t: 0 }, o)); }
+
+function damageTower(t, dmg) {
+  if (t.dead) return;
+  t.hp -= dmg;
+  if (t.hp <= 0) { t.dead = true; G.stats.destroyed++; fx({ kind: 'ring', x: t.x, y: t.y, r0: 6, r1: 34, max: .5, color: '227,167,59' }); }
+}
+
+function step(dt) {
+  if (G.phase !== 'battle') return;
+  G.spawnT -= dt;
+  if (G.spawnQ.length && G.spawnT <= 0) { spawn(G.spawnQ.shift()); G.spawnT = 0.5; }
+
+  for (const u of G.units) {
+    if (u.hp <= 0) continue;
+    const U = UNITS[u.type];
+    u.slowT -= dt;
+    u.d += U.speed * (u.slowT > 0 ? 0.5 : 1) * dt;
+    if (u.air) { const t = Math.min(1, u.d / u.total); u.x = u.sx + (CORE.x - u.sx) * t; u.y = u.sy + (CORE.y - u.sy) * t; }
+    else { const p = posAt(LANES[u.lane], u.d); u.x = p.x; u.y = p.y; }
+    if (u.d >= u.total) {
+      u.hp = 0; u.arrived = true;
+      G.coreHp -= U.core; G.stats.leak[u.lane] += U.core; G.stats.leakType[u.type] = (G.stats.leakType[u.type] || 0) + U.core;
+      fx({ kind: 'ring', x: CORE.x, y: CORE.y, r0: 20, r1: 52, max: .45, color: '227,167,59' });
+      continue;
+    }
+    if (u.type === 'sapper') {
+      const hit = G.towers.find(t => !t.dead && Math.hypot(t.x - u.x, t.y - u.y) < 46);
+      if (hit) {
+        u.hp = 0; u.exploded = true;
+        fx({ kind: 'ring', x: u.x, y: u.y, r0: 8, r1: 64, max: .55, color: '255,190,90' });
+        for (const t of G.towers) if (Math.hypot(t.x - u.x, t.y - u.y) < 62) damageTower(t, 90);
+      }
+    }
+  }
+
+  for (const t of G.towers) {
+    if (t.dead) continue;
+    const T = TOWERS[t.type];
+    t.cd -= dt;
+    if (t.cd > 0) continue;
+    let best = null, bp = -1;
+    for (const u of G.units) {
+      if (u.hp <= 0) continue;
+      if (T.hits === 'ground' && u.air) continue;
+      if (T.hits === 'air' && !u.air) continue;
+      if (Math.hypot(u.x - t.x, u.y - t.y) > T.range) continue;
+      const p = u.d / u.total; if (p > bp) { bp = p; best = u; }
+    }
+    if (!best) { t.cd = 0.05; continue; }
+    t.cd = T.rate;
+    t.angle = Math.atan2(best.y - t.y, best.x - t.x);
+    if (t.type === 'cannon') {
+      for (const u of G.units) if (u.hp > 0 && !u.air && Math.hypot(u.x - best.x, u.y - best.y) < T.splash) u.hp -= T.dmg;
+      fx({ kind: 'line', x1: t.x, y1: t.y, x2: best.x, y2: best.y, max: .15, color: '207,79,63', w: 3 });
+      fx({ kind: 'ring', x: best.x, y: best.y, r0: 4, r1: T.splash, max: .35, color: '207,79,63' });
+    } else if (t.type === 'frost') {
+      for (const u of G.units) if (u.hp > 0 && !u.air && Math.hypot(u.x - best.x, u.y - best.y) < 28) { u.hp -= T.dmg; u.slowT = 1.6; }
+      fx({ kind: 'line', x1: t.x, y1: t.y, x2: best.x, y2: best.y, max: .2, color: '130,200,227', w: 2 });
+    } else {
+      best.hp -= T.dmg;
+      fx({ kind: 'line', x1: t.x, y1: t.y, x2: best.x, y2: best.y, max: .1, color: t.type === 'aa' ? '130,200,227' : '235,229,212', w: t.type === 'aa' ? 2.5 : 1.5 });
+    }
+  }
+
+  for (const u of G.units) if (u.hp <= 0 && !u.arrived && !u.exploded && !u.counted) { u.counted = true; G.stats.killed++; fx({ kind: 'ring', x: u.x, y: u.y, r0: 2, r1: 12, max: .3, color: '235,229,212' }); }
+  G.units = G.units.filter(u => u.hp > 0);
+  for (const f of G.fx) f.t += dt;
+  G.fx = G.fx.filter(f => f.t < f.max);
+
+  if (G.coreHp <= 0) { G.coreHp = 0; finish(true); }
+  else if (!G.spawnQ.length && !G.units.length) finish(false);
+}
+
+function finish(win) {
+  const st = G.stats;
+  G.phase = 'report';
+  const ls = norm([0, 1, 2].map(i => st.sentCost[i] + 10 * st.leak[i]));
+  const raw = {}; for (const k in UNITS) raw[k] = (st.sentType[k] || 0) + 10 * (st.leakType[k] || 0);
+  const tot = Object.values(raw).reduce((a, b) => a + b, 0) || 1;
+  const ts = {}; for (const k in UNITS) ts[k] = raw[k] / tot;
+  mem.laneThreat = mem.laneThreat.map((v, i) => v * 0.35 + ls[i] * 0.65);
+  for (const k in UNITS) mem.typeThreat[k] = mem.typeThreat[k] * 0.35 + ts[k] * 0.65;
+  mem.last = { laneShare: ls, typeShare: ts, win };
+  if (win) mem.wins++; else mem.losses++;
+  mem.run++;
+  save();
+  showReport(win, st);
+  renderUI();
+}
+
+// ---------- UI ----------
+const $ = id => document.getElementById(id);
+const overlay = $('overlay');
+
+function glyph(type) {
+  const c = '#e3a73b';
+  const g = {
+    grunt: `<circle cx="11" cy="11" r="6" fill="${c}"/>`,
+    tank: `<rect x="3" y="4" width="16" height="14" rx="2" fill="${c}"/>`,
+    runner: `<path d="M4 18 L11 3 L18 18 Z" fill="${c}"/>`,
+    sapper: `<circle cx="11" cy="11" r="7" fill="${c}"/><circle cx="11" cy="11" r="2.6" fill="#191f1a"/>`,
+    flyer: `<path d="M2 15 L11 5 L20 15 L11 11 Z" fill="${c}"/>`,
+  }[type];
+  return `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">${g}</svg>`;
+}
+
+function renderUI() {
+  const planning = G.phase === 'plan';
+  $('runLabel').textContent = mem.run;
+  $('recordLabel').textContent = `${mem.wins}–${mem.losses}`;
+  const w = WARLORDS[mem.warlord];
+  $('wlName').textContent = w.name;
+  $('wlEpithet').textContent = w.epithet;
+  $('speech').innerHTML = G.intel.map(s => `<div>“${s}”</div>`).join('');
+
+  $('lanes').innerHTML = LANE_NAMES.map((n, i) => `<button type="button" role="radio" aria-checked="${G.selLane === i}" data-lane="${i}" ${planning ? '' : 'disabled'}>${n}</button>`).join('');
+
+  const spent = queueCost(G.queue), max = playerGold();
+  $('goldTxt').textContent = max - spent; $('goldMax').textContent = max;
+  $('units').innerHTML = Object.entries(UNITS).map(([k, U]) =>
+    `<button type="button" class="unit" data-unit="${k}" ${planning && spent + U.cost <= max ? '' : 'disabled'}>${glyph(k)}<span class="n">${U.name}</span><span class="c">${U.cost}g</span><span class="d">${U.desc}</span></button>`).join('');
+
+  $('queue').innerHTML = G.queue.length ? G.queue.map((q, i) =>
+    `<button type="button" class="q" data-q="${i}" ${planning ? '' : 'disabled'} aria-label="Remove ${UNITS[q.type].name} from ${LANE_NAMES[q.lane]}">${glyph(q.type)}${UNITS[q.type].name}<small>${LANE_NAMES[q.lane][0]}</small></button>`).join('')
+    : '<span class="empty">No units yet. Pick a lane and tap units above.</span>';
+
+  $('launchBtn').disabled = !planning || !G.queue.length;
+  $('clearBtn').disabled = !planning || !G.queue.length;
+  $('phaseTxt').textContent = planning ? 'Planning' : G.phase === 'battle' ? 'Siege under way' : 'Siege over';
+
+  // What the AI has learned
+  const lt = mem.laneThreat, tt = mem.typeThreat;
+  const rows = LANE_NAMES.map((n, i) => [n, lt[i]]).concat(Object.keys(UNITS).map(k => [UNITS[k].name, tt[k]]));
+  $('read').innerHTML = rows.map(([n, v], i) => `${i === 3 ? '<div style="height:4px"></div>' : ''}<div class="r"><span>${n}</span><div class="bar"><i style="width:${Math.round(v * 100)}%"></i></div><span>${Math.round(v * 100)}%</span></div>`).join('');
+
+  // Fortress summary
+  const byB = [0, 0, 0, 0], byT = {};
+  for (const t of G.towers) { byB[t.bucket]++; byT[t.type] = (byT[t.type] || 0) + 1; }
+  $('fort').innerHTML = BUCKET_NAMES.map((n, i) => `${n} <b>${byB[i]}</b>`).join(' · ') + '<br>' +
+    Object.keys(TOWERS).map(k => `${TOWERS[k].name} <b>${byT[k] || 0}</b>`).join(' · ') +
+    `<br>Warlord's budget <b>${aiGold()}</b> gold`;
+
+  const scout = $('scout');
+  if (mem.run >= 4 && mem.losses >= 2) { scout.hidden = false; scout.innerHTML = `<b>Scout's note.</b> ${w.hint}`; }
+  else scout.hidden = true;
+  updateHud();
+}
+
+function updateHud() {
+  $('coreBar').style.width = (G.coreHp / CORE_MAX * 100) + '%';
+  $('coreTxt').textContent = `${Math.max(0, G.coreHp)}/${CORE_MAX}`;
+}
+
+function showReport(win, st) {
+  const rows = [0, 1, 2].map(i => `<tr><td>${LANE_NAMES[i]}</td><td>${st.sentCount[i]}</td><td>${st.leak[i]}</td></tr>`).join('');
+  $('report').innerHTML = `
+    <div class="label">${win ? 'Victory' : 'Defeat'}</div>
+    <h3 style="color:${win ? 'var(--brass)' : 'var(--enemy)'}">${win ? 'Core breached' : 'Siege repelled'}</h3>
+    <p>${win ? `You dealt the full ${CORE_MAX} damage.` : `You dealt ${CORE_MAX - G.coreHp} of ${CORE_MAX} damage.`} ${st.destroyed} tower${st.destroyed === 1 ? '' : 's'} destroyed, ${st.killed} unit${st.killed === 1 ? '' : 's'} lost.</p>
+    <table><thead><tr><th>Lane</th><th>Sent</th><th>Core dmg</th></tr></thead><tbody>${rows}</tbody></table>
+    <p>${WARLORDS[mem.warlord].name} has studied this siege and will rebuild.</p>
+    <button type="button" class="primary" id="nextBtn">Next fortress</button>`;
+  overlay.hidden = false;
+  $('nextBtn').addEventListener('click', newRound);
+  $('nextBtn').focus({ preventScroll: true });
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lane != null) { G.selLane = +b.dataset.lane; renderUI(); }
+  else if (b.dataset.unit) { if (G.phase === 'plan' && queueCost(G.queue) + UNITS[b.dataset.unit].cost <= playerGold()) { G.queue.push({ type: b.dataset.unit, lane: G.selLane }); renderUI(); } }
+  else if (b.dataset.q != null) { G.queue.splice(+b.dataset.q, 1); renderUI(); }
+});
+$('launchBtn').addEventListener('click', launch);
+$('clearBtn').addEventListener('click', () => { G.queue = []; renderUI(); });
+$('speedBtn').addEventListener('click', () => { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1; $('speedBtn').textContent = `Speed ${G.speed}×`; });
+$('resetBtn').addEventListener('click', () => { mem = freshMem(mem.warlord); save(); newRound(); });
+
+// ---------- canvas ----------
+const cv = $('cv'), ctx = cv.getContext('2d');
+let scale = 1;
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  scale = (r.width || W) * dpr / W;
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+}
+window.addEventListener('resize', resize);
+
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  let best = null, bd = 26;
+  for (const t of G.towers) { const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; best = t; } }
+  if (best) { G.selTower = G.selTower === best ? null : best; return; }
+  G.selTower = null;
+  if (G.phase === 'plan') {
+    let li = -1, ld = 32;
+    LANES.forEach((l, i) => { const d = distToLane(x, y, l); if (d < ld) { ld = d; li = i; } });
+    if (li >= 0) { G.selLane = li; renderUI(); }
+  }
+});
+
+function lanePath(l) { ctx.beginPath(); l.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); }
+
+function drawTower(t) {
+  const T = TOWERS[t.type];
+  if (t.dead) {
+    ctx.strokeStyle = 'rgba(155,163,147,.45)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(t.x - 7, t.y - 7); ctx.lineTo(t.x + 7, t.y + 7); ctx.moveTo(t.x + 7, t.y - 7); ctx.lineTo(t.x - 7, t.y + 7); ctx.stroke();
+    return;
+  }
+  ctx.fillStyle = '#2a1d1a'; ctx.strokeStyle = '#cf4f3f'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(t.x, t.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.translate(t.x, t.y);
+  if (t.type === 'arrow') {
+    ctx.rotate(t.angle); ctx.fillStyle = '#ebe5d4'; ctx.fillRect(-5, -5, 10, 10); ctx.fillRect(0, -1.5, 13, 3);
+  } else if (t.type === 'cannon') {
+    ctx.fillStyle = '#cf4f3f'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a1d1a'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+  } else if (t.type === 'frost') {
+    ctx.fillStyle = '#82c8e3'; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(7, 0); ctx.lineTo(0, 9); ctx.lineTo(-7, 0); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillStyle = '#82c8e3'; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(8, 7); ctx.lineTo(-8, 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2a1d1a'; ctx.fillRect(-1.5, -3, 3, 8);
+  }
+  ctx.restore();
+  if (t.hp < t.max) bar(t.x, t.y + 19, 24, t.hp / t.max, '#cf4f3f');
+}
+
+function bar(x, y, w, f, col) {
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - w / 2, y, w, 3);
+  ctx.fillStyle = col; ctx.fillRect(x - w / 2, y, w * Math.max(0, f), 3);
+}
+
+function drawUnit(u) {
+  const x = u.x + (u.air ? 0 : u.j * 0.6), y = u.y + (u.air ? 0 : u.j * 0.6);
+  const col = u.slowT > 0 ? '#bfe3f0' : '#e3a73b';
+  ctx.fillStyle = col;
+  if (u.type === 'grunt') { ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill(); }
+  else if (u.type === 'tank') { ctx.fillRect(x - 9, y - 8, 18, 16); ctx.fillStyle = '#6f5523'; ctx.fillRect(x - 5, y - 4, 10, 8); }
+  else if (u.type === 'runner') { ctx.beginPath(); ctx.moveTo(x + 7, y); ctx.lineTo(x - 5, y - 5); ctx.lineTo(x - 5, y + 5); ctx.closePath(); ctx.fill(); }
+  else if (u.type === 'sapper') { ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#cf4f3f'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill(); }
+  else {
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x + 4, y + 12, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
+    const a = Math.atan2(CORE.y - u.sy, CORE.x - u.sx);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -9); ctx.lineTo(-2, 0); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  bar(x, y - 14, 18, u.hp / u.max, '#86c26f');
+}
+
+function draw() {
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.fillStyle = '#161c17'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(235,229,212,.035)'; ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  LANES.forEach((l, i) => {
+    const sel = G.phase === 'plan' && G.selLane === i;
+    ctx.strokeStyle = sel ? 'rgba(227,167,59,.20)' : '#232c24'; ctx.lineWidth = 30; lanePath(l); ctx.stroke();
+    ctx.strokeStyle = 'rgba(235,229,212,.10)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 10]); lanePath(l); ctx.stroke();
+    if (sel) {
+      ctx.strokeStyle = 'rgba(227,167,59,.25)'; ctx.setLineDash([2, 8]);
+      ctx.beginPath(); ctx.moveTo(l.pts[0][0], l.pts[0][1]); ctx.lineTo(CORE.x, CORE.y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = sel ? '#e3a73b' : '#9ba393';
+    ctx.font = '600 13px "Saira Condensed", "Arial Narrow", sans-serif';
+    ctx.fillText(LANE_NAMES[i].toUpperCase(), 12, l.pts[0][1] - 20);
+  });
+
+  ctx.strokeStyle = 'rgba(235,229,212,.08)'; ctx.lineWidth = 1;
+  for (const s of SLOTS) { ctx.beginPath(); ctx.arc(s.x, s.y, 10, 0, Math.PI * 2); ctx.stroke(); }
+
+  // core
+  ctx.save(); ctx.translate(CORE.x, CORE.y);
+  ctx.fillStyle = '#3a1916'; ctx.strokeStyle = '#cf4f3f'; ctx.lineWidth = 3;
+  ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(Math.cos(a) * 28, Math.sin(a) * 28); } ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(207,79,63,.25)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = '#cf4f3f'; ctx.beginPath(); ctx.arc(0, 0, 38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, G.coreHp) / CORE_MAX); ctx.stroke();
+  ctx.fillStyle = '#ebe5d4'; ctx.font = '500 14px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(Math.max(0, G.coreHp), 0, 1); ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+  ctx.restore();
+
+  if (G.selTower) {
+    const T = TOWERS[G.selTower.type];
+    ctx.fillStyle = 'rgba(207,79,63,.08)'; ctx.strokeStyle = 'rgba(207,79,63,.6)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(G.selTower.x, G.selTower.y, T.range, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  for (const t of G.towers) drawTower(t);
+  for (const u of G.units) if (!u.air) drawUnit(u);
+  for (const u of G.units) if (u.air) drawUnit(u);
+
+  for (const f of G.fx) {
+    const k = f.t / f.max, a = 1 - k;
+    ctx.strokeStyle = `rgba(${f.color},${a})`;
+    if (f.kind === 'line') { ctx.lineWidth = f.w || 1.5; ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke(); }
+    else { ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.r0 + (f.r1 - f.r0) * k, 0, Math.PI * 2); ctx.stroke(); }
+  }
+
+  if (G.selTower) {
+    const t = G.selTower, T = TOWERS[t.type];
+    const label = `${T.name} · ${T.hits === 'both' ? 'ground + air' : T.hits} · ${t.dead ? 'destroyed' : Math.ceil(t.hp) + ' hp'}`;
+    ctx.font = '500 12px "IBM Plex Sans", sans-serif';
+    const w = ctx.measureText(label).width + 14, lx = Math.min(W - w - 6, Math.max(6, t.x - w / 2)), ly = t.y > 60 ? t.y - 44 : t.y + 26;
+    ctx.fillStyle = 'rgba(17,21,18,.92)'; ctx.fillRect(lx, ly, w, 22);
+    ctx.fillStyle = '#ebe5d4'; ctx.fillText(label, lx + 7, ly + 15);
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  for (let i = 0; i < G.speed; i++) step(dt);
+  if (G.phase === 'battle') updateHud();
+  draw();
+  requestAnimationFrame(frame);
+}
+
+// Test hook: run a whole siege instantly.
+window.__rs = { G, mem: () => mem, simulate(maxSteps = 20000) { let n = 0; while (G.phase === 'battle' && n++ < maxSteps) step(1 / 30); return G.phase; }, launch, newRound };
+
+resize();
+newRound();
+requestAnimationFrame(frame);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
+})();
+</script>
