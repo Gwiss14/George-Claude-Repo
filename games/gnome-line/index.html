@@ -1,0 +1,534 @@
+<title>Gnome Line</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Layout: one portrait playfield, centred; menus are cards laid over it. One daylight-garden look, no second theme. */
+:root{
+  --hedge:#17352a;      /* page ground, deep hedge green */
+  --hedge-2:#21483a;
+  --paper:#fff6df;      /* seed-packet paper for cards */
+  --ink:#2a2118;
+  --ink-soft:#6b5a45;
+  --marigold:#f2b632;
+  --mint:#2bb8a6;
+  --chili:#e2552d;
+  --display:"Lilita One","Arial Rounded MT Bold","Trebuchet MS",sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{
+  background:var(--hedge);color:var(--paper);font-family:var(--body);font-weight:600;
+  display:flex;justify-content:center;align-items:stretch;overflow:hidden;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:8px;box-sizing:border-box;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+#wrap{position:relative;width:100%;max-width:480px;height:100%;display:flex;align-items:center;justify-content:center}
+#stage{position:relative}
+canvas{display:block;border-radius:18px;touch-action:none;background:var(--hedge-2)}
+#mute{
+  position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;
+  background:rgba(23,53,42,.72);color:var(--paper);font:800 12px var(--body);letter-spacing:.04em;cursor:pointer
+}
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:20px;box-sizing:border-box;background:rgba(23,53,42,.78);border-radius:18px;text-align:center
+}
+h1{font:400 clamp(44px,14vw,64px)/.95 var(--display);margin:0;color:var(--marigold);letter-spacing:.01em;text-wrap:balance;
+  text-shadow:0 4px 0 #7a4a12}
+h2{font:400 30px/1.05 var(--display);margin:0;color:var(--paper);text-wrap:balance}
+.lede{margin:0;max-width:30ch;font-size:16px;line-height:1.45;color:var(--paper)}
+.how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.35;max-width:32ch}
+.how b{color:var(--marigold);font-weight:800}
+.small{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#cfe3d6;margin:0}
+.btn{
+  font:400 24px var(--display);color:var(--ink);background:var(--marigold);border:0;border-radius:14px;
+  padding:12px 34px;cursor:pointer;box-shadow:0 5px 0 #a8741a
+}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a8741a}
+.btn:focus-visible,.card:focus-visible,#mute:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cards{display:flex;gap:10px;width:100%;align-items:stretch}
+.card{
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:8px;align-items:center;
+  background:var(--paper);color:var(--ink);border:0;border-top:10px solid var(--tag,var(--marigold));
+  border-radius:12px;padding:12px 8px 14px;cursor:pointer;font-family:var(--body);box-shadow:0 5px 0 rgba(0,0,0,.35)
+}
+.card:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.card .who{font-size:11px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft)}
+.card .name{font:400 19px/1.05 var(--display);text-wrap:balance}
+.card .fx{font-size:13px;line-height:1.3;font-weight:800;color:var(--ink-soft)}
+@media (prefers-reduced-motion:reduce){.btn:active,.card:active{transform:none}}
+</style>
+
+<div id="wrap">
+  <div id="stage">
+    <canvas id="c" aria-label="Gnome Line playfield"></canvas>
+    <button id="mute" type="button" aria-label="Toggle sound">SND</button>
+
+    <div class="overlay" id="menu">
+      <h1>Gnome Line</h1>
+      <p class="lede">Garden pests are coming for the vegetable patch. Three gnomes and one picket fence stand in the way.</p>
+      <ul class="how">
+        <li><b>Tap a gnome</b> to hand it a seed pod. No pod, no shooting.</li>
+        <li>Pods refill slowly, so pick who gets the next one.</li>
+        <li>Every level, choose one of three upgrades.</li>
+      </ul>
+      <button class="btn" id="play" type="button">Play</button>
+      <p class="small" id="best"></p>
+    </div>
+
+    <div class="overlay" id="pick" hidden>
+      <p class="small">Level up</p>
+      <h2>Pick one</h2>
+      <div class="cards" id="cards"></div>
+    </div>
+
+    <div class="overlay" id="over" hidden>
+      <h2>The fence fell</h2>
+      <p class="lede" id="overText"></p>
+      <button class="btn" id="again" type="button">Play again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d');
+const W = 360; let H = 640, scale = 1;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const HORIZON = 74;
+const fenceY = () => H - 204, gnomeY = () => H - 138, beltY = () => H - 44;
+const SLOT_X = [70, 180, 290];
+
+const TYPES = {
+  pip:    { name: 'Pip',    color: '#f2b632', dmg: 9,  int: 0.2,  blurb: 'Fast pea shooter' },
+  minty:  { name: 'Minty',  color: '#2bb8a6', dmg: 13, int: 0.45, blurb: 'Mint shots slow pests' },
+  scorch: { name: 'Scorch', color: '#e2552d', dmg: 15, int: 0.75, blurb: 'Chili bursts hit a group' },
+};
+const PESTS = {
+  slug:   { hp: 22,  sp: 28, r: 14, bite: 4,   xp: 2 },
+  beetle: { hp: 14,  sp: 54, r: 12, bite: 3,   xp: 2 },
+  snail:  { hp: 110, sp: 16, r: 21, bite: 10,  xp: 6 },
+  aphid:  { hp: 7,   sp: 38, r: 8,  bite: 1.5, xp: 1 },
+  boss:   { hp: 520, sp: 11, r: 46, bite: 30,  xp: 30 },
+};
+
+/* ---------- sound ---------- */
+let ac = null, muted = false, lastPop = 0;
+function beep(f, d, type, v, slide) {
+  if (muted || !ac) return;
+  try {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, f + slide), t + d);
+    g.gain.setValueAtTime(v || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch (e) {}
+}
+function pop() { const n = performance.now(); if (n - lastPop > 45) { lastPop = n; beep(rand(380, 520), 0.07, 'triangle', 0.04, -200); } }
+
+/* ---------- state ---------- */
+let S = null, phase = 'menu', best = 0;
+try { best = +localStorage.getItem('gnomeline.best') || 0; } catch (e) {}
+function showBest() { $('best').textContent = best ? 'Best: area ' + best : 'Three waves an area. Then a very large snail.'; }
+
+function mkGnome(type, slot) {
+  return { type, slot, x: SLOT_X[slot], mag: 12, cap: 12, dmgMul: 1, rateMul: 1, cd: 0, lvl: 1, special: 0, recoil: 0, bump: 0 };
+}
+function newGame() {
+  S = {
+    area: 1, wave: 1, fence: 100, fenceMax: 100, xp: 0, lvl: 0, xpNeed: 12,
+    pods: 4, podCap: 6, podRegen: 1.0, podT: 0, podSize: 6, crit: 0, thorns: 0,
+    gnomes: [null, mkGnome('pip', 1), null],
+    pests: [], shots: [], parts: [], queue: [], clock: 0, intro: 1.8,
+    banner: 'Area 1 · Wave 1', shake: 0, loads: 0, hurt: 0,
+  };
+  S.queue = buildWave(1, 1);
+}
+function buildWave(area, wave) {
+  const q = [], n = 10 + area * 5 + wave * 5, pace = Math.max(0.42, 1 - area * 0.07);
+  let t = 0.6;
+  for (let i = 0; i < n; i++) {
+    const r = Math.random(); let type = 'slug';
+    if ((area > 1 || wave > 1) && r > 0.6) type = 'beetle';
+    if ((area > 1 || wave > 2) && r > 0.87) type = 'snail';
+    q.push({ t, type }); t += rand(0.5, 1.3) * pace;
+  }
+  if (wave === 3) {
+    t += 1.5; const m = 34 + area * 10;
+    for (let i = 0; i < m; i++) q.push({ t: t + i * 0.07, type: 'aphid' });
+    q.push({ t: t + 2.5, type: 'boss' });
+  }
+  return q;
+}
+function spawn(type) {
+  const p = PESTS[type], k = Math.pow(1.35, S.area - 1) * (1 + (S.wave - 1) * 0.1);
+  const x = type === 'boss' ? W / 2 : type === 'aphid' ? clamp(W / 2 + (Math.random() + Math.random() - 1) * 150, 20, W - 20) : rand(30, W - 30);
+  const hp = p.hp * (type === 'boss' ? Math.pow(1.5, S.area - 1) : k);
+  S.pests.push({ type, x, y: HORIZON, hp, max: hp, r: p.r, sp: p.sp * rand(0.9, 1.1), bite: p.bite, xp: p.xp,
+    slow: 0, freeze: 0, flash: 0, ph: rand(0, 6.28), at: false });
+  if (type === 'boss') { S.banner = 'Giant snail!'; S.intro = Math.max(S.intro, 0.01); S.bannerT = 1.6; beep(90, 0.6, 'sawtooth', 0.06, -40); }
+}
+
+/* ---------- upgrades ---------- */
+function options() {
+  const out = [], pool = [];
+  const locked = ['minty', 'scorch'].filter(t => !S.gnomes.some(g => g && g.type === t));
+  if (locked.length && (S.lvl <= 3 || Math.random() < 0.5)) out.push({ kind: 'add', type: locked[0] });
+  for (const g of S.gnomes) if (g) pool.push({ kind: 'dmg', g }, { kind: 'rate', g }, { kind: 'special', g });
+  pool.push({ kind: 'regen' }, { kind: 'cap' }, { kind: 'pod' }, { kind: 'crit' }, { kind: 'thorns' });
+  if (S.fence < S.fenceMax * 0.8) pool.push({ kind: 'mend' });
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  while (out.length < 3) out.push(pool.pop());
+  return out;
+}
+function describe(c) {
+  const g = c.g, t = g && TYPES[g.type];
+  switch (c.kind) {
+    case 'add': return { who: 'New gnome', name: TYPES[c.type].name, fx: TYPES[c.type].blurb, color: TYPES[c.type].color };
+    case 'dmg': return { who: t.name, name: 'Harder seeds', fx: 'Damage +20%', color: t.color };
+    case 'rate': return { who: t.name, name: 'Quick hands', fx: 'Fire rate +15%', color: t.color };
+    case 'special':
+      if (g.type === 'pip') return { who: t.name, name: 'Skewer pea', fx: 'Shots pass through 1 more pest', color: t.color };
+      if (g.type === 'minty') return { who: t.name, name: 'Deep freeze', fx: 'Freeze chance +8%', color: t.color };
+      return { who: t.name, name: 'Hotter chili', fx: 'Burst radius +25%', color: t.color };
+    case 'regen': return { who: 'Garden', name: 'Green thumb', fx: 'Pods refill 20% faster', color: '#7fb04a' };
+    case 'cap': return { who: 'Garden', name: 'Bigger basket', fx: 'Hold 2 more pods', color: '#7fb04a' };
+    case 'pod': return { who: 'Garden', name: 'Fat pods', fx: '+2 seeds in every pod', color: '#7fb04a' };
+    case 'crit': return { who: 'Garden', name: 'Lucky clover', fx: 'Double-damage chance +8%', color: '#7fb04a' };
+    case 'thorns': return { who: 'Fence', name: 'Rose thorns', fx: 'Pests chewing the fence get hurt', color: '#c98a5a' };
+    default: return { who: 'Fence', name: 'Mend the fence', fx: 'Repair 35', color: '#c98a5a' };
+  }
+}
+function apply(c) {
+  const g = c.g;
+  if (c.kind === 'add') { const slot = c.type === 'minty' ? 0 : 2; S.gnomes[slot] = mkGnome(c.type, slot); }
+  else if (c.kind === 'dmg') { g.dmgMul *= 1.2; g.lvl++; }
+  else if (c.kind === 'rate') { g.rateMul *= 1.15; g.lvl++; }
+  else if (c.kind === 'special') { g.special++; g.lvl++; }
+  else if (c.kind === 'regen') S.podRegen *= 1.2;
+  else if (c.kind === 'cap') S.podCap += 2;
+  else if (c.kind === 'pod') { S.podSize += 2; for (const q of S.gnomes) if (q) q.cap += 4; }
+  else if (c.kind === 'crit') S.crit += 0.08;
+  else if (c.kind === 'thorns') S.thorns += 6;
+  else S.fence = Math.min(S.fenceMax, S.fence + 35);
+}
+function levelUp() {
+  S.xp -= S.xpNeed; S.lvl++; S.xpNeed = Math.round(S.xpNeed * 1.3 + 2);
+  phase = 'pick'; beep(520, 0.12, 'triangle', 0.06, 400);
+  const box = $('cards'); box.textContent = '';
+  for (const c of options()) {
+    const d = describe(c), b = document.createElement('button');
+    b.type = 'button'; b.className = 'card'; b.style.setProperty('--tag', d.color);
+    for (const [cls, txt] of [['who', d.who], ['name', d.name], ['fx', d.fx]]) {
+      const s = document.createElement('span'); s.className = cls; s.textContent = txt; b.appendChild(s);
+    }
+    b.addEventListener('click', () => { apply(c); $('pick').hidden = true; phase = 'play'; beep(660, 0.1, 'triangle', 0.05, 300); });
+    box.appendChild(b);
+  }
+  $('pick').hidden = false;
+}
+
+/* ---------- play ---------- */
+function load(g) {
+  if (!g || phase !== 'play') return;
+  if (S.pods < 1 || g.mag >= g.cap) { g.bump = 0.18; beep(140, 0.06, 'square', 0.025); return; }
+  S.pods--; g.mag = Math.min(g.cap, g.mag + S.podSize); g.bump = 0.18; S.loads++;
+  beep(300, 0.07, 'square', 0.035, 250);
+}
+function pickTarget(g) {
+  let bestP = null, bestS = -1e9;
+  for (const p of S.pests) { if (p.y < HORIZON + 70) continue; const s = p.y - 0.35 * Math.abs(p.x - g.x) + (p.type === 'boss' ? 0 : 6); if (s > bestS) { bestS = s; bestP = p; } }
+  return bestP;
+}
+function burst(x, y, color, n, sp) {
+  if (S.parts.length > 260) return;
+  for (let i = 0; i < n; i++) { const a = rand(0, 6.28), v = rand(0.3, 1) * sp; S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.25, 0.5), max: 0.5, color, r: rand(1.5, 3.5) }); }
+}
+function hurt(p, dmg) {
+  p.hp -= dmg; p.flash = 0.08;
+  if (p.hp <= 0 && !p.dead) {
+    p.dead = true; S.xp += p.xp; pop();
+    burst(p.x, p.y, p.type === 'aphid' ? '#e9e37a' : p.type === 'beetle' ? '#33497c' : '#d6894a', p.type === 'boss' ? 40 : p.type === 'aphid' ? 3 : 7, p.type === 'boss' ? 220 : 90);
+    if (p.type === 'boss') { S.shake = 0.5; beep(200, 0.5, 'sawtooth', 0.06, -150); }
+  }
+}
+function hit(p, s) {
+  const dmg = s.dmg * (Math.random() < S.crit ? 2 : 1);
+  hurt(p, dmg);
+  if (s.type === 'minty') { p.slow = 2.2; if (Math.random() < s.special * 0.08) p.freeze = 1.2; }
+  if (s.type === 'scorch') {
+    const R = 34 * (1 + s.special * 0.25);
+    for (const q of S.pests) if (q !== p && !q.dead && (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < (R + q.r) ** 2) hurt(q, dmg * 0.6);
+    S.parts.push({ ring: true, x: p.x, y: p.y, R, life: 0.22, max: 0.22 });
+  }
+}
+function update(dt) {
+  S.clock += dt;
+  const fy = fenceY();
+  // pods
+  if (S.pods < S.podCap) { S.podT += dt * S.podRegen; if (S.podT >= 1) { S.podT -= 1; S.pods++; } } else S.podT = 0;
+  // wave flow
+  if (S.intro > 0) S.intro -= dt;
+  else {
+    while (S.queue.length && S.queue[0].t <= S.waveT) spawn(S.queue.shift().type);
+    S.waveT += dt;
+    if (!S.queue.length && !S.pests.length) {
+      if (S.wave === 3) { S.area++; S.wave = 1; S.fence = Math.min(S.fenceMax, S.fence + 25); beep(440, 0.2, 'triangle', 0.06, 440); }
+      else S.wave++;
+      S.queue = buildWave(S.area, S.wave); S.intro = 1.8; S.waveT = 0;
+      S.banner = 'Area ' + S.area + ' · Wave ' + S.wave;
+    }
+  }
+  if (S.bannerT > 0) S.bannerT -= dt;
+  // pests
+  for (const p of S.pests) {
+    if (p.flash > 0) p.flash -= dt;
+    if (p.freeze > 0) { p.freeze -= dt; continue; }
+    const k = p.slow > 0 ? 0.55 : 1; if (p.slow > 0) p.slow -= dt;
+    const stop = fy - p.r * 0.8 - 2;
+    if (p.y < stop) { p.y = Math.min(stop, p.y + p.sp * k * dt); p.x = clamp(p.x + Math.sin(S.clock * 2 + p.ph) * 6 * dt, 12, W - 12); }
+    else { p.at = true; S.fence -= p.bite * k * dt; S.hurt = 0.15; if (S.thorns) hurt(p, S.thorns * dt); }
+  }
+  // gnomes
+  for (const g of S.gnomes) {
+    if (!g) continue;
+    if (g.recoil > 0) g.recoil -= dt; if (g.bump > 0) g.bump -= dt;
+    g.cd -= dt;
+    if (g.cd <= 0 && g.mag > 0 && S.pests.length) {
+      const t = pickTarget(g); if (!t) continue;
+      const T = TYPES[g.type], sx = g.x, sy = gnomeY() - 30, a = Math.atan2(t.y - sy, t.x - sx), v = 560;
+      S.shots.push({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, type: g.type, dmg: T.dmg * g.dmgMul, special: g.special,
+        pierce: g.type === 'pip' ? g.special : 0, seen: null });
+      g.mag--; g.cd = T.int / g.rateMul; g.recoil = 0.08;
+    }
+  }
+  // shots
+  for (const s of S.shots) {
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.y < HORIZON - 10 || s.x < -10 || s.x > W + 10 || s.y > H) { s.dead = true; continue; }
+    for (const p of S.pests) {
+      if (p.dead || (s.seen && s.seen.includes(p))) continue;
+      const rr = p.r + 4;
+      if ((p.x - s.x) ** 2 + (p.y - s.y) ** 2 < rr * rr) {
+        hit(p, s);
+        if (s.pierce > 0) { s.pierce--; (s.seen || (s.seen = [])).push(p); } else { s.dead = true; break; }
+      }
+    }
+  }
+  for (const q of S.parts) { q.life -= dt; if (!q.ring) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 240 * dt; } }
+  S.pests = S.pests.filter(p => !p.dead); S.shots = S.shots.filter(s => !s.dead); S.parts = S.parts.filter(q => q.life > 0);
+  if (S.shake > 0) S.shake -= dt; if (S.hurt > 0) S.hurt -= dt;
+  if (S.fence <= 0) { S.fence = 0; gameOver(); return; }
+  if (S.xp >= S.xpNeed) levelUp();
+}
+function gameOver() {
+  phase = 'over'; beep(220, 0.5, 'sawtooth', 0.06, -160);
+  const reached = S.area;
+  if (reached > best) { best = reached; try { localStorage.setItem('gnomeline.best', String(best)); } catch (e) {} }
+  $('overText').textContent = 'You held out to area ' + reached + ', wave ' + S.wave + ', at level ' + (S.lvl + 1) + '. Best: area ' + best + '.';
+  $('over').hidden = false;
+}
+
+/* ---------- drawing ---------- */
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function drawBackdrop() {
+  const fy = fenceY();
+  let g = ctx.createLinearGradient(0, 0, 0, HORIZON); g.addColorStop(0, '#8fd0e8'); g.addColorStop(1, '#d9f0e4');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, HORIZON);
+  ctx.fillStyle = '#5f9a55'; ctx.beginPath(); ctx.moveTo(0, HORIZON);
+  for (let x = 0; x <= W; x += 30) ctx.lineTo(x, HORIZON - 10 - 8 * Math.sin(x * 0.045) - 5 * Math.sin(x * 0.11 + 1));
+  ctx.lineTo(W, HORIZON); ctx.fill();
+  g = ctx.createLinearGradient(0, HORIZON, 0, fy); g.addColorStop(0, '#8a6242'); g.addColorStop(1, '#b08258');
+  ctx.fillStyle = g; ctx.fillRect(0, HORIZON, W, fy - HORIZON);
+  ctx.strokeStyle = 'rgba(70,44,24,.28)'; ctx.lineWidth = 2;
+  for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 22, HORIZON); ctx.lineTo(W / 2 + i * 58, fy); ctx.stroke(); }
+  // cabbage beds down both sides
+  for (const side of [0, 1]) for (let i = 0; i < 7; i++) {
+    const t = i / 6, y = HORIZON + 14 + t * (fy - HORIZON - 34), s = 0.55 + 0.6 * t, x = side ? W - 9 - 5 * t : 9 + 5 * t;
+    ctx.fillStyle = '#4f8f45'; ctx.beginPath(); ctx.arc(x, y, 9 * s, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#7dbb5e'; ctx.beginPath(); ctx.arc(x, y - 1, 5 * s, 0, 6.28); ctx.fill();
+  }
+  g = ctx.createLinearGradient(0, fy, 0, H); g.addColorStop(0, '#6fae4f'); g.addColorStop(1, '#4c8a3e');
+  ctx.fillStyle = g; ctx.fillRect(0, fy, W, H - fy);
+  ctx.fillStyle = 'rgba(255,255,255,.12)';
+  for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.ellipse(30 + i * 40, fy + 40 + ((i * 53) % 90), 9, 4, 0, 0, 6.28); ctx.fill(); }
+}
+function drawFence() {
+  const fy = fenceY(), dmg = 1 - S.fence / S.fenceMax;
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, fy + 6, W, 5);
+  ctx.fillStyle = '#d9cdb4'; ctx.fillRect(0, fy - 6, W, 4); ctx.fillRect(0, fy + 3, W, 4);
+  for (let i = 0; i < 18; i++) {
+    const x = 4 + i * 20, broken = ((i * 7) % 18) / 18 < dmg * 0.8, h = broken ? 12 : 22;
+    ctx.fillStyle = S.hurt > 0 ? '#ffd9c7' : '#fff8ea';
+    ctx.beginPath(); ctx.moveTo(x, fy + 9); ctx.lineTo(x, fy + 9 - h); ctx.lineTo(x + 6, fy + 3 - h); ctx.lineTo(x + 12, fy + 9 - h); ctx.lineTo(x + 12, fy + 9); ctx.fill();
+  }
+  // fence health
+  const bw = 150, bx = (W - bw) / 2, by = fy + 16;
+  ctx.fillStyle = 'rgba(23,53,42,.8)'; rr(bx - 2, by - 2, bw + 4, 12, 6); ctx.fill();
+  ctx.fillStyle = S.fence > 35 ? '#fff6df' : '#ff7a59'; rr(bx, by, Math.max(4, bw * S.fence / S.fenceMax), 8, 4); ctx.fill();
+}
+function drawPest(p) {
+  const d = (p.y - HORIZON) / (fenceY() - HORIZON), s = 0.7 + 0.4 * d, r = p.r * s, wob = Math.sin(S.clock * 6 + p.ph);
+  ctx.save(); ctx.translate(p.x, p.y);
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(0, r * 0.7, r * 1.05, r * 0.4, 0, 0, 6.28); ctx.fill();
+  const white = p.flash > 0;
+  if (p.type === 'slug') {
+    ctx.fillStyle = white ? '#fff' : '#d6894a'; ctx.beginPath(); ctx.ellipse(0, 0, r * (0.9 + 0.08 * wob), r * (1.1 - 0.08 * wob), 0, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = white ? '#fff' : '#a8602c'; ctx.lineWidth = 2 * s;
+    for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(k * r * 0.35, r * 0.6); ctx.lineTo(k * r * 0.5, r * 1.25); ctx.stroke(); ctx.fillStyle = '#2a2118'; ctx.beginPath(); ctx.arc(k * r * 0.5, r * 1.3, 2 * s, 0, 6.28); ctx.fill(); }
+  } else if (p.type === 'beetle') {
+    ctx.strokeStyle = '#1b2440'; ctx.lineWidth = 1.5 * s;
+    for (const k of [-1, 1]) for (const j of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(0, j * r); ctx.lineTo(k * r * 1.3, j * r + wob * 2 * k); ctx.stroke(); }
+    ctx.fillStyle = white ? '#fff' : '#33497c'; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.85, r * 1.1, 0, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r * 0.7); ctx.stroke();
+    ctx.fillStyle = '#1b2440'; ctx.beginPath(); ctx.arc(0, r * 0.95, r * 0.45, 0, 6.28); ctx.fill();
+  } else if (p.type === 'aphid') {
+    ctx.fillStyle = white ? '#fff' : '#e9e37a'; ctx.beginPath(); ctx.arc(0, wob, r, 0, 6.28); ctx.fill();
+    ctx.fillStyle = '#4a4a1c'; ctx.fillRect(-r * 0.5, wob + r * 0.2, 1.6, 1.6); ctx.fillRect(r * 0.25, wob + r * 0.2, 1.6, 1.6);
+  } else { // snail and boss
+    const big = p.type === 'boss';
+    ctx.fillStyle = white ? '#fff' : '#e8cf9f'; ctx.beginPath(); ctx.ellipse(0, r * 0.55, r * 0.6, r * 0.75, 0, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = '#b89c68'; ctx.lineWidth = 2 * s;
+    for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(k * r * 0.25, r * 1.1); ctx.lineTo(k * r * 0.4, r * 1.45 + wob); ctx.stroke(); }
+    ctx.fillStyle = white ? '#fff' : big ? '#8f2f24' : '#b8452f'; ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 0.95, 0, 6.28); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,230,200,.55)'; ctx.lineWidth = Math.max(1.5, r * 0.09); ctx.beginPath();
+    for (let a = 0; a < 11; a += 0.3) { const q = r * 0.08 * a; ctx.lineTo(Math.cos(a) * q, -r * 0.1 + Math.sin(a) * q); } ctx.stroke();
+    if (big) { ctx.fillStyle = '#f2b632'; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * r * 0.28 - 5, -r * 0.95); ctx.lineTo(i * r * 0.28, -r * 1.25); ctx.lineTo(i * r * 0.28 + 5, -r * 0.95); ctx.fill(); } }
+  }
+  if (p.freeze > 0 || p.slow > 0) { ctx.fillStyle = p.freeze > 0 ? 'rgba(190,240,255,.6)' : 'rgba(43,184,166,.3)'; ctx.beginPath(); ctx.arc(0, 0, r * 1.15, 0, 6.28); ctx.fill(); }
+  if ((p.type === 'snail' || p.type === 'boss') && p.hp < p.max) {
+    const w = r * 2; ctx.fillStyle = 'rgba(23,53,42,.75)'; ctx.fillRect(-w / 2, -r * 1.5, w, 4);
+    ctx.fillStyle = '#ff7a59'; ctx.fillRect(-w / 2, -r * 1.5, w * Math.max(0, p.hp / p.max), 4);
+  }
+  ctx.restore();
+}
+function drawGnome(g) {
+  const T = TYPES[g.type], y = gnomeY() + (g.recoil > 0 ? 3 : 0), sq = g.bump > 0 ? 1 + g.bump : 1;
+  ctx.save(); ctx.translate(g.x, y); ctx.scale(sq, 2 - sq);
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(0, 20, 22, 8, 0, 0, 6.28); ctx.fill();
+  // slingshot
+  ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, -26); ctx.moveTo(0, -26); ctx.lineTo(-9, -36); ctx.moveTo(0, -26); ctx.lineTo(9, -36); ctx.stroke();
+  ctx.strokeStyle = '#2a2118'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, -36); ctx.lineTo(0, g.recoil > 0 ? -34 : -29); ctx.lineTo(9, -36); ctx.stroke();
+  // coat, beard edge, hat
+  ctx.fillStyle = '#3d5a80'; ctx.beginPath(); ctx.ellipse(0, 6, 17, 16, 0, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#fff6df'; ctx.beginPath(); ctx.ellipse(0, -4, 14, 9, 0, 0, 6.28); ctx.fill();
+  ctx.fillStyle = T.color; ctx.beginPath(); ctx.moveTo(-15, -4); ctx.quadraticCurveTo(-4, -16, 3, -34); ctx.quadraticCurveTo(8, -16, 15, -4); ctx.quadraticCurveTo(0, 2, -15, -4); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.ellipse(-4, -12, 2.5, 7, 0.35, 0, 6.28); ctx.fill();
+  ctx.restore();
+  // magazine pips
+  const n = g.cap, pw = Math.min(5, 62 / n), x0 = g.x - (n * pw) / 2;
+  ctx.fillStyle = 'rgba(23,53,42,.8)'; rr(x0 - 3, y + 30, n * pw + 5, 11, 5); ctx.fill();
+  for (let i = 0; i < n; i++) { ctx.fillStyle = i < g.mag ? T.color : 'rgba(255,255,255,.18)'; ctx.fillRect(x0 + i * pw, y + 33, pw - 1.2, 5); }
+  // level badge
+  ctx.fillStyle = '#17352a'; ctx.beginPath(); ctx.arc(g.x - 24, y + 14, 9, 0, 6.28); ctx.fill();
+  ctx.fillStyle = '#fff6df'; ctx.font = '800 11px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(g.lvl, g.x - 24, y + 14.5);
+  if (g.mag === 0 && S.pods >= 1 && Math.sin(S.clock * 8) > -0.2) {
+    ctx.font = '400 15px "Lilita One", sans-serif'; ctx.fillStyle = '#fff6df'; ctx.strokeStyle = '#17352a'; ctx.lineWidth = 4;
+    ctx.strokeText('TAP', g.x, y - 48); ctx.fillText('TAP', g.x, y - 48);
+  }
+}
+function drawHud() {
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(23,53,42,.82)'; rr(8, 8, 196, 44, 12); ctx.fill();
+  ctx.fillStyle = '#fff6df'; ctx.textAlign = 'left'; ctx.font = '400 17px "Lilita One", sans-serif';
+  ctx.fillText('AREA ' + S.area, 18, 23);
+  ctx.fillStyle = '#f2b632'; ctx.fillText('WAVE ' + S.wave + '/3', 92, 23);
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(18, 36, 140, 8, 4); ctx.fill();
+  ctx.fillStyle = '#9be36a'; rr(18, 36, Math.max(4, 140 * clamp(S.xp / S.xpNeed, 0, 1)), 8, 4); ctx.fill();
+  ctx.fillStyle = '#fff6df'; ctx.font = '800 11px Nunito, sans-serif'; ctx.fillText('LV ' + (S.lvl + 1), 164, 40.5);
+  // pod basket
+  const by = beltY(), n = S.podCap, gap = Math.min(30, (W - 60) / n), x0 = W / 2 - (gap * (n - 1)) / 2;
+  ctx.fillStyle = 'rgba(23,53,42,.82)'; rr(x0 - 22, by - 20, gap * (n - 1) + 44, 40, 14); ctx.fill();
+  for (let i = 0; i < n; i++) {
+    const full = i < S.pods, x = x0 + i * gap, part = i === S.pods ? S.podT : 0;
+    ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.ellipse(x, by, 9, 12, 0.5, 0, 6.28); ctx.fill();
+    if (full || part > 0) { ctx.save(); ctx.globalAlpha = full ? 1 : 0.25 + part * 0.5; ctx.fillStyle = '#9be36a'; ctx.beginPath(); ctx.ellipse(x, by, 9 * (full ? 1 : part), 12 * (full ? 1 : part), 0.5, 0, 6.28); ctx.fill(); ctx.restore(); }
+    if (full) { ctx.fillStyle = 'rgba(23,53,42,.35)'; for (const k of [-4, 0, 4]) { ctx.beginPath(); ctx.arc(x + k * 0.5, by + k, 1.8, 0, 6.28); ctx.fill(); } }
+  }
+  ctx.fillStyle = '#cfe3d6'; ctx.font = '800 10px Nunito, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SEED PODS', W / 2, by + 30);
+  if (S.loads < 3) {
+    ctx.font = '800 14px Nunito, sans-serif'; ctx.fillStyle = '#fff6df'; ctx.strokeStyle = 'rgba(23,53,42,.9)'; ctx.lineWidth = 5;
+    ctx.strokeText('Tap a gnome to load a seed pod', W / 2, gnomeY() + 62); ctx.fillText('Tap a gnome to load a seed pod', W / 2, gnomeY() + 62);
+  }
+  const showBanner = S.intro > 0 || S.bannerT > 0;
+  if (showBanner) {
+    ctx.font = '400 30px "Lilita One", sans-serif'; ctx.fillStyle = '#fff6df'; ctx.strokeStyle = '#17352a'; ctx.lineWidth = 7; ctx.lineJoin = 'round';
+    const y = HORIZON + 80; ctx.strokeText(S.banner, W / 2, y); ctx.fillText(S.banner, W / 2, y);
+  }
+}
+function draw() {
+  ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if (S.shake > 0 && !reduceMotion) ctx.translate(rand(-4, 4), rand(-4, 4));
+  drawBackdrop();
+  const list = S.pests.slice().sort((a, b) => a.y - b.y);
+  for (const p of list) drawPest(p);
+  drawFence();
+  for (const s of S.shots) { ctx.fillStyle = TYPES[s.type].color; ctx.strokeStyle = '#17352a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(s.x, s.y, s.type === 'scorch' ? 5 : 3.5, 0, 6.28); ctx.fill(); ctx.stroke(); }
+  for (const q of S.parts) {
+    const a = clamp(q.life / q.max, 0, 1);
+    if (q.ring) { ctx.strokeStyle = 'rgba(226,85,45,' + a + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(q.x, q.y, q.R * (1.1 - a * 0.5), 0, 6.28); ctx.stroke(); }
+    else { ctx.globalAlpha = a; ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.28); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  for (const g of S.gnomes) if (g) drawGnome(g);
+  ctx.restore();
+  drawHud();
+}
+
+/* ---------- shell ---------- */
+function resize() {
+  const r = $('wrap').getBoundingClientRect(); if (!r.width || !r.height) return;
+  H = clamp(Math.round(W * r.height / r.width), 560, 800);
+  scale = Math.min(r.width / W, r.height / H);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  canvas.width = Math.round(W * scale * dpr); canvas.height = Math.round(H * scale * dpr);
+  $('stage').style.width = W * scale + 'px'; $('stage').style.height = H * scale + 'px';
+}
+function startGame() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (ac && ac.state === 'suspended') ac.resume();
+  newGame(); S.waveT = 0; S.bannerT = 0; phase = 'play';
+  $('menu').hidden = true; $('over').hidden = true; $('pick').hidden = true;
+}
+canvas.addEventListener('pointerdown', e => {
+  if (phase !== 'play') return;
+  const b = canvas.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H;
+  if (y < fenceY() - 10) return;
+  let pick = null, d = 1e9;
+  for (const g of S.gnomes) if (g && Math.abs(g.x - x) < d) { d = Math.abs(g.x - x); pick = g; }
+  load(pick); e.preventDefault();
+});
+addEventListener('keydown', e => {
+  if (phase === 'play' && '123'.includes(e.key) && e.key) load(S.gnomes[+e.key - 1]);
+});
+$('play').addEventListener('click', startGame);
+$('again').addEventListener('click', startGame);
+$('mute').addEventListener('click', () => { muted = !muted; $('mute').textContent = muted ? 'OFF' : 'SND'; $('mute').setAttribute('aria-pressed', String(muted)); });
+addEventListener('resize', resize);
+
+let last = 0;
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  if (phase === 'play') update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+function boot() {
+  resize(); newGame(); S.waveT = 0; S.bannerT = 0; S.intro = 0; S.loads = 9; showBest();
+  // a still garden behind the menu
+  for (const [t, x, y] of [['slug', 120, 190], ['beetle', 230, 230], ['snail', 180, 150], ['slug', 270, 300]]) { spawn(t); const p = S.pests[S.pests.length - 1]; p.x = x; p.y = y; }
+  requestAnimationFrame(frame);
+}
+if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot); else boot();
+})();
+</script>
