@@ -12,7 +12,7 @@ https://x.com/F1/status/2128800077896622338
 ## 2. The fight for P3 (quotes @F1 top 10)
 The fight I care about this weekend: third in the championship. Russell 282, Hamilton 275, Norris 274.
 
-Hamilton P3 this morning, Norris P8, Russell not even in the top 10. Only FP1, I know. But Lewis ending a Ferrari year ahead of both? I'd take it.
+Hamilton P3 in FP1, Norris P8, Russell sat it out for Vesti. Early days. But Lewis ending a Ferrari year ahead of both? I'd take it.
 
 https://x.com/F1/status/2128799690590404763
 
