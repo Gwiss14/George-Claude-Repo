@@ -12,7 +12,7 @@ The P3 fight is swinging papaya.
 https://x.com/F1/status/2129177707229454746
 
 ## 2. Qualifying prediction (quotes @F1 classification)
-Qualifying call: Norris on pole. Two sessions on top and Piastri right behind him.
+Qualifying call: Norris on pole. Two sessions on top and Piastri third too.
 
 But FP3 runs in the heat and quali is at night, so don't bury Max yet. 0.253s off in a car he hates is still Max.
 
