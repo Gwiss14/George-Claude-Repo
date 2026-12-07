@@ -1,0 +1,103 @@
+// Checks for the patched page: node test.mjs
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const url = pathToFileURL(path.join(here, 'jane-and-finch.html')).href;
+const shots = process.env.SHOTS;
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+const errors = [];
+page.on('pageerror', e => errors.push(String(e)));
+page.on('console', m => m.type() === 'error' && !/Failed to load resource|fonts/.test(m.text()) && errors.push(m.text()));
+let fails = 0;
+const ok = (name, cond, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name} ${extra}`); cond || fails++; };
+const until = (fn, arg, ms = 15000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+
+// buttons pulse, so Playwright never sees them as stable: click through the DOM
+const tap = sel => page.evaluate(q => document.querySelector(q).click(), sel);
+await page.goto(url);
+await until(() => window.__run && window.__ui);
+ok('title shows the pass button', (await page.textContent('#pass-btn')).includes('PASS · TIER 0'));
+
+await tap('#play-btn');
+await until(() => __run.phase === 'play');
+await page.evaluate(() => { setInterval(() => { __run.juno.hp = __run.juno.maxHp; }, 50); });
+ok('a round starts with 2 rerolls', await page.evaluate(() => __run.rerolls === 2));
+
+// chest
+await page.evaluate(() => __run.drop(__run.juno, 'chest'));
+ok('chest gives a free upgrade pick', await until(() => __run.phase === 'levelup' && document.getElementById('levelup-title').textContent.startsWith('CHEST')));
+if (shots) await page.screenshot({ path: `${shots}/chest.png` });
+ok('reroll button shows the count', (await page.textContent('#reroll-btn')).includes('2 LEFT'));
+await tap('#reroll-btn');
+ok('reroll spends one and deals again', await until(() => __run.rerolls === 1 && __run.phase === 'levelup' && document.querySelectorAll('#cards .card').length === 3));
+await tap('#cards .card');
+ok('picking a card resumes the round', await until(() => __run.phase === 'play' && __run.stats.chests === 1));
+
+// evolution
+const evo = await page.evaluate(() => {
+  const r = __run, before = r.dmgMul;
+  Object.assign(r.juno.ups, { haymaker: 3, crit: 2 });
+  const base = r.dmgMul;
+  r.choices = ['crit']; r.phase = 'levelup'; r.pendingLevels = 1; r.choose('crit');
+  return { evo: r.evos.dragon, ratio: r.dmgMul / base, banner: document.getElementById('banner').textContent, phase: r.phase };
+});
+ok('two level-3 skills evolve', evo.evo === 1 && Math.abs(evo.ratio - 1.5) < 1e-6 && /DRAGON ROUNDS/.test(evo.banner), JSON.stringify(evo));
+const hint = await page.evaluate(() => { __run.choices = ['quick', 'multi', 'crit']; __ui.showLevelUp(__run, __run.choices); const t = document.getElementById('cards').textContent; __ui.hideLevelUp(); return t; });
+ok('cards say what evolves', /Evolves into Bullet Storm/.test(hint) && !/Dragon Rounds/.test(hint));
+
+// bomb and magnet
+ok('zombies arrive', await until(() => __run.enemies.filter(e => !e.dead).length >= 3, null, 30000));
+const bomb = await page.evaluate(async () => {
+  const r = __run, j = r.juno;
+  for (const e of r.enemies) if (!e.dead) { e.x = j.x + 3; e.z = j.z + 3; }
+  const k0 = r.kills; r.drop(j, 'bomb');
+  await new Promise(res => setTimeout(res, 1500));
+  return r.kills - k0;
+});
+ok('bomb clears the zombies near Juno', bomb >= 3, `kills ${bomb}`);
+const vac = await page.evaluate(async () => {
+  const r = __run, j = r.juno;
+  for (let i = 0; i < 6; i++) r.coins.push({ x: j.x + 12, z: j.z + (i - 3), px: 0, pz: 0, y: 0, py: 0, vx: 0, vz: 0, vy: 0, value: 1, age: 1 });
+  const b0 = r.bank; r.drop(j, 'vac');
+  await new Promise(res => setTimeout(res, 2500));
+  return { gained: r.bank - b0, vac: r.vac };
+});
+ok('magnet pulls far coins in', vac.gained > 1.5, JSON.stringify(vac));
+if (shots) { await page.evaluate(() => { const j = __run.juno; __run.drop({ x: j.x + 2, z: j.z }, 'chest'); __run.coins.at(-1).vx = 0; __run.coins.at(-1).vz = 0; }); await page.waitForTimeout(250); await page.screenshot({ path: `${shots}/drop.png` }); }
+
+// results and pass
+const res = await page.evaluate(() => { __run.phase = 'dead'; __ui.showResults(__run, false); return { xp: __ui.save.pass.xp, text: document.getElementById('res-pass').textContent, m: __ui.save.pass.m.length }; });
+ok('a round earns pass XP', res.xp > 0 && /PASS \+\d+ XP/.test(res.text) && res.m === 3, JSON.stringify(res));
+await page.evaluate(() => { __ui.save.pass.xp = 150 * 8 + 20; __ui.showTitle(); });
+ok('title shows tier and rewards waiting', /TIER 8/.test(await page.textContent('#pass-btn')) && (await page.textContent('#pass-btn .pip')).trim() === '8');
+await tap('#pass-btn');
+if (shots) await page.screenshot({ path: `${shots}/pass.png` });
+ok('pass screen lists 20 tiers and 3 missions', await page.evaluate(() => document.querySelectorAll('#pass-list .shop-row').length === 20 && document.querySelectorAll('#pass-missions .mission').length === 3));
+ok('tier 9 is locked', await page.evaluate(() => document.getElementById('pass-9').disabled));
+const bank0 = await page.evaluate(() => __ui.save.bank);
+await tap('#pass-1');
+ok('claiming tier 1 pays 40 coins once', await page.evaluate(b => __ui.save.bank === b + 40 && document.getElementById('pass-1').disabled, bank0));
+await tap('#pass-3'); await tap('#pass-8');
+ok('claims are saved', await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('rr-save')).pass; return p.claimed[1] && p.claimed[3] && p.claimed[8]; }));
+await tap('#pass-close'); await tap('#locker-btn'); await tap('#lk-hat');
+ok('claimed hat can be worn, unclaimed one is locked', await page.evaluate(() => document.getElementById('look-hat-beanie').textContent === 'EQUIP' && document.getElementById('look-hat-headset').textContent === 'PASS 12' && document.getElementById('look-hat-headset').disabled));
+await tap('#look-hat-beanie');
+ok('hat is equipped', await page.evaluate(() => __ui.save.look.hat === 'beanie' && !!__view.hat));
+if (shots) await page.screenshot({ path: `${shots}/locker.png` });
+await tap('#locker-close'); await tap('#play-btn');
+ok('tier 8 perk gives a third reroll', await until(() => __run.phase === 'play' && __run.rerolls === 3));
+
+// a bot plays a whole fast round
+const bot = await browser.newPage({ viewport: { width: 844, height: 390 } });
+bot.on('pageerror', e => errors.push('bot: ' + e));
+await bot.goto(url + '?bot=1&speed=8');
+const done = await bot.waitForFunction(() => window.__botReport?.done, null, { timeout: 240000 }).then(() => true, () => false);
+const rep = await bot.evaluate(() => ({ ...__botReport, chests: __run.stats.chests, evos: Object.keys(__run.evos), rerolls: __run.rerolls }));
+ok('bot finishes a round', done, JSON.stringify({ result: rep.result, time: rep.time, kills: rep.kills, level: rep.level, chests: rep.chests, evos: rep.evos }));
+ok('no page errors', errors.length === 0, errors.join(' | '));
+await browser.close();
+console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
+process.exit(fails ? 1 : 0);
