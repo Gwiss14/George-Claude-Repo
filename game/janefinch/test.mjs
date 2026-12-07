@@ -75,7 +75,7 @@ await page.evaluate(() => { __ui.save.pass.xp = 150 * 8 + 20; __ui.showTitle(); 
 ok('title shows tier and rewards waiting', /TIER 8/.test(await page.textContent('#pass-btn')) && (await page.textContent('#pass-btn .pip')).trim() === '8');
 await tap('#pass-btn');
 if (shots) await page.screenshot({ path: `${shots}/pass.png` });
-ok('pass screen lists 20 tiers and 3 missions', await page.evaluate(() => document.querySelectorAll('#pass-list .shop-row').length === 20 && document.querySelectorAll('#pass-missions .mission').length === 3));
+ok('pass screen lists 100 tiers and 3 missions', await page.evaluate(() => document.querySelectorAll('#pass-list .shop-row').length === 100 && document.querySelectorAll('#pass-missions .mission').length === 3));
 ok('tier 9 is locked', await page.evaluate(() => document.getElementById('pass-9').disabled));
 const bank0 = await page.evaluate(() => __ui.save.bank);
 await tap('#pass-1');
@@ -89,6 +89,52 @@ ok('hat is equipped', await page.evaluate(() => __ui.save.look.hat === 'beanie' 
 if (shots) await page.screenshot({ path: `${shots}/locker.png` });
 await tap('#locker-close'); await tap('#play-btn');
 ok('tier 8 perk gives a third reroll', await until(() => __run.phase === 'play' && __run.rerolls === 3));
+
+// 100 tiers, store looks, curse, elites, new modes
+const pass = await page.evaluate(() => {
+  const F = __PASSFN, T = __PASS.tiers, L = __LOOKS;
+  let total = 0; for (let i = 1; i <= 100; i++) total += F.need(i);
+  const looks = T.filter(t => t.look), bad = looks.filter(t => { const [c, id] = t.look.split('.'); return !L[c][id] || L[c][id].pass !== T.indexOf(t) + 1; });
+  const all = Object.values(L).flatMap(q => Object.values(q));
+  return { n: T.length, total, looks: looks.length, bad: bad.length, coins: T.reduce((a, t) => a + (t.coins || 0), 0), perks: T.filter(t => t.perk).length,
+    items: all.length, cost: all.filter(i => i.cost).length, rank: all.filter(i => i.rank).length, passOnly: all.filter(i => i.pass).length,
+    t20: F.pos({ xp: 3000 }).tier, t100: F.pos({ xp: total }).tier, t99: F.pos({ xp: total - 1 }).tier, last: T[99] };
+});
+ok('pass has 100 tiers that add up', pass.n === 100 && pass.bad === 0 && pass.looks === 49 && pass.passOnly === 49 && pass.t20 === 20 && pass.t100 === 100 && pass.t99 === 99, JSON.stringify(pass));
+await page.evaluate(() => { __run.phase = 'dead'; __ui.save.pass.xp = 5000; __ui.save.bank = 5000; __ui.showTitle(); document.querySelector('#pass-btn').click(); });
+const before = await page.evaluate(() => ({ ready: __PASSFN.ready(__ui.save), bank: __ui.save.bank }));
+await tap('#pass-all');
+ok('claim all takes every waiting reward', await page.evaluate(b => __PASSFN.ready(__ui.save) === 0 && __ui.save.bank > b.bank && document.getElementById('pass-all').hidden, before), JSON.stringify(before));
+await tap('#pass-close'); await tap('#shop-btn'); await tap('#tab-looks');
+const shop = await page.evaluate(() => { const rows = [...document.querySelectorAll('#shop-list .shop-row')]; const b = rows[0].querySelector('button'); const bank = __ui.save.bank; const id = b.id; b.click(); return { rows: rows.length, id, paid: bank - __ui.save.bank, own: Object.keys(__ui.save.owned).length }; });
+ok('store sells looks', shop.rows === 23 && shop.paid > 0 && shop.own >= 1, JSON.stringify(shop));
+await tap('#shop-close');
+await tap('#curse-up'); await tap('#curse-up'); await tap('#curse-up'); await tap('#curse-up');
+ok('curse stops at the highest unlocked level', await page.evaluate(() => __ui.save.curse === 3 && document.getElementById('curse-up').disabled && /CURSE 3/.test(document.getElementById('curse-n').textContent)));
+await tap('#play-btn');
+await until(() => __run.phase === 'play');
+const hard = await page.evaluate(async () => {
+  const r = __run; r.time = 61; r.eliteT = 0;
+  await new Promise(res => setTimeout(res, 800));
+  const el = r.enemies.find(e => e.elite), plain = r.enemies.find(e => !e.elite && e.kind === (el && el.kind));
+  const out = { hard: r.hard, elite: !!el, ratio: el && plain ? el.maxHp / plain.maxHp : 0, hp: r.juno.maxHp };
+  if (el) { const c0 = r.coins.filter(c => c.drop === 'chest').length; r.damage(el, 1e6, 0, 0, 1, 'test'); out.chest = r.coins.filter(c => c.drop === 'chest').length - c0; out.elites = r.stats.elites; }
+  r.phase = 'won'; __ui.showResults(r, true);
+  return { ...out, max: __ui.save.curseMax, text: document.getElementById('res-pass').textContent };
+});
+ok('curse 3 makes zombies tougher and pays more', Math.abs(hard.hard.hp - 1.36) < 1e-9 && Math.abs(hard.hard.pay - 1.45) < 1e-9 && hard.hard.speed > 1.11, JSON.stringify(hard.hard));
+ok('an elite spawns, is tougher, and drops a chest', hard.elite && hard.chest === 1 && hard.elites === 1, JSON.stringify(hard));
+ok('winning on the top curse unlocks the next', hard.max === 4 && /CURSE 4 UNLOCKED/.test(hard.text), hard.text);
+await page.evaluate(() => { __ui.save.curse = 0; __ui.showTitle(); document.querySelector('#modes-btn').click(); });
+ok('eleven modes are listed', await page.evaluate(() => document.querySelectorAll('#mode-list .shop-row').length === 11 && /Changes every day/.test(document.getElementById('mode-daily').textContent)));
+for (const [id, check] of [['hyper', 'r.speed / 5.2 > 1.45 && r.hard.speed === 1.6'], ['hurry', 'r.mode.clock === 2'], ['elite', 'r.mode.eliteEvery === 8'], ['daily', 'r.mode.length === 180']]) {
+  await page.evaluate(i => { __ui.showTitle(); document.querySelector('#modes-btn').click(); document.querySelector('#mode-' + i).click(); document.querySelector('#play-btn').click(); }, id);
+  await until(i => __run.phase === 'play' && __run.mode.id === i, id);
+  const t0 = await page.evaluate(() => __run.time); await page.waitForTimeout(1500);
+  ok(`mode ${id} runs`, await page.evaluate(new Function('t0', `const r = __run; return r.time > t0 && (${check});`), t0));
+  await page.evaluate(() => { __run.phase = 'dead'; });
+}
+await page.evaluate(() => { __ui.save.mode = 'classic'; __ui.showTitle(); });
 
 // account save, against a stand-in for the page's db and user capabilities
 const mk = async (cloudDoc) => {
