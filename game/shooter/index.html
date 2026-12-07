@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b2a5e" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Roof Rumble" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Rooftop Shootout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app"></div>
+  <div id="vignette"></div>
+  <div id="lowhp"></div>
+
+  <div id="hud">
+    <div id="hp"><span class="name">JUNO</span><div class="bar"><div id="hp-fill"></div></div><span id="hp-text">100</span></div>
+    <div id="wave">Get ready</div>
+    <div id="purse"><span class="coin-icon"></span><span id="coin-count">0</span>
+      <span id="weapon-chip"><span id="weapon-name"></span><span id="weapon-pips"></span></span></div>
+    <div id="pad-prompt"></div>
+    <div id="pops"></div>
+    <button id="restart-btn" aria-label="Restart">↻</button>
+    <button id="armory-btn" aria-label="Armory">ARMORY</button>
+    <button id="map-btn" aria-label="Choose a map">MAP</button>
+    <canvas id="radar" width="132" height="132"></canvas>
+    <div id="arcs"></div>
+    <div id="streak"></div>
+    <div id="twist" hidden></div>
+    <div id="crate-bar" hidden><span>OPENING SUPPLY CRATE</span><div class="bar"><div id="crate-fill"></div></div></div>
+    <div id="perk-chips"></div>
+    <div id="warns"></div>
+    <div id="moves"><div class="bar"><div id="stamina-fill"></div></div><span id="dash-pips"></span></div>
+    <div id="xpbar"><b id="xp-level">LV 1</b><div class="bar"><div id="xp-fill"></div></div></div>
+    <div id="boss"><span class="name">GRUDGE</span><div class="bar"><div id="boss-fill"></div></div></div>
+    <div id="banner"></div>
+    <div id="hint" class="desktop-only">WASD move · Shift sprint · Space jump · C dash · click / F shoot · X / wheel swap gun · R reload · E buy · Q scope · G armory · M lobby · [ ] sensitivity</div>
+    <div id="crosshair"></div>
+    <div id="ammo"><div id="ammo-other"></div><div id="ammo-name">PISTOL</div><div id="ammo-count">10 / ∞</div><div id="reload-bar"><div id="reload-fill"></div></div></div>
+    <div id="aim-hint">Click to aim with the mouse</div>
+  </div>
+
+  <div id="touch-zone"></div>
+  <div id="look-zone"></div>
+  <div id="stick-base"><div id="stick-knob"></div></div>
+  <button id="attack-btn" aria-label="Fire">FIRE</button>
+  <button id="buy-btn" aria-label="Buy">BUY</button>
+  <button id="reload-btn" aria-label="Reload">RELOAD</button>
+  <button id="swap-btn" aria-label="Swap guns">SWAP</button>
+  <button id="jump-btn" aria-label="Jump">JUMP</button>
+  <button id="dash-btn" aria-label="Dash">DASH</button>
+  <button id="scope-btn" aria-label="Scope">SCOPE</button>
+  <div id="scope"></div>
+  <div id="offer" hidden>
+    <div class="card">
+      <h2 id="offer-title">WAVE DEALS</h2>
+      <p class="sub">20% off before the next wave · <span id="offer-time"></span></p>
+      <div id="offer-items"></div>
+      <button id="offer-go">NEXT WAVE <small>(Enter)</small></button>
+    </div>
+  </div>
+
+  <div id="end">
+    <div class="card">
+      <h1 id="end-title">Knocked out</h1>
+      <p id="end-sub"></p>
+      <button id="end-restart">Play again</button>
+      <button id="end-armory" class="ghost">ARMORY</button>
+      <button id="end-lobby" class="ghost">LOBBY</button>
+    </div>
+  </div>
+
+  <section id="guns" hidden>
+    <div class="panel">
+      <h2>GUN STORE</h2>
+      <p class="sub">You carry two guns. A new one fills the empty slot, or replaces the gun in your hands. You have <b id="guns-coins">0</b> coins.</p>
+      <div id="guns-list"></div>
+      <button id="guns-close">BACK <small>(Esc)</small></button>
+    </div>
+  </section>
+
+  <section id="perks" hidden>
+    <div class="panel">
+      <h2>PERKS</h2>
+      <p class="sub">Each lasts until the end of this run. One of each.</p>
+      <div id="perks-list"></div>
+      <button id="perks-close">BACK <small>(Esc)</small></button>
+    </div>
+  </section>
+
+  <section id="maps" hidden>
+    <div class="panel lobby">
+      <h1>ROOFTOP<br />SHOOTOUT</h1>
+      <div class="lv"><b id="lobby-level">LEVEL 1</b><div class="bar"><div id="lobby-xp-fill"></div></div><span id="lobby-xp-text"></span></div>
+      <button id="maps-close" class="play">PLAY</button>
+      <button id="lobby-armory">ARMORY</button>
+      <h2>GAME MODE</h2>
+      <div id="modes-list"></div>
+      <h2>MAP</h2>
+      <div id="maps-list"></div>
+      <p class="sub">Picking another map loads it. Each map keeps its own best wave and best RUSH score.</p>
+      <h2>SETTINGS</h2>
+      <div id="settings">
+        <label>Mouse sensitivity <input id="set-sens" type="range" min="0.3" max="3" step="0.05"><b id="set-sens-val"></b></label>
+        <label>Field of view <input id="set-fov" type="range" min="60" max="100" step="1"><b id="set-fov-val"></b></label>
+        <label>Volume <input id="set-vol" type="range" min="0" max="1" step="0.05"><b id="set-vol-val"></b></label>
+      </div>
+      <p class="sub keys">WASD move · Shift sprint · Space jump · C dash · mouse aim · click shoot · X / wheel swap gun · R reload · E buy · Q scope · G armory · M lobby</p>
+    </div>
+  </section>
+
+  <section id="armory" hidden>
+    <div class="panel">
+      <header>
+        <h2>ARMORY</h2>
+        <div class="lv"><b id="armory-level">LEVEL 1</b><div class="bar"><div id="armory-xp-fill"></div></div><span id="armory-xp-text"></span></div>
+        <button id="armory-close">BACK TO THE FIGHT <small>(G)</small></button>
+      </header>
+      <p id="armory-next"></p>
+      <nav id="armory-guns"></nav>
+      <div class="body">
+        <div class="left">
+          <canvas id="armory-preview"></canvas>
+          <h3>SKIN</h3>
+          <div id="armory-skins"></div>
+        </div>
+        <div class="right">
+          <h3>MODS</h3>
+          <div id="armory-mods"></div>
+          <h3>PERKS</h3>
+          <ul id="armory-perks"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="debug"></div>
+  <script type="module" src="./src/fps/main.js"></script>
+</body>
+</html>

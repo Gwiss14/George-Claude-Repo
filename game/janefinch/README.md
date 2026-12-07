@@ -1,0 +1,51 @@
+# Jane and Finch (live page)
+
+The page at https://claude.ai/artifact/KSm9rNVhYcpfAwZQfQPK8C is a bundled build whose
+source is on no branch. So changes are patched into the bundle:
+
+- `live.html`: the page as it was published before this change (the baseline).
+- `patch.py`: applies the changes and writes `jane-and-finch.html`. Every anchor must match exactly once.
+- `jane-and-finch.html`: the published page.
+- `test.mjs`: 38 browser checks (`node test.mjs`), including a bot playing a full round.
+
+## What the patch adds
+
+Mechanics taken from App Store survivor games (Survivor!.io, Hazeborne: 60s Survivors):
+
+- **Chests.** Grudge always drops one, brutes 6% of the time. A chest is a free upgrade pick plus 15 coins.
+- **Rerolls.** 2 per round on the upgrade cards.
+- **Evolutions.** Two matching skills at level 3 evolve: Dragon Rounds (Hot Rounds + Lucky Shots, +50% damage),
+  Bullet Storm (Rapid Fire + Split Shot, 25% faster fire), Ghost Step (Sneakers + Quick Roll, +20% speed),
+  Payday (Coin Magnet + Second Wind, double pull and +50% coins). Cards say what they evolve into.
+- **Power pickups.** 1.2% of kills drop a magnet (pulls every coin in) or a bomb (hits everything within 9 m).
+
+Battle pass (free, no paid track):
+
+- 20 tiers, 150 pass XP each. Each round's XP counts, and 3 missions a day pay 100 XP each.
+- Rewards: 950 coins in total, 9 looks only the pass gives, and +1 reroll per round at tiers 8 and 16.
+- Stored in the existing `rr-save` under `pass`.
+
+Account save:
+
+- The page declares the `db` and `user` capabilities. Progress is written to the viewer's own private
+  document `data/users/<id>/save` and still to the device. On load the newer of the two wins.
+- Only people who can write data on the artifact get it: the owner, and organisation members at Contributor or above.
+  Signed-out visitors and outside visitors on the public link keep device-only saves; the title screen says which applies.
+
+Second round (researched with Firecrawl: Vampire Survivors' Hyper, Hurry and Curse; Survivor.io's daily challenge and elites; Call of Duty's 100-tier pass):
+
+- **Battle pass: 100 tiers.** Tiers 1-20 cost 150 XP each as before, then 15 XP more per tier (63,600 XP in all).
+  49 pass-only looks, 16,825 coins, 9 perks (rerolls, +10% coins, +10 max health). CLAIM ALL button.
+- **Cosmetics: 97 in all** (was 24 before the pass): 49 from the pass, 23 sold for coins, 21 from rank, 4 free.
+  The store has a LOOKS tab for the ones sold for coins.
+- **Curse 0-10** on the title screen. Each level: zombies +12% health, +4% speed, +8% more of them, hit 5% harder;
+  you earn +15% coins and XP. 0-3 are open; winning on the highest open level opens the next.
+- **Elites.** From 1:00, one every 30 s: 8x health, bigger, 15% faster, orange, always drops a chest. Brute chests cut to 3%.
+  Zombies also speed up through the round (+20% by 5:00).
+- **Four new modes** (11 in all): Hyper Drive, Double Time, Elite Hunt, Daily Challenge (two modifiers picked by the date;
+  first win of the day pays 300 pass XP).
+- `?curse=N` in the URL overrides the curse level, for testing with `?bot=1`.
+
+## Revert
+
+Publish `live.html` to the same artifact URL, or `git revert` this commit and republish.
