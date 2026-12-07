@@ -90,6 +90,30 @@ if (shots) await page.screenshot({ path: `${shots}/locker.png` });
 await tap('#locker-close'); await tap('#play-btn');
 ok('tier 8 perk gives a third reroll', await until(() => __run.phase === 'play' && __run.rerolls === 3));
 
+// account save, against a stand-in for the page's db and user capabilities
+const mk = async (cloudDoc) => {
+  const pg = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  pg.on('pageerror', e => errors.push('cloud: ' + e));
+  await pg.addInitScript(doc => {
+    window.__cloud = { doc, sets: 0 };
+    const ref = { get: async () => ({ exists: !!window.__cloud.doc, data: () => window.__cloud.doc }), set: async d => { window.__cloud.doc = d; window.__cloud.sets++; } };
+    const caps = { db: { collection: p => ({ doc: k => (window.__cloud.path = p + '/' + k, ref) }) }, user: { id: async () => 'u1' } };
+    window.claude = { use: async n => caps[n] || null };
+  }, cloudDoc);
+  await pg.goto(url);
+  await pg.waitForFunction(() => window.__run && /Claude account/.test(document.getElementById('cloud').textContent), null, { timeout: 15000 }).catch(() => {});
+  return pg;
+};
+const c1 = await mk(null);
+ok('new account gets this device\'s progress', await c1.waitForFunction(() => __cloud.sets >= 1 && __cloud.path === 'data/users/u1/save' && __cloud.doc.save.gun === 'pistol', null, { timeout: 8000 }).then(() => true, () => false));
+await c1.evaluate(() => { document.querySelector('#play-btn').click(); });
+await c1.waitForFunction(() => __run.phase === 'play');
+const want = await c1.evaluate(() => { const b = __ui.save.bank + 77; __run.bank = 77; __run.phase = 'dead'; __ui.showResults(__run, false); return b; });
+ok('a finished round is saved to the account', await c1.waitForFunction(w => __cloud.doc.save.bank === w && __cloud.doc.save.pass.m.length === 3, want, { timeout: 8000 }).then(() => true, () => false));
+const c2 = await mk({ at: Date.now() + 1e6, save: { bank: 4321, xp: 900, look: { hat: 'cone' }, owned: { 'hat.cone': 1 }, pass: { xp: 450, claimed: { 1: 1 }, day: '', m: [] } } });
+ok('another device picks the account progress up', await c2.evaluate(() => __ui.save.bank === 4321 && document.getElementById('title-bank').textContent === '4321' && /TIER 3/.test(document.getElementById('pass-btn').textContent) && !!__view.hat && /Claude account/.test(document.getElementById('cloud').textContent)));
+ok('without an account it says so', /this device only/.test(await page.textContent('#cloud')));
+
 // a bot plays a whole fast round
 const bot = await browser.newPage({ viewport: { width: 844, height: 390 } });
 bot.on('pageerror', e => errors.push('bot: ' + e));

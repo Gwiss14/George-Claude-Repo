@@ -77,7 +77,7 @@ rep("get coinMul(){return(", "get coinMul(){return(this.evos.payday?1.5:1)*(")
 
 # drops on a kill: chest from Grudge and some brutes, rare magnet or bomb from anyone
 rep('const a=this.juno,o=this.lv("secondwind");',
-    '(t.kind==="boss"||t.kind==="brute"&&Math.random()<.15)&&this.drop(t,"chest");'
+    '(t.kind==="boss"||t.kind==="brute"&&Math.random()<.06)&&this.drop(t,"chest");'
     't.kind==="boss"&&this.stats.bossKills++;'
     'e!=="boom"&&Math.random()<.012&&this.drop(t,Math.random()<.5?"vac":"bomb");'
     'const a=this.juno,o=this.lv("secondwind");')
@@ -194,6 +194,30 @@ CSS = (
     "@media (max-height:560px){#pass-missions,#pass .sub{display:none}#pass-list{max-height:46vh}#pass h2{font-size:32px}}"
 )
 rep("</style>\n<div id=\"app\"></div>", CSS + "</style>\n<div id=\"app\"></div>")
+
+# ---------------------------------------------------------------- account save
+# Progress goes to the viewer's own private db subtree (data/users/<id>/save) when the
+# page can reach it, and always to this device as before. The newer of the two wins.
+rep('store(i){try{localStorage.setItem("rr-save",JSON.stringify(i))}catch{}}',
+    'store(i){i.at=Date.now();try{localStorage.setItem("rr-save",JSON.stringify(i))}catch{}Or.push?.()}')
+rep("we=new gl(me.save.shop);me.onReroll=()=>we.reroll();",
+    "we=new gl(me.save.shop);me.onReroll=()=>we.reroll();"
+    '(async()=>{const tag=kt("cloud"),local=()=>{tag.textContent="Progress is saved on this device only."};try{'
+    'const db=await window.claude?.use?.("db"),user=await window.claude?.use?.("user"),id=db&&user?await user.id():null;'
+    "if(!id)return local();"
+    'const ref=db.collection("data/users/"+id).doc("save"),snap=await ref.get(),cloud=snap.exists?snap.data():null;'
+    "let busy=!1,dirty=!1,off=!1;"
+    "Or.push=()=>{if(off)return;dirty=!0;if(busy)return;busy=!0;setTimeout(async()=>{for(;dirty&&!off;){dirty=!1;"
+    "try{await ref.set({at:me.save.at||0,save:JSON.parse(JSON.stringify(me.save))})}"
+    'catch(e){e&&e.code==="unavailable"||(off=!0,local())}}busy=!1},600)};'
+    "if(cloud&&cloud.save&&(cloud.at||0)>(me.save.at||0)){Object.assign(me.save,cloud.save);"
+    'try{localStorage.setItem("rr-save",JSON.stringify(me.save))}catch{}'
+    'Qs.applyLook(me.save.look),kt("title").hidden||me.showTitle()}'
+    "else Or.push();"
+    'tag.textContent="Progress is saved to your Claude account."'
+    "}catch{local()}})();")
+rep('<p id="install" class="howto" hidden>', '<p id="cloud" class="howto"></p>\n    <p id="install" class="howto" hidden>')
+rep("@media (max-height:560px){#title .howto{display:none}", "@media (max-height:560px){#title .howto:not(#cloud){display:none}")
 
 # the fetched copy ends with the artifact wrapper's own closing tags
 tail = "</html>\n\n</body></html>"
