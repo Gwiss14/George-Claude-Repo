@@ -111,3 +111,10 @@ def test_schedule_caps_posts_per_account_per_day():
         if s["platform"] == "tiktok":
             tiktok_days[s["at"].date()] = tiktok_days.get(s["at"].date(), 0) + 1
     assert max(tiktok_days.values()) == 4 and len(tiktok_days) == 3
+
+
+def test_clean_words_removes_caption_artefacts():
+    raw = [{"w": t, "s": i, "e": i + 0.5} for i, t in enumerate(
+        [">>", "he's", "a", "[", "__", "]", "murderer.", "[laughter]", "dude", "[", "__", "]."])]
+    out = [w["w"] for w in T.clean_words(raw)]
+    assert out == ["he's", "a", "****", "murderer.", "dude", "****."]

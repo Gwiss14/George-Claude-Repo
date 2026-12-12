@@ -119,8 +119,37 @@ def segments_from_words(words: list[dict], max_gap: float = 0.7, max_len: float 
     return segs
 
 
+_TAG = re.compile(r"^\[[a-z ]+\][.,!?]*$", re.I)
+
+
+def clean_words(words: list[dict]) -> list[dict]:
+    """Drop caption artefacts that must never reach the screen.
+
+    YouTube auto-captions mark speaker changes with '>>', sounds with '[laughter]' / '[music]',
+    and bleep swear words as '[ __ ]' (three tokens). The bleep becomes '****' so the caption
+    keeps its rhythm; the rest is dropped.
+    """
+    out, i = [], 0
+    while i < len(words):
+        t = words[i]["w"].strip()
+        if t == "[" and i + 2 < len(words) and words[i + 1]["w"] == "__" and words[i + 2]["w"].startswith("]"):
+            tail = words[i + 2]["w"][1:]
+            out.append({"w": "****" + tail, "s": words[i]["s"], "e": words[i + 2]["e"]})
+            i += 3
+            continue
+        if t in (">>", "&gt;&gt;") or _TAG.match(t) or not t:
+            i += 1
+            continue
+        # a tag glued to a word, e.g. "[laughter]relationship"
+        t2 = re.sub(r"\[[a-z ]+\]", "", t, flags=re.I).strip()
+        if t2:
+            out.append({**words[i], "w": t2})
+        i += 1
+    return out
+
+
 def build(words: list[dict], source: str, duration: float | None = None) -> dict:
-    words = [w for w in words if w["w"].strip()]
+    words = clean_words([w for w in words if w["w"].strip()])
     words.sort(key=lambda w: w["s"])
     return {
         "source": source,
