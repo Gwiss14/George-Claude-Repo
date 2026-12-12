@@ -9,3 +9,4 @@ This repo holds several unrelated projects. Each is its own context with its own
 | Bookmap clone | `bookmap-clone/` | `bookmap-clone/GLOSSARY.md` |
 | Order-flow terminal | `order-flow-terminal/` | `order-flow-terminal/GLOSSARY.md` |
 | X account | `x-account/` | `x-account/GLOSSARY.md` |
+| Clip Director | `clipping/` | `clipping/GLOSSARY.md` |
