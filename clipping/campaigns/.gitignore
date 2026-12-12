@@ -1,0 +1,12 @@
+# Media and per-run outputs stay local; campaign.json, slate.json and pack.md are worth keeping.
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.m4a
+*.jpg
+*.part
+*.ytdl
+**/chunks/
+**/renders/**/subs.ass
+**/renders/**/cmd.txt
