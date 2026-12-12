@@ -36,6 +36,7 @@ STYLE = {
     "caption_fit_chars": 18,
     "fg_aspect": 1.47,  # width/height of the source band: 16:9 cropped a little at the sides
     "fg_top": 384,  # px from the top where the band starts
+    "crop_bottom": 0.0,  # share of the source height to drop from the bottom (burned-in logos/lower thirds)
     "bg_blur": 28,
 }
 
@@ -168,13 +169,16 @@ def video_filter(src_w: int, src_h: int, clip: dict, style: dict | None = None) 
     if mode == "stack":
         # The reference look: blurred full-frame fill, source band across the full width, text above and below.
         a = float(clip.get("fg_aspect", st["fg_aspect"]))
-        if src_w / src_h > a:
-            ch, cw = src_h, int(src_h * a)
+        cb = min(max(float(clip.get("crop_bottom", st["crop_bottom"])), 0.0), 0.5)
+        usable_h = int(src_h * (1 - cb))
+        if src_w / usable_h > a:
+            ch, cw = usable_h, int(usable_h * a)
         else:
             cw, ch = src_w, int(src_w / a)
         cw, ch = cw // 2 * 2, ch // 2 * 2
         cx = min(max(float(clip.get("crop_x", 0.5)), 0.0), 1.0)
-        x, y = int((src_w - cw) * cx), (src_h - ch) // 2
+        x = int((src_w - cw) * cx)
+        y = (usable_h - ch) // 2 if cb else (src_h - ch) // 2
         fh = int(W / a) // 2 * 2
         return (
             f"split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"

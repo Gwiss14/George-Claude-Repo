@@ -90,6 +90,12 @@ def test_stack_filter_crops_to_band():
     assert "overlay=0:384" in vf and vf.endswith("ass=subs.ass")
 
 
+def test_stack_filter_crop_bottom_drops_lower_strip():
+    vf = R.video_filter(1920, 1080, {"reframe": "stack"}, {"crop_bottom": 0.14})
+    # 14% of 1080 dropped -> 928 px tall band taken from the top, centred horizontally
+    assert "crop=1364:928:278:0" in vf
+
+
 def test_earnings_cap_fee_and_minimum():
     camp = {"payout": {"model": "cpm", "cpm": 1.0, "max_per_clip": 100, "min_views": 1000, "fee": 0.10}}
     assert L.earnings(50_000, camp) == 45.0

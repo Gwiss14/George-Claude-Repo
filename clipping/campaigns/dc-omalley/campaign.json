@@ -72,7 +72,9 @@
   },
   "style": {
     "reframe": "stack",
-    "watermark": "assets/double-coverage-watermark.png"
+    "watermark": "assets/double-coverage-watermark.png",
+    "crop_bottom": 0.14,
+    "_crop_bottom_note": "Source has burned-in Double Coverage (bottom-left) and DraftKings (bottom-right) logos (Higgsfield check). Trim them; our watermark supplies the Double Coverage logo. Check the cut line on the PC contact sheets."
   },
   "posting": {
     "accounts": [
