@@ -8,10 +8,10 @@ Look at `clipping/docs/reference.png` before you start.
 The yellow line at the top of the reference ("TJR to the clippers"). It stays up the whole clip
 and is what makes a scroller stop.
 
-- **2-6 words.** Must fit on one line: about 22 characters max at the default size.
+- **2-6 words, 18 characters or fewer.** Tall phones crop the sides of Shorts/Reels, so the safe width is about 860 px. Longer titles are squeezed to fit (down to 60%), which reads worse: rewrite instead.
 - Name the creator or the subject when it's a draw ("TJR to the clippers", "Lacy on his first $10k").
 - Tease the payoff, never spoil it, never lie about it.
-- Sentence case, no full stop, no hashtags. At most one emoji, and usually none.
+- Sentence case, no full stop, no hashtags, **no emoji** (the burned-in font can't draw them; emoji go in the post caption).
 - Every clip gets a different title. Repeating titles across a batch looks like spam to the brand.
 
 ## Caption (`caption` + `hashtags`)

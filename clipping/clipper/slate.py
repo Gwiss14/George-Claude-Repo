@@ -98,8 +98,8 @@ def check(briefs: dict, transcript: dict, campaign: dict) -> tuple[dict, list[st
                 warnings.append(f"{a['id']} and {b['id']} overlap {ov:.0%}")
 
     for c in clips:
-        if len(str(c.get("hook", "")).strip()) > 24:
-            warnings.append(f"{c['id']}: title is {len(c['hook'].strip())} characters, may wrap to two lines (aim for 22 or fewer)")
+        if len(str(c.get("hook", "")).strip()) > 22:
+            warnings.append(f"{c['id']}: title is {len(c['hook'].strip())} characters, will be squeezed to fit (aim for 18 or fewer)")
 
     hooks = [str(c.get("hook", "")).strip().lower() for c in clips]
     dupes = {h for h in hooks if h and hooks.count(h) > 1}

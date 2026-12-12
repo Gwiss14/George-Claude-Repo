@@ -32,6 +32,8 @@ STYLE = {
     "words_per_line": 3,
     "uppercase": True,
     "censor": True,  # F*** instead of the word, which keeps clips monetisable
+    "title_fit_chars": 17,  # longer titles are squeezed to stay inside the phone-safe width (~860 px)
+    "caption_fit_chars": 18,
     "fg_aspect": 1.47,  # width/height of the source band: 16:9 cropped a little at the sides
     "fg_top": 384,  # px from the top where the band starts
     "bg_blur": 28,
@@ -78,6 +80,15 @@ def _ass_time(t: float) -> str:
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
 
 
+def fit(text: str, limit: int) -> str:
+    """ASS scale override so a line longer than `limit` characters stays inside the safe width."""
+    n = len(text)
+    if n <= limit:
+        return ""
+    pct = max(60, int(limit / n * 100))
+    return f"\\fscx{pct}\\fscy{pct}"
+
+
 def _esc(text: str) -> str:
     return text.replace("\\", "").replace("{", "(").replace("}", ")").replace("\n", " ")
 
@@ -106,20 +117,31 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         title = title.upper()
     if title:
         tend = (s1 - s0) if st["title_seconds"] is None else min(st["title_seconds"], s1 - s0)
-        events.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(tend)},Title,,0,0,0,,{{\\an5\\pos({W // 2},{st['title_y']})}}{title}")
+        events.append(f"Dialogue: 1,{_ass_time(0)},{_ass_time(tend)},Title,,0,0,0,,{{\\an5\\pos({W // 2},{st['title_y']}){fit(title, st['title_fit_chars'])}}}{title}")
 
     if clip.get("captions", True):
         ws = [w for w in words if w["e"] > s0 and w["s"] < s1]
         n = max(1, int(st["words_per_line"]))
-        pos = f"{{\\an5\\pos({W // 2},{st['caption_y']})}}"
-        for i in range(0, len(ws), n):
-            group = ws[i:i + n]
-            toks = []
-            for w in group:
-                t = censor(w["w"]) if st["censor"] else w["w"]
-                t = t.strip(".,;:!?\"") or t  # reference captions carry no punctuation
-                toks.append(_esc(t.upper() if st["uppercase"] else t))
-            nxt_group = ws[i + n]["s"] if i + n < len(ws) else group[-1]["e"]
+        pos0 = f"\\an5\\pos({W // 2},{st['caption_y']})"
+        def show(w):
+            t = censor(w["w"]) if st["censor"] else w["w"]
+            t = t.strip(".,;:!?\"") or t  # reference captions carry no punctuation
+            return _esc(t.upper() if st["uppercase"] else t)
+
+        # Lines of up to n words, also broken before they pass caption_fit_chars,
+        # so a run of long words becomes two quick lines instead of one squeezed one.
+        groups, cur = [], []
+        for w in ws:
+            if cur and (len(cur) == n or len(" ".join(show(x) for x in cur + [w])) > st["caption_fit_chars"]):
+                groups.append(cur)
+                cur = []
+            cur.append(w)
+        if cur:
+            groups.append(cur)
+        for gi, group in enumerate(groups):
+            toks = [show(w) for w in group]
+            pos = "{" + pos0 + fit(" ".join(toks), st["caption_fit_chars"]) + "}"
+            nxt_group = groups[gi + 1][0]["s"] if gi + 1 < len(groups) else group[-1]["e"]
             if st["highlight"]:
                 # one event per word, spoken word coloured
                 for k, w in enumerate(group):

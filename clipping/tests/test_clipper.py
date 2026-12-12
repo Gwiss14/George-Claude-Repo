@@ -78,7 +78,7 @@ def test_ass_has_title_and_caps_captions():
     words = [{"w": "honestly", "s": 10.0, "e": 10.4}, {"w": "yo", "s": 10.4, "e": 10.6},
              {"w": "fuck", "s": 10.6, "e": 10.9}, {"w": "the.", "s": 10.9, "e": 11.1}]
     ass = R.ass_for_clip({"start": 9.8, "end": 20.0, "hook": "TJR to the clippers"}, words)
-    assert "Title,,0,0,0,,{\\an5\\pos(540,221)}TJR to the clippers" in ass
+    assert "Title,,0,0,0,,{\\an5\\pos(540,221)\\fscx89\\fscy89}TJR to the clippers" in ass
     assert "HONESTLY YO F***" in ass
     assert "THE" in ass and "THE." not in ass
     assert "0:00:00.00,0:00:10.20,Title" in ass  # title spans the whole clip
