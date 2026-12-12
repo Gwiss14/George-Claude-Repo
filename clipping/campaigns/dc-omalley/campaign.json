@@ -1,0 +1,101 @@
+{
+  "slug": "dc-omalley",
+  "name": "$5,000 Double Coverage x Sean O'Malley (Reach)",
+  "url": "https://contentrewards.com/c/campaigns/4ea59b0e-dce1-4e30-bec6-f80164410c89",
+  "creator": "Double Coverage Podcast (host Mystic Zach) x Sean O'Malley",
+  "type": "clipping",
+  "payout": {
+    "model": "cpm",
+    "cpm": 0.75,
+    "max_per_clip": 250,
+    "min_views": 10000,
+    "fee": 0.1
+  },
+  "budget": {
+    "pool": 5000,
+    "remaining": 4971.77,
+    "checked_at": "2026-12-12"
+  },
+  "platforms": [
+    "tiktok",
+    "instagram",
+    "youtube",
+    "x"
+  ],
+  "sources": [
+    {
+      "id": "ep-omalley",
+      "url": "https://www.youtube.com/watch?v=B7noFLtoWDc",
+      "title": "Sean O'Malley on Petr Yan Rematch, Merab Getting Jumped & Jon Jones vs Hokit | Exclusive Interview!",
+      "length": "37:57"
+    }
+  ],
+  "target": {
+    "min_clips": 10,
+    "max_clips": 14
+  },
+  "rules": {
+    "min_seconds": 15,
+    "max_seconds": 90,
+    "required_mentions": [],
+    "required_tags": [
+      "#DoubleCoverage"
+    ],
+    "caption_must_include": [
+      "#DoubleCoverage"
+    ],
+    "banned_terms": [
+      "exposed",
+      "destroyed",
+      "humiliated",
+      "embarrassing",
+      "washed",
+      "fraud",
+      "coward",
+      "ratio"
+    ],
+    "max_hashtags": 5,
+    "require_audio": true,
+    "allow_watermark": false,
+    "notes": [
+      "Double Coverage watermark clearly visible on every clip (file under resources)",
+      "Mystic Zach must be on screen in every clip",
+      "No negative portrayal of Sean O'Malley, the hosts, guests or the podcast",
+      "No hate farming: no rage-bait captions, pile-on cuts or drama framing",
+      "No logos except the Double Coverage logo",
+      "English captions and on-screen text only",
+      "Thumbnails must match the content and not repeat across clips",
+      "No AI-generated video; no reposts, collab posts or duplicate URLs",
+      "Account must be in a sports/podcast/entertainment niche with 50%+ audience in US/CA/UK/AU/NZ",
+      "Payout starts only at 10,000 views ($7.50), capped at $250 per clip"
+    ]
+  },
+  "style": {
+    "reframe": "stack",
+    "watermark": "assets/double-coverage-watermark.png"
+  },
+  "posting": {
+    "accounts": [
+      {
+        "platform": "tiktok",
+        "handle": ""
+      },
+      {
+        "platform": "instagram",
+        "handle": ""
+      },
+      {
+        "platform": "youtube",
+        "handle": ""
+      },
+      {
+        "platform": "x",
+        "handle": ""
+      }
+    ],
+    "per_account_per_day": 4,
+    "gap_minutes": 150,
+    "first_post": ""
+  },
+  "rules_url": "https://reachclipping.com/SeanOMalley"
+}
