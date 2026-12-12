@@ -80,10 +80,12 @@ const Footage: React.FC<{ videoSrc?: string; cropBottom: number; blurred?: boole
 }) => {
   const frame = useCurrentFrame();
   if (videoSrc) {
+    // A path like "src/c01.mp4" is a file in public/; full URLs pass through.
+    const src = /^(https?:|blob:|data:|\/)/.test(videoSrc) ? videoSrc : staticFile(videoSrc);
     const style: React.CSSProperties = blurred
       ? { width: "100%", height: "100%", objectFit: "cover", filter: "blur(28px) brightness(1.04) saturate(0.7)", transform: "scale(1.1)" }
       : { width: "100%", height: `${100 / (1 - cropBottom)}%`, objectFit: "cover", objectPosition: "top" };
-    return <OffthreadVideo src={videoSrc} style={style} muted={blurred} />;
+    return <OffthreadVideo src={src} style={style} muted={blurred} />;
   }
   // Stand-in: a podcast set that cuts between a two-shot and a guest close-up every ~3 s.
   const shot = Math.floor(frame / (FPS * 3)) % 3;
