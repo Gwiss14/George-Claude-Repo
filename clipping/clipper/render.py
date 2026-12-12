@@ -197,7 +197,7 @@ def video_filter(src_w: int, src_h: int, clip: dict, style: dict | None = None) 
 
 
 def render_clip(source: Path, clip: dict, words: list[dict], out_dir: Path, style: dict | None = None,
-                fontsdir: str | None = None, dry_run: bool = False) -> dict:
+                fontsdir: str | None = None, dry_run: bool = False, watermark: Path | None = None) -> dict:
     info = probe(source)
     cdir = out_dir / clip["id"]
     cdir.mkdir(parents=True, exist_ok=True)
@@ -209,7 +209,21 @@ def render_clip(source: Path, clip: dict, words: list[dict], out_dir: Path, styl
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-ss", f"{clip['start']:.3f}", "-to", f"{clip['end']:.3f}", "-i", str(source.resolve()),
-        "-vf", vf,
+    ]
+    if watermark:
+        # Campaign watermark on top of everything. A full-frame 1080x1920 PNG keeps the brand's own
+        # placement; a smaller logo is scaled to 300 px wide and put bottom-right of the video band.
+        wm = probe(watermark)
+        if (wm["width"], wm["height"]) == (W, H):
+            place = f"[1:v]format=rgba[wm];[base][wm]overlay=0:0:format=auto[v]"
+        else:
+            st = {**STYLE, **(style or {})}
+            band_bottom = int(st["fg_top"]) + int(W / float(st["fg_aspect"]))
+            place = f"[1:v]format=rgba,scale=300:-1[wm];[base][wm]overlay=W-w-40:{band_bottom}-h-30:format=auto[v]"
+        cmd += ["-i", str(watermark.resolve()), "-filter_complex", f"[0:v]{vf}[base];{place}", "-map", "[v]", "-map", "0:a?"]
+    else:
+        cmd += ["-vf", vf]
+    cmd += [
         "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
     ]
     if info["has_audio"]:
@@ -226,13 +240,13 @@ def render_clip(source: Path, clip: dict, words: list[dict], out_dir: Path, styl
 
 def render_all(source: Path, briefs: dict, transcript: dict, out_dir: Path, workers: int = 2,
                only: list[str] | None = None, style: dict | None = None, fontsdir: str | None = None,
-               dry_run: bool = False) -> list[dict]:
+               dry_run: bool = False, watermark: Path | None = None) -> list[dict]:
     if not shutil.which("ffmpeg"):
         raise SystemExit("ffmpeg is not installed")
     clips = [c for c in briefs["clips"] if not only or c["id"] in only]
     words = transcript.get("words", [])
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        return list(pool.map(lambda c: render_clip(source, c, words, out_dir, style, fontsdir, dry_run), clips))
+        return list(pool.map(lambda c: render_clip(source, c, words, out_dir, style, fontsdir, dry_run, watermark), clips))
 
 
 def contact_sheet(clip_file: Path, out: Path, frames: int = 6) -> Path:

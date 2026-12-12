@@ -198,7 +198,12 @@ def cmd_render(a):
     out = sdir(a.slug, a.src) / "renders"
     only = a.only.split(",") if a.only else None
     style = {k: v for k, v in default.items() if k in R.STYLE}
-    res = R.render_all(media, fixed, tr, out, a.workers, only, style, a.fontsdir, a.dry_run)
+    wm = None
+    if default.get("watermark"):
+        wm = cdir(a.slug) / default["watermark"]
+        if not wm.exists():
+            raise SystemExit(f"campaign requires a watermark but {wm} is missing")
+    res = R.render_all(media, fixed, tr, out, a.workers, only, style, a.fontsdir, a.dry_run, wm)
     ok = [r for r in res if r["ok"]]
     for r in res:
         print(("ok   " if r["ok"] else "FAIL ") + r["id"] + ("" if r["ok"] else f": {r['error']}"))
@@ -349,7 +354,7 @@ def main(argv=None):
 
     x = sub.add_parser("fetch", help="download a source video (or copy a local file) with subtitles")
     x.add_argument("slug"); x.add_argument("src", help="short id for this source, e.g. ep42")
-    x.add_argument("url", help="video URL or local path"); x.add_argument("--lang", default="en.*,en")
+    x.add_argument("url", help="video URL or local path"); x.add_argument("--lang", default="en")
     x.set_defaults(fn=cmd_fetch)
 
     x = sub.add_parser("transcribe", help="word-timed transcript + chunk files for the Moment Miner")
