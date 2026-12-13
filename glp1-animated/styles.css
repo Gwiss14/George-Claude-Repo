@@ -171,7 +171,7 @@ body {
   background: var(--color-brand-orange);
   color: var(--color-on-brand);
   text-align: center;
-  padding-top: 44px;
+  padding-top: 72px;
   animation: lift 700ms var(--ease-out) 4700ms both;
 }
 .footer-cta {
@@ -179,13 +179,6 @@ body {
   font-size: 39px;
   line-height: 48px;
   animation: rise 600ms var(--ease-out) 5050ms both;
-}
-.footer-source {
-  margin-top: 20px;
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--color-on-brand);
-  animation: rise 600ms var(--ease-out) 5200ms both;
 }
 
 /* Keyframes: transform and opacity only */
