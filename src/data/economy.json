@@ -1,0 +1,83 @@
+{
+  "startingGold": 0,
+  "clickGold": 1,
+  "costGrowth": 1.15,
+  "tickMs": 100,
+  "autoSaveMs": 5000,
+  "buildings": [
+    {
+      "id": "pan",
+      "name": "Gold Pan",
+      "icon": "🥘",
+      "baseCost": 15,
+      "goldPerSec": 0.2
+    },
+    {
+      "id": "miner",
+      "name": "Miner",
+      "icon": "⛏️",
+      "baseCost": 100,
+      "goldPerSec": 1
+    },
+    {
+      "id": "drill",
+      "name": "Steam Drill",
+      "icon": "🛠️",
+      "baseCost": 1100,
+      "goldPerSec": 8
+    },
+    {
+      "id": "mine",
+      "name": "Deep Mine",
+      "icon": "🏔️",
+      "baseCost": 12000,
+      "goldPerSec": 47
+    },
+    {
+      "id": "refinery",
+      "name": "Refinery",
+      "icon": "🏭",
+      "baseCost": 130000,
+      "goldPerSec": 260
+    },
+    {
+      "id": "bank",
+      "name": "Gold Exchange",
+      "icon": "🏦",
+      "baseCost": 1400000,
+      "goldPerSec": 1400
+    }
+  ],
+  "events": {
+    "chancePerSec": 0.02,
+    "rushMultiplier": 3,
+    "rushDurationSec": 15,
+    "nuggetSecondsOfIncome": 30,
+    "nuggetMinGold": 25
+  },
+  "controlPanel": {
+    "goldPresets": [
+      100,
+      10000,
+      1000000
+    ],
+    "speedMin": 0.25,
+    "speedMax": 10,
+    "multiplierMin": 1,
+    "multiplierMax": 100,
+    "gemPresets": [
+      1,
+      10,
+      100
+    ],
+    "buildingPresets": [
+      1,
+      10,
+      100
+    ]
+  },
+  "gemIncomeBonus": 0.02,
+  "autoMine": {
+    "clicksPerSec": 5
+  }
+}
