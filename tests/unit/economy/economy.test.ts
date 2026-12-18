@@ -140,3 +140,23 @@ describe("formatGold", () => {
     expect(E.formatGold(2.5e6)).toBe("2.50M");
   });
 });
+
+describe("building list", () => {
+  it("has unique ids and gets pricier and stronger down the list", () => {
+    const ids = cfg.buildings.map((b) => b.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (let i = 1; i < cfg.buildings.length; i++) {
+      expect(cfg.buildings[i].baseCost).toBeGreaterThan(cfg.buildings[i - 1].baseCost);
+      expect(cfg.buildings[i].goldPerSec).toBeGreaterThan(cfg.buildings[i - 1].goldPerSec);
+    }
+  });
+
+  it("old saves pick up new buildings at 0", async () => {
+    const { load } = await import("../../../src/game/save");
+    const m = new Map([["gold-tycoon-save-v1", JSON.stringify({ gold: 5, owned: { pan: 2 } })]]);
+    const st = { getItem: (k: string) => m.get(k) ?? null, setItem() {}, removeItem() {} };
+    const s2 = load(st, cfg);
+    expect(s2.owned.pan).toBe(2);
+    expect(s2.owned.asteroid).toBe(0);
+  });
+});

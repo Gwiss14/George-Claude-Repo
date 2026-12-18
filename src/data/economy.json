@@ -46,6 +46,48 @@
       "icon": "🏦",
       "baseCost": 1400000,
       "goldPerSec": 1400
+    },
+    {
+      "id": "train",
+      "name": "Gold Train",
+      "icon": "🚂",
+      "baseCost": 20000000,
+      "goldPerSec": 7800
+    },
+    {
+      "id": "port",
+      "name": "Gold Port",
+      "icon": "⚓",
+      "baseCost": 330000000,
+      "goldPerSec": 44000
+    },
+    {
+      "id": "mint",
+      "name": "Royal Mint",
+      "icon": "🏛️",
+      "baseCost": 5100000000,
+      "goldPerSec": 260000
+    },
+    {
+      "id": "tower",
+      "name": "Gold Tower",
+      "icon": "🗼",
+      "baseCost": 75000000000,
+      "goldPerSec": 1600000
+    },
+    {
+      "id": "rocket",
+      "name": "Moon Mine",
+      "icon": "🚀",
+      "baseCost": 1000000000000,
+      "goldPerSec": 10000000
+    },
+    {
+      "id": "asteroid",
+      "name": "Asteroid Harvester",
+      "icon": "☄️",
+      "baseCost": 14000000000000,
+      "goldPerSec": 65000000
     }
   ],
   "events": {
