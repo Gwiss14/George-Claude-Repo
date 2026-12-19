@@ -1,0 +1,122 @@
+# Builds 6 Tables (games/six-tables-ios) for iPhone on a GitHub-hosted Mac and uploads it to TestFlight.
+# Runs when you start it by hand (Actions tab > "6 Tables iOS: build and upload to TestFlight" > Run workflow)
+# or when you push a tag that starts with "six-tables-v", such as six-tables-v1.0.0.
+#
+# Needs four repository secrets (Settings > Secrets and variables > Actions):
+#   APPLE_TEAM_ID              10-character Team ID from developer.apple.com > Account > Membership
+#   ASC_KEY_ID                 Key ID of an App Store Connect API key (Users and Access > Integrations)
+#   ASC_ISSUER_ID              Issuer ID shown above the list of API keys
+#   ASC_KEY_P8                 Full text of the AuthKey_XXXXXXXXXX.p8 file, including the BEGIN and END lines
+# The API key needs the Admin role, so Xcode can create the distribution certificate and profile for you.
+
+name: "6 Tables iOS: build and upload to TestFlight"
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["six-tables-v*"]
+
+concurrency:
+  group: six-tables-ios-testflight
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: games/six-tables-ios
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - name: Check the signing secrets are set
+        working-directory: ${{ github.workspace }}
+        run: |
+          missing=""
+          for name in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!name}" ]; then echo "::error::The repository secret $name is not set"; missing=1; fi
+          done
+          [ -z "$missing" ]
+
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show the Xcode version
+        run: xcodebuild -version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: games/six-tables-ios/package-lock.json
+
+      - name: Install Capacitor
+        run: npm ci
+
+      - name: Prepare the web files and copy them into the iOS project
+        run: |
+          node scripts/prepare-web.mjs
+          npx cap sync ios
+
+      - name: Write the App Store Connect API key
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+
+      - name: Archive the app
+        run: |
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+      - name: Sign for the App Store and upload to TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded build $BUILD_NUMBER. It appears in App Store Connect > TestFlight after Apple finishes processing it." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Delete the API key from the runner
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

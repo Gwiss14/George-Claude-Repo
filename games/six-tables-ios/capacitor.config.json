@@ -1,0 +1,11 @@
+{
+  "appId": "com.wissa.sixtables",
+  "appName": "6 Tables",
+  "webDir": "www",
+  "backgroundColor": "#0b0d0e",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0b0d0e",
+    "scrollEnabled": true
+  }
+}
