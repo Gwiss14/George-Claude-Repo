@@ -7,6 +7,22 @@ export interface BuildingDef {
   goldPerSec: number;
 }
 
+/**
+ * An upgrade that multiplies one building's income. Unlocks once the player
+ * owns `requiresOwned` of that building; bought once with gold.
+ */
+export interface UpgradeDef {
+  id: string;
+  name: string;
+  icon: string;
+  /** BuildingDef.id this upgrade boosts. */
+  building: string;
+  requiresOwned: number;
+  cost: number;
+  /** Income multiplier for that building (stacks multiplicatively). */
+  multiplier: number;
+}
+
 /** All tunable gameplay values. Never hardcode these in logic. */
 export interface EconomyConfig {
   startingGold: number;
@@ -17,6 +33,7 @@ export interface EconomyConfig {
   gemIncomeBonus: number;
   autoMine: { clicksPerSec: number };
   buildings: BuildingDef[];
+  upgrades: UpgradeDef[];
   events: {
     chancePerSec: number;
     rushMultiplier: number;
@@ -51,6 +68,8 @@ export interface GameState {
   gems: number;
   totalEarned: number;
   owned: Record<string, number>;
+  /** Upgrade ids the player has bought (true = bought). */
+  upgrades: Record<string, boolean>;
   toggles: Toggles;
   /** Seconds of Gold Rush left (0 = no rush). */
   rushLeft: number;

@@ -26,6 +26,7 @@ export function load(store: KeyValueStore, cfg: EconomyConfig): GameState {
       ...fresh,
       ...s,
       owned: { ...fresh.owned, ...(s.owned ?? {}) },
+      upgrades: { ...fresh.upgrades, ...(s.upgrades ?? {}) },
       toggles: { ...fresh.toggles, ...(s.toggles ?? {}) },
       log: s.log ?? [],
     };

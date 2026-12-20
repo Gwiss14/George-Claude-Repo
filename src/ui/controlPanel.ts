@@ -1,5 +1,6 @@
 import {
-  addBuildings, addGems, addGold, formatGold, newGame, setMultiplier, setSpeed, setToggle, triggerEvent,
+  addBuildings, addGems, addGold, formatGold, isUpgradeBought, newGame, setAllUpgrades, setMultiplier, setSpeed,
+  setToggle, setUpgrade, triggerEvent,
 } from "../game/economy";
 import { wipe, type KeyValueStore } from "../game/save";
 import type { GameContext } from "./context";
@@ -10,12 +11,13 @@ const TOGGLES: { key: BoolKey; label: string; help: string }[] = [
   { key: "paused", label: "Pause game", help: "Stops income and clicks" },
   { key: "autoMine", label: "Auto-mine", help: "Clicks the vein for you" },
   { key: "randomEvents", label: "Random events", help: "Gold Rushes and nuggets" },
-  { key: "godMode", label: "God mode", help: "All buildings are free" },
+  { key: "godMode", label: "God mode", help: "Buildings and upgrades are free" },
 ];
 
 /**
  * Mounts the control panel: a gear button (and the ` key) open a side drawer
- * for adding resources/buildings and toggling game features.
+ * for adding resources/buildings, granting/revoking upgrades and toggling
+ * game features.
  */
 export function mountControlPanel(
   host: HTMLElement,
@@ -51,6 +53,13 @@ export function mountControlPanel(
       <div class="row"><input id="cp-bld-n" type="number" placeholder="Count" /><button data-act="bld-add">Add</button></div>
     </section>
 
+    <section><h3>Upgrades</h3>
+      <div class="row"><select id="cp-upg">${cfg.upgrades.map((u) => `<option value="${u.id}">${u.icon} ${u.name} (x${u.multiplier})</option>`).join("")}</select></div>
+      <div class="row"><button data-act="upg-grant">Grant</button><button data-act="upg-revoke">Revoke</button><small class="hint" id="cp-upg-status"></small></div>
+      <div class="row"><button data-act="upg-all">Grant all</button><button data-act="upg-none">Revoke all</button></div>
+      <div class="row"><small class="hint" id="cp-upg-count"></small></div>
+    </section>
+
     <section><h3>Toggles</h3>
       ${TOGGLES.map((t) => `<label class="sw"><input type="checkbox" data-toggle="${t.key}" /><span class="track"></span><span class="txt">${t.label}<small>${t.help}</small></span></label>`).join("")}
     </section>
@@ -76,6 +85,7 @@ export function mountControlPanel(
   const q = <T extends HTMLElement>(sel: string) => panel.querySelector<T>(sel)!;
   const num = (id: string) => Number(q<HTMLInputElement>(`#${id}`).value);
   const bld = () => q<HTMLSelectElement>("#cp-bld").value;
+  const upg = () => q<HTMLSelectElement>("#cp-upg").value;
 
   function changed(): void { sync(); opts.onChange(); }
 
@@ -92,6 +102,10 @@ export function mountControlPanel(
       case "gems-add": addGems(s, num("cp-gems")); break;
       case "gems-sub": addGems(s, -num("cp-gems")); break;
       case "bld-add": addBuildings(cfg, s, bld(), num("cp-bld-n")); break;
+      case "upg-grant": setUpgrade(cfg, s, upg(), true); break;
+      case "upg-revoke": setUpgrade(cfg, s, upg(), false); break;
+      case "upg-all": setAllUpgrades(cfg, s, true); break;
+      case "upg-none": setAllUpgrades(cfg, s, false); break;
       case "defaults": setSpeed(cfg, s, 1); setMultiplier(cfg, s, 1); break;
       case "rush": triggerEvent(cfg, s, "rush"); break;
       case "nugget": triggerEvent(cfg, s, "nugget"); break;
@@ -105,6 +119,7 @@ export function mountControlPanel(
 
   panel.addEventListener("change", (e) => {
     const el = e.target as HTMLInputElement;
+    if (el.id === "cp-upg") { syncUpgrades(); return; }
     if (el.dataset.toggle) { setToggle(ctx.state, el.dataset.toggle as BoolKey, el.checked); changed(); }
   });
   panel.addEventListener("input", (e) => {
@@ -121,6 +136,16 @@ export function mountControlPanel(
     q<HTMLInputElement>("#cp-mult").value = String(t.incomeMultiplier);
     q("#cp-speed-v").textContent = `x${t.speed}`;
     q("#cp-mult-v").textContent = `x${t.incomeMultiplier}`;
+    syncUpgrades();
+  }
+
+  /** Refreshes the selected upgrade's owned status and the owned/total count. */
+  function syncUpgrades(): void {
+    const s = ctx.state;
+    const id = upg();
+    q("#cp-upg-status").textContent = id ? (isUpgradeBought(s, id) ? "Owned" : "Not owned") : "";
+    const bought = cfg.upgrades.filter((u) => isUpgradeBought(s, u.id)).length;
+    q("#cp-upg-count").textContent = `${bought}/${cfg.upgrades.length} upgrades owned`;
   }
 
   function open(): void { sync(); panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); }

@@ -1,4 +1,4 @@
-import type { EconomyConfig, GameState, Toggles } from "./types";
+import type { EconomyConfig, GameState, Toggles, UpgradeDef } from "./types";
 
 /** Default control-panel toggles for a fresh game. */
 export function defaultToggles(): Toggles {
@@ -9,7 +9,7 @@ export function defaultToggles(): Toggles {
 export function newGame(cfg: EconomyConfig): GameState {
   const owned: Record<string, number> = {};
   for (const b of cfg.buildings) owned[b.id] = 0;
-  return { gold: cfg.startingGold, gems: 0, totalEarned: 0, owned, toggles: defaultToggles(), rushLeft: 0, log: [] };
+  return { gold: cfg.startingGold, gems: 0, totalEarned: 0, owned, upgrades: {}, toggles: defaultToggles(), rushLeft: 0, log: [] };
 }
 
 /** Price of the next copy of a building: baseCost * costGrowth^owned, rounded up. */
@@ -29,9 +29,67 @@ export function incomeMultiplier(cfg: EconomyConfig, state: GameState): number {
 /** Gold per second from buildings (and auto-mine), after multipliers. */
 export function goldPerSec(cfg: EconomyConfig, state: GameState): number {
   let base = 0;
-  for (const b of cfg.buildings) base += b.goldPerSec * (state.owned[b.id] ?? 0);
+  for (const b of cfg.buildings) base += b.goldPerSec * (state.owned[b.id] ?? 0) * buildingMultiplier(cfg, state, b.id);
   if (state.toggles.autoMine) base += cfg.clickGold * cfg.autoMine.clicksPerSec;
   return base * incomeMultiplier(cfg, state);
+}
+
+// ---- Upgrades ---------------------------------------------------------------
+
+function findUpgrade(cfg: EconomyConfig, id: string): UpgradeDef | undefined {
+  return cfg.upgrades.find((u) => u.id === id);
+}
+
+/** Income multiplier for one building: product of all bought upgrades for it (1 if none). */
+export function buildingMultiplier(cfg: EconomyConfig, state: GameState, buildingId: string): number {
+  let m = 1;
+  for (const u of cfg.upgrades) if (u.building === buildingId && state.upgrades[u.id]) m *= u.multiplier;
+  return m;
+}
+
+/** True once the player owns `requiresOwned` of the upgrade's building. False for unknown ids. */
+export function isUpgradeUnlocked(cfg: EconomyConfig, state: GameState, id: string): boolean {
+  const u = findUpgrade(cfg, id);
+  return !!u && (state.owned[u.building] ?? 0) >= u.requiresOwned;
+}
+
+/** True if the upgrade has been bought (or granted from the control panel). */
+export function isUpgradeBought(state: GameState, id: string): boolean {
+  return state.upgrades[id] === true;
+}
+
+/**
+ * Tries to buy an upgrade. Fails if unknown, already bought, or not unlocked.
+ * Costs gold unless god mode is on (then free). Returns true on success.
+ */
+export function buyUpgrade(cfg: EconomyConfig, state: GameState, id: string): boolean {
+  const u = findUpgrade(cfg, id);
+  if (!u || isUpgradeBought(state, id) || !isUpgradeUnlocked(cfg, state, id)) return false;
+  if (!state.toggles.godMode) {
+    if (state.gold < u.cost) return false;
+    state.gold -= u.cost;
+  }
+  state.upgrades[id] = true;
+  return true;
+}
+
+/** Unbought upgrades whose building is owned at least once, sorted by cost ascending. */
+export function visibleUpgrades(cfg: EconomyConfig, state: GameState): UpgradeDef[] {
+  return cfg.upgrades
+    .filter((u) => !isUpgradeBought(state, u.id) && (state.owned[u.building] ?? 0) >= 1)
+    .sort((a, b) => a.cost - b.cost);
+}
+
+/** Control panel: grant or revoke one upgrade. Ignores unknown ids and unlock rules; free. */
+export function setUpgrade(cfg: EconomyConfig, state: GameState, id: string, bought: boolean): void {
+  if (!findUpgrade(cfg, id)) return;
+  if (bought) state.upgrades[id] = true;
+  else delete state.upgrades[id];
+}
+
+/** Control panel: grant or revoke every upgrade. */
+export function setAllUpgrades(cfg: EconomyConfig, state: GameState, bought: boolean): void {
+  for (const u of cfg.upgrades) setUpgrade(cfg, state, u.id, bought);
 }
 
 function earn(state: GameState, amount: number): void {

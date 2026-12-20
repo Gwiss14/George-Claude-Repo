@@ -1,5 +1,18 @@
-import { buildingCost, buyBuilding, formatGold, goldPerSec, mineClick } from "../game/economy";
+import {
+  buildingCost,
+  buildingMultiplier,
+  buyBuilding,
+  buyUpgrade,
+  formatGold,
+  goldPerSec,
+  isUpgradeUnlocked,
+  mineClick,
+  visibleUpgrades,
+} from "../game/economy";
 import type { GameContext } from "./context";
+
+/** Max upgrade cards shown at once (cheapest first) so the building list stays visible. */
+const MAX_UPGRADE_CARDS = 6;
 
 /** Builds the main game screen. Returns a render() to refresh numbers. */
 export function mountGameView(root: HTMLElement, ctx: GameContext): { render: () => void } {
@@ -20,6 +33,8 @@ export function mountGameView(root: HTMLElement, ctx: GameContext): { render: ()
         <ul id="log" class="log"></ul>
       </section>
       <section class="shop">
+        <h2>Upgrades</h2>
+        <div id="upgrades" class="upg-wrap"></div>
         <h2>Buildings</h2>
         <div id="shop"></div>
       </section>
@@ -31,10 +46,58 @@ export function mountGameView(root: HTMLElement, ctx: GameContext): { render: ()
     const btn = document.createElement("button");
     btn.className = "bld";
     btn.dataset.id = b.id;
-    btn.innerHTML = `<span class="ico">${b.icon}</span><span class="nm">${b.name}<small>+${formatGold(b.goldPerSec)}/s each</small></span><span class="cost"></span><span class="own"></span>`;
+    btn.innerHTML = `<span class="ico">${b.icon}</span><span class="nm">${b.name}<small><span class="each">+${formatGold(b.goldPerSec)}/s each</span><span class="mult" hidden></span></small></span><span class="cost"></span><span class="own"></span>`;
     btn.onclick = () => { if (buyBuilding(ctx.cfg, ctx.state, b.id)) render(); };
     shop.appendChild(btn);
   }
+  const upgWrap = $("upgrades");
+  let upgKey = "";
+  const bName = (id: string) => ctx.cfg.buildings.find((b) => b.id === id)?.name ?? id;
+
+  /** Rebuilds upgrade cards only when the visible set or its state changes. */
+  function renderUpgrades(): void {
+    const { cfg, state } = ctx;
+    const god = state.toggles.godMode;
+    const all = visibleUpgrades(cfg, state);
+    const shown = all.slice(0, MAX_UPGRADE_CARDS);
+    const rows = shown.map((u) => {
+      const unlocked = isUpgradeUnlocked(cfg, state, u.id);
+      const affordable = god || state.gold >= u.cost;
+      return { u, unlocked, affordable };
+    });
+    const key = `${god}|${all.length}|` + rows.map((r) => `${r.u.id}:${+r.unlocked}${+r.affordable}`).join(",");
+    if (key === upgKey) return;
+    upgKey = key;
+    upgWrap.innerHTML = "";
+    if (rows.length === 0) {
+      upgWrap.innerHTML = `<p class="upg-empty">Buy buildings to unlock upgrades</p>`;
+      return;
+    }
+    const grid = document.createElement("div");
+    grid.className = "upg-grid";
+    for (const { u, unlocked, affordable } of rows) {
+      const btn = document.createElement("button");
+      btn.className = "upg" + (!unlocked ? " locked" : affordable ? " ready" : "");
+      btn.dataset.id = u.id;
+      btn.disabled = !unlocked || !affordable;
+      const name = bName(u.building);
+      const foot = unlocked
+        ? `<span class="upg-cost">${god ? "FREE" : formatGold(u.cost)}</span>`
+        : `<span class="upg-req">Own ${u.requiresOwned} ${name}</span>`;
+      btn.title = `${u.name}: x${u.multiplier} ${name} income`;
+      btn.innerHTML = `<span class="upg-ico">${u.icon}</span><span class="upg-body"><b>${u.name}</b><small>x${u.multiplier} ${name} income</small>${foot}</span>`;
+      btn.onclick = () => { if (buyUpgrade(ctx.cfg, ctx.state, u.id)) render(); };
+      grid.appendChild(btn);
+    }
+    upgWrap.appendChild(grid);
+    if (all.length > rows.length) {
+      const more = document.createElement("p");
+      more.className = "upg-more";
+      more.textContent = `+${all.length - rows.length} more`;
+      upgWrap.appendChild(more);
+    }
+  }
+
   $("vein").onclick = (e) => {
     const g = mineClick(ctx.cfg, ctx.state);
     if (g > 0) floatText(e as MouseEvent, `+${formatGold(g)}`);
@@ -61,8 +124,19 @@ export function mountGameView(root: HTMLElement, ctx: GameContext): { render: ()
       btn.querySelector(".cost")!.textContent = t.godMode ? "FREE" : formatGold(cost);
       btn.querySelector(".own")!.textContent = String(state.owned[id] ?? 0);
       btn.disabled = !t.godMode && state.gold < cost;
+      const def = cfg.buildings.find((b) => b.id === id);
+      const mult = buildingMultiplier(cfg, state, id);
+      if (def) btn.querySelector(".each")!.textContent = `+${formatGold(def.goldPerSec * mult)}/s each`;
+      const badge = btn.querySelector<HTMLElement>(".mult")!;
+      badge.hidden = mult <= 1;
+      if (mult > 1) badge.textContent = `x${formatMult(mult)}`;
     });
+    renderUpgrades();
     $("log").innerHTML = state.log.map((l) => `<li>${l}</li>`).join("");
+  }
+
+  function formatMult(m: number): string {
+    return Number.isInteger(m) ? String(m) : m.toFixed(1);
   }
 
   function floatText(e: MouseEvent, text: string): void {

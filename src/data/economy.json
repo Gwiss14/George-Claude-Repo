@@ -121,5 +121,331 @@
   "gemIncomeBonus": 0.02,
   "autoMine": {
     "clicksPerSec": 5
-  }
+  },
+  "upgrades": [
+    {
+      "id": "pan-1",
+      "name": "Polished Gold Pan",
+      "icon": "🥘",
+      "building": "pan",
+      "requiresOwned": 10,
+      "cost": 150,
+      "multiplier": 2
+    },
+    {
+      "id": "pan-2",
+      "name": "Reinforced Gold Pan",
+      "icon": "🥘",
+      "building": "pan",
+      "requiresOwned": 25,
+      "cost": 900,
+      "multiplier": 2
+    },
+    {
+      "id": "pan-3",
+      "name": "Golden Gold Pan",
+      "icon": "🥘",
+      "building": "pan",
+      "requiresOwned": 50,
+      "cost": 6000,
+      "multiplier": 3
+    },
+    {
+      "id": "miner-1",
+      "name": "Polished Miner",
+      "icon": "⛏️",
+      "building": "miner",
+      "requiresOwned": 10,
+      "cost": 1000,
+      "multiplier": 2
+    },
+    {
+      "id": "miner-2",
+      "name": "Reinforced Miner",
+      "icon": "⛏️",
+      "building": "miner",
+      "requiresOwned": 25,
+      "cost": 6000,
+      "multiplier": 2
+    },
+    {
+      "id": "miner-3",
+      "name": "Golden Miner",
+      "icon": "⛏️",
+      "building": "miner",
+      "requiresOwned": 50,
+      "cost": 40000,
+      "multiplier": 3
+    },
+    {
+      "id": "drill-1",
+      "name": "Polished Steam Drill",
+      "icon": "🛠️",
+      "building": "drill",
+      "requiresOwned": 10,
+      "cost": 11000,
+      "multiplier": 2
+    },
+    {
+      "id": "drill-2",
+      "name": "Reinforced Steam Drill",
+      "icon": "🛠️",
+      "building": "drill",
+      "requiresOwned": 25,
+      "cost": 66000,
+      "multiplier": 2
+    },
+    {
+      "id": "drill-3",
+      "name": "Golden Steam Drill",
+      "icon": "🛠️",
+      "building": "drill",
+      "requiresOwned": 50,
+      "cost": 440000,
+      "multiplier": 3
+    },
+    {
+      "id": "mine-1",
+      "name": "Polished Deep Mine",
+      "icon": "🏔️",
+      "building": "mine",
+      "requiresOwned": 10,
+      "cost": 120000,
+      "multiplier": 2
+    },
+    {
+      "id": "mine-2",
+      "name": "Reinforced Deep Mine",
+      "icon": "🏔️",
+      "building": "mine",
+      "requiresOwned": 25,
+      "cost": 720000,
+      "multiplier": 2
+    },
+    {
+      "id": "mine-3",
+      "name": "Golden Deep Mine",
+      "icon": "🏔️",
+      "building": "mine",
+      "requiresOwned": 50,
+      "cost": 4800000,
+      "multiplier": 3
+    },
+    {
+      "id": "refinery-1",
+      "name": "Polished Refinery",
+      "icon": "🏭",
+      "building": "refinery",
+      "requiresOwned": 10,
+      "cost": 1300000,
+      "multiplier": 2
+    },
+    {
+      "id": "refinery-2",
+      "name": "Reinforced Refinery",
+      "icon": "🏭",
+      "building": "refinery",
+      "requiresOwned": 25,
+      "cost": 7800000,
+      "multiplier": 2
+    },
+    {
+      "id": "refinery-3",
+      "name": "Golden Refinery",
+      "icon": "🏭",
+      "building": "refinery",
+      "requiresOwned": 50,
+      "cost": 52000000,
+      "multiplier": 3
+    },
+    {
+      "id": "bank-1",
+      "name": "Polished Gold Exchange",
+      "icon": "🏦",
+      "building": "bank",
+      "requiresOwned": 10,
+      "cost": 14000000,
+      "multiplier": 2
+    },
+    {
+      "id": "bank-2",
+      "name": "Reinforced Gold Exchange",
+      "icon": "🏦",
+      "building": "bank",
+      "requiresOwned": 25,
+      "cost": 84000000,
+      "multiplier": 2
+    },
+    {
+      "id": "bank-3",
+      "name": "Golden Gold Exchange",
+      "icon": "🏦",
+      "building": "bank",
+      "requiresOwned": 50,
+      "cost": 560000000,
+      "multiplier": 3
+    },
+    {
+      "id": "train-1",
+      "name": "Polished Gold Train",
+      "icon": "🚂",
+      "building": "train",
+      "requiresOwned": 10,
+      "cost": 200000000,
+      "multiplier": 2
+    },
+    {
+      "id": "train-2",
+      "name": "Reinforced Gold Train",
+      "icon": "🚂",
+      "building": "train",
+      "requiresOwned": 25,
+      "cost": 1200000000,
+      "multiplier": 2
+    },
+    {
+      "id": "train-3",
+      "name": "Golden Gold Train",
+      "icon": "🚂",
+      "building": "train",
+      "requiresOwned": 50,
+      "cost": 8000000000,
+      "multiplier": 3
+    },
+    {
+      "id": "port-1",
+      "name": "Polished Gold Port",
+      "icon": "⚓",
+      "building": "port",
+      "requiresOwned": 10,
+      "cost": 3300000000,
+      "multiplier": 2
+    },
+    {
+      "id": "port-2",
+      "name": "Reinforced Gold Port",
+      "icon": "⚓",
+      "building": "port",
+      "requiresOwned": 25,
+      "cost": 19800000000,
+      "multiplier": 2
+    },
+    {
+      "id": "port-3",
+      "name": "Golden Gold Port",
+      "icon": "⚓",
+      "building": "port",
+      "requiresOwned": 50,
+      "cost": 132000000000,
+      "multiplier": 3
+    },
+    {
+      "id": "mint-1",
+      "name": "Polished Royal Mint",
+      "icon": "🏛️",
+      "building": "mint",
+      "requiresOwned": 10,
+      "cost": 51000000000,
+      "multiplier": 2
+    },
+    {
+      "id": "mint-2",
+      "name": "Reinforced Royal Mint",
+      "icon": "🏛️",
+      "building": "mint",
+      "requiresOwned": 25,
+      "cost": 306000000000,
+      "multiplier": 2
+    },
+    {
+      "id": "mint-3",
+      "name": "Golden Royal Mint",
+      "icon": "🏛️",
+      "building": "mint",
+      "requiresOwned": 50,
+      "cost": 2040000000000,
+      "multiplier": 3
+    },
+    {
+      "id": "tower-1",
+      "name": "Polished Gold Tower",
+      "icon": "🗼",
+      "building": "tower",
+      "requiresOwned": 10,
+      "cost": 750000000000,
+      "multiplier": 2
+    },
+    {
+      "id": "tower-2",
+      "name": "Reinforced Gold Tower",
+      "icon": "🗼",
+      "building": "tower",
+      "requiresOwned": 25,
+      "cost": 4500000000000,
+      "multiplier": 2
+    },
+    {
+      "id": "tower-3",
+      "name": "Golden Gold Tower",
+      "icon": "🗼",
+      "building": "tower",
+      "requiresOwned": 50,
+      "cost": 30000000000000,
+      "multiplier": 3
+    },
+    {
+      "id": "rocket-1",
+      "name": "Polished Moon Mine",
+      "icon": "🚀",
+      "building": "rocket",
+      "requiresOwned": 10,
+      "cost": 10000000000000,
+      "multiplier": 2
+    },
+    {
+      "id": "rocket-2",
+      "name": "Reinforced Moon Mine",
+      "icon": "🚀",
+      "building": "rocket",
+      "requiresOwned": 25,
+      "cost": 60000000000000,
+      "multiplier": 2
+    },
+    {
+      "id": "rocket-3",
+      "name": "Golden Moon Mine",
+      "icon": "🚀",
+      "building": "rocket",
+      "requiresOwned": 50,
+      "cost": 400000000000000,
+      "multiplier": 3
+    },
+    {
+      "id": "asteroid-1",
+      "name": "Polished Asteroid Harvester",
+      "icon": "☄️",
+      "building": "asteroid",
+      "requiresOwned": 10,
+      "cost": 140000000000000,
+      "multiplier": 2
+    },
+    {
+      "id": "asteroid-2",
+      "name": "Reinforced Asteroid Harvester",
+      "icon": "☄️",
+      "building": "asteroid",
+      "requiresOwned": 25,
+      "cost": 840000000000000,
+      "multiplier": 2
+    },
+    {
+      "id": "asteroid-3",
+      "name": "Golden Asteroid Harvester",
+      "icon": "☄️",
+      "building": "asteroid",
+      "requiresOwned": 50,
+      "cost": 5600000000000000,
+      "multiplier": 3
+    }
+  ]
 }
