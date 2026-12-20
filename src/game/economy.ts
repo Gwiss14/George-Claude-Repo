@@ -9,7 +9,7 @@ export function defaultToggles(): Toggles {
 export function newGame(cfg: EconomyConfig): GameState {
   const owned: Record<string, number> = {};
   for (const b of cfg.buildings) owned[b.id] = 0;
-  return { gold: cfg.startingGold, gems: 0, totalEarned: 0, owned, upgrades: {}, toggles: defaultToggles(), rushLeft: 0, log: [] };
+  return { gold: cfg.startingGold, gems: 0, totalEarned: 0, runEarned: 0, prestiges: 0, owned, upgrades: {}, toggles: defaultToggles(), rushLeft: 0, log: [] };
 }
 
 /** Price of the next copy of a building: baseCost * costGrowth^owned, rounded up. */
@@ -95,6 +95,7 @@ export function setAllUpgrades(cfg: EconomyConfig, state: GameState, bought: boo
 function earn(state: GameState, amount: number): void {
   state.gold += amount;
   state.totalEarned += amount;
+  state.runEarned += amount;
 }
 
 /** Adds a line to the event log (newest first, max 6). */
@@ -146,6 +147,43 @@ export function triggerEvent(cfg: EconomyConfig, state: GameState, kind: "rush" 
     earn(state, gain);
     logEvent(state, `💎 Found a nugget worth ${formatGold(gain)} gold`);
   }
+}
+
+// ---- Prestige ----------------------------------------------------------------
+
+/** Gems a prestige would give right now: floor(sqrt(runEarned / gemDivisor)). */
+export function prestigeGems(cfg: EconomyConfig, state: GameState): number {
+  return Math.floor(Math.sqrt(Math.max(0, state.runEarned) / cfg.prestige.gemDivisor));
+}
+
+/** Run earnings needed before the prestige reward reaches one more gem. */
+export function nextGemAt(cfg: EconomyConfig, state: GameState): number {
+  return (prestigeGems(cfg, state) + 1) ** 2 * cfg.prestige.gemDivisor;
+}
+
+/** True when a prestige would give at least `minGems`. */
+export function canPrestige(cfg: EconomyConfig, state: GameState): boolean {
+  return prestigeGems(cfg, state) >= cfg.prestige.minGems;
+}
+
+/**
+ * Resets this run (gold, buildings, upgrades, Gold Rush, run earnings) and adds
+ * the earned gems. Keeps gems, toggles and lifetime stats. `force` (control
+ * panel) skips the minGems check. Returns gems gained, or -1 if not allowed.
+ */
+export function prestige(cfg: EconomyConfig, state: GameState, force = false): number {
+  if (!force && !canPrestige(cfg, state)) return -1;
+  const gained = prestigeGems(cfg, state);
+  const fresh = newGame(cfg);
+  state.gold = fresh.gold;
+  state.owned = fresh.owned;
+  state.upgrades = fresh.upgrades;
+  state.rushLeft = 0;
+  state.runEarned = 0;
+  state.gems += gained;
+  state.prestiges += 1;
+  logEvent(state, `✨ Prestiged for ${gained} gem${gained === 1 ? "" : "s"}`);
+  return gained;
 }
 
 // ---- Control-panel actions -------------------------------------------------

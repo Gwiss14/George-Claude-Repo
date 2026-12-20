@@ -1,6 +1,6 @@
 import {
   addBuildings, addGems, addGold, formatGold, isUpgradeBought, newGame, setAllUpgrades, setMultiplier, setSpeed,
-  setToggle, setUpgrade, triggerEvent,
+  setToggle, setUpgrade, triggerEvent, prestige, prestigeGems,
 } from "../game/economy";
 import { wipe, type KeyValueStore } from "../game/save";
 import type { GameContext } from "./context";
@@ -76,6 +76,10 @@ export function mountControlPanel(
       <div class="row"><button data-act="rush">⚡ Start Gold Rush</button><button data-act="nugget">💎 Drop nugget</button></div>
     </section>
 
+    <section><h3>Prestige</h3>
+      <div class="row"><button data-act="prestige">✨ Prestige now</button><span id="cp-pr" class="hint"></span></div>
+    </section>
+
     <section><h3>Save</h3>
       <div class="row"><button data-act="reset" class="danger">Reset save</button></div>
     </section>
@@ -109,6 +113,9 @@ export function mountControlPanel(
       case "defaults": setSpeed(cfg, s, 1); setMultiplier(cfg, s, 1); break;
       case "rush": triggerEvent(cfg, s, "rush"); break;
       case "nugget": triggerEvent(cfg, s, "nugget"); break;
+      case "prestige":
+        if (confirm(`Prestige now for ${prestigeGems(cfg, s)} gems? Gold, buildings and upgrades reset.`)) prestige(cfg, s, true);
+        break;
       case "reset":
         if (confirm("Reset all progress? This cannot be undone.")) { wipe(opts.store); ctx.state = newGame(cfg); }
         break;
@@ -143,6 +150,7 @@ export function mountControlPanel(
   function syncUpgrades(): void {
     const s = ctx.state;
     const id = upg();
+    q("#cp-pr").textContent = `Would give ${prestigeGems(cfg, s)} gems (works below the minimum)`;
     q("#cp-upg-status").textContent = id ? (isUpgradeBought(s, id) ? "Owned" : "Not owned") : "";
     const bought = cfg.upgrades.filter((u) => isUpgradeBought(s, u.id)).length;
     q("#cp-upg-count").textContent = `${bought}/${cfg.upgrades.length} upgrades owned`;

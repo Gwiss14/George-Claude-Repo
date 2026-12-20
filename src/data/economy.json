@@ -447,5 +447,9 @@
       "cost": 5600000000000000,
       "multiplier": 3
     }
-  ]
+  ],
+  "prestige": {
+    "gemDivisor": 1000000,
+    "minGems": 1
+  }
 }

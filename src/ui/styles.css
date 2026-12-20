@@ -96,3 +96,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slider input { width: 100%; accent-color: var(--gold); }
 .cp-foot { color: var(--muted); font-size: 12px; margin-top: 16px; }
 kbd { background: #2d2414; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+
+/* ---- Prestige ---- */
+.prestige { width: 100%; max-width: 380px; margin-top: 20px; padding: 14px 16px; background: var(--panel);
+  border: 1px solid #6b4fb8; border-radius: 12px; box-shadow: 0 0 24px #8f6bff22; }
+.pr-head { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; color: #c9b4ff; }
+.pr-head small { font-weight: 400; color: var(--muted); }
+.pr-info { margin: 6px 0 10px; font-size: 13px; color: var(--muted); }
+.pr-info b { color: #c9b4ff; }
+.pr-stats { display: flex; gap: 24px; margin-bottom: 12px; }
+.pr-stats div { display: flex; flex-direction: column; }
+.pr-stats span:not(.label) { font-variant-numeric: tabular-nums; }
+.pr-btn { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #8f6bff; background: #3a2a6b; font-weight: 600; }
+.pr-btn:hover:not(:disabled) { background: #4a3690; }
+.pr-btn:disabled { opacity: .5; cursor: not-allowed; background: #2a2340; }

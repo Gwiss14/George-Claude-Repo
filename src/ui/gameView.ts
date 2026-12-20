@@ -3,10 +3,14 @@ import {
   buildingMultiplier,
   buyBuilding,
   buyUpgrade,
+  canPrestige,
   formatGold,
   goldPerSec,
   isUpgradeUnlocked,
   mineClick,
+  nextGemAt,
+  prestige,
+  prestigeGems,
   visibleUpgrades,
 } from "../game/economy";
 import type { GameContext } from "./context";
@@ -31,6 +35,15 @@ export function mountGameView(root: HTMLElement, ctx: GameContext): { render: ()
         <button id="vein" class="vein" aria-label="Mine gold">🪙</button>
         <p class="hint">Click the vein to mine</p>
         <ul id="log" class="log"></ul>
+        <div class="prestige">
+          <div class="pr-head"><span>✨ Prestige</span><small id="pr-count"></small></div>
+          <p class="pr-info">Start over to earn gems. Each gem adds <b id="pr-bonus"></b> income forever.</p>
+          <div class="pr-stats">
+            <div><span class="label">Earned this run</span><span id="pr-run">0</span></div>
+            <div><span class="label">Next gem at</span><span id="pr-next">0</span></div>
+          </div>
+          <button id="pr-btn" class="pr-btn"></button>
+        </div>
       </section>
       <section class="shop">
         <h2>Upgrades</h2>
@@ -104,11 +117,28 @@ export function mountGameView(root: HTMLElement, ctx: GameContext): { render: ()
     render();
   };
 
+  $("pr-btn").onclick = () => {
+    const gain = prestigeGems(ctx.cfg, ctx.state);
+    const msg = `Prestige for ${gain} gem${gain === 1 ? "" : "s"}?\n\nYou lose your gold, buildings and upgrades. You keep your gems.`;
+    if (canPrestige(ctx.cfg, ctx.state) && confirm(msg)) { prestige(ctx.cfg, ctx.state); render(); }
+  };
+
   function render(): void {
     const { cfg, state } = ctx;
     $("gold").textContent = formatGold(state.gold);
     $("gps").textContent = formatGold(goldPerSec(cfg, state));
-    $("gems").textContent = String(state.gems);
+    $("gems").textContent = state.gems > 0
+      ? `${state.gems} (+${Math.round(state.gems * cfg.gemIncomeBonus * 100)}%)`
+      : "0";
+    const gain = prestigeGems(cfg, state);
+    const ok = canPrestige(cfg, state);
+    const prBtn = $("pr-btn") as HTMLButtonElement;
+    prBtn.disabled = !ok;
+    prBtn.textContent = ok ? `Prestige for +${gain} gem${gain === 1 ? "" : "s"}` : "Earn more gold to prestige";
+    $("pr-run").textContent = formatGold(state.runEarned);
+    $("pr-next").textContent = formatGold(nextGemAt(cfg, state));
+    $("pr-bonus").textContent = `+${Math.round(cfg.gemIncomeBonus * 100)}%`;
+    $("pr-count").textContent = state.prestiges > 0 ? `Prestiged ${state.prestiges}x` : "";
     const t = state.toggles;
     const badges: string[] = [];
     if (t.paused) badges.push("⏸ Paused");

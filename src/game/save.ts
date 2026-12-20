@@ -28,6 +28,8 @@ export function load(store: KeyValueStore, cfg: EconomyConfig): GameState {
       owned: { ...fresh.owned, ...(s.owned ?? {}) },
       upgrades: { ...fresh.upgrades, ...(s.upgrades ?? {}) },
       toggles: { ...fresh.toggles, ...(s.toggles ?? {}) },
+      // Saves from before prestige existed: count everything earned as this run.
+      runEarned: s.runEarned ?? s.totalEarned ?? 0,
       log: s.log ?? [],
     };
   } catch {

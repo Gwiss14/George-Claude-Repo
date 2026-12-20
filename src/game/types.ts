@@ -34,6 +34,8 @@ export interface EconomyConfig {
   autoMine: { clicksPerSec: number };
   buildings: BuildingDef[];
   upgrades: UpgradeDef[];
+  /** Prestige: gems = floor(sqrt(runEarned / gemDivisor)); need >= minGems to prestige. */
+  prestige: { gemDivisor: number; minGems: number };
   events: {
     chancePerSec: number;
     rushMultiplier: number;
@@ -66,7 +68,12 @@ export interface Toggles {
 export interface GameState {
   gold: number;
   gems: number;
+  /** Lifetime gold earned (never reset). */
   totalEarned: number;
+  /** Gold earned since the last prestige; drives gem rewards. */
+  runEarned: number;
+  /** How many times the player has prestiged. */
+  prestiges: number;
   owned: Record<string, number>;
   /** Upgrade ids the player has bought (true = bought). */
   upgrades: Record<string, boolean>;
