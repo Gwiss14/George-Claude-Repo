@@ -74,6 +74,13 @@ is load-bearing: at 3, a 35-day courtesy reply outscored a 2-day conditional-off
 Ask Claude to set up a Routine and it will fire on whatever weekday schedule you want,
 delivering the brief without you opening anything.
 
+## Clip Director
+
+A clipping agent for Content Rewards: one long video in, 10-20 vertical clips out, in the
+blurred-band style with a yellow title and caps captions, plus paste-ready captions, a posting
+schedule and an earnings ledger. 10 jobs, 4 approval gates, and it never posts for you.
+`/clip-director`, or see [`clipping/README.md`](clipping/README.md).
+
 ## Hallmark
 
 A design skill for new websites and pages that look designed, not generated. Vendored from
