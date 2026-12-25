@@ -1,0 +1,202 @@
+/* Hallmark · component: social post (animated) · genre: editorial · theme: Total Health brand (from the supplied post, brand-truth) · states: n/a · contrast: pass · v2.0.0 */
+/* critique: the signature is the DIN: a highlighter sweeps under "8-digit DIN" once the tip lands */
+/* waive 7b (pure white): the brand's own post uses pure white for the header, cards and text on orange; kept to match it */
+/* waive 12 (stagger over 500ms): a social clip is watched start to finish, so beats run 0.4s each across 4s instead of one page reveal */
+@import url("tokens.css");
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+
+html, body { overflow-x: clip; }
+
+body {
+  background: var(--color-paper);
+  font-family: var(--font-body);
+  color: var(--color-ink-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The post: a fixed 1080 x 1350 frame (Instagram 4:5) */
+.post {
+  position: relative;
+  width: 1080px;
+  height: 1350px;
+  overflow: clip;
+  background: var(--color-paper);
+}
+
+/* Ambient glows: one slow loop, 8s, seamless */
+.glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: drift 8s var(--ease-in-out) infinite;
+}
+.glow--orange {
+  width: 760px; height: 760px;
+  right: -260px; top: 420px;
+  background: radial-gradient(closest-side, var(--color-glow-orange), transparent);
+}
+.glow--blue {
+  width: 680px; height: 680px;
+  left: -300px; top: 760px;
+  background: radial-gradient(closest-side, var(--color-glow-blue), transparent);
+  animation-direction: reverse;
+}
+
+/* Header */
+.header {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 242px;
+  background: var(--color-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-shadow: 0 1px 0 var(--color-shadow);
+  animation: drop var(--dur-beat) var(--ease-out) both;
+}
+.logo-mark { width: 150px; height: 150px; animation: spin-in 800ms var(--ease-out) 200ms both; }
+.logo-word { width: 410px; height: 150px; animation: rise 600ms var(--ease-out) 450ms both; }
+
+/* Headline: each line rises out of its own mask */
+.headline {
+  position: absolute;
+  left: 80px; top: 300px;
+  width: 900px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 68px;
+  line-height: 80px;
+  letter-spacing: -0.01em;
+  color: var(--color-ink-head);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.line { display: block; overflow: clip; padding-bottom: 8px; }
+.line > span { display: block; animation: line-up 700ms var(--ease-out) both; }
+.line:nth-child(1) > span { animation-delay: 900ms; }
+.line:nth-child(2) > span { animation-delay: 1050ms; }
+
+/* Cards */
+.card {
+  position: absolute;
+  left: 70px;
+  width: 940px;
+  height: 236px;
+  padding: 36px 60px 0 44px;
+  background: var(--color-card);
+  border-radius: 0 28px 28px 0;
+  box-shadow: 0 12px 32px var(--color-shadow);
+  animation: slide-in 700ms var(--ease-out) var(--d) both;
+}
+.card--know { top: 480px; --d: 1500ms; --accent: var(--color-brand-blue); }
+.card--tip  { top: 736px; --d: 2400ms; --accent: var(--color-brand-orange); }
+
+.card::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 12px;
+  border-radius: 6px;
+  background: var(--accent);
+  transform-origin: top;
+  animation: bar-down 500ms var(--ease-out) calc(var(--d) + 200ms) both;
+}
+
+.pill {
+  display: inline-block;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--color-on-brand);
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 31px;
+  animation: pop 450ms var(--ease-out) calc(var(--d) + 300ms) both;
+}
+
+.card p {
+  margin-top: 20px;
+  font-weight: 600;
+  font-size: 39px;
+  line-height: 54px;
+  animation: rise 600ms var(--ease-out) calc(var(--d) + 450ms) both;
+}
+
+/* Signature: the highlighter under the DIN */
+.mark { position: relative; white-space: nowrap; }
+.mark::after {
+  content: "";
+  position: absolute;
+  left: -6px; right: -6px; bottom: 2px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--color-highlight);
+  z-index: -1;
+  transform-origin: left;
+  animation: sweep 600ms var(--ease-out) 3500ms both;
+}
+.card p { position: relative; z-index: 0; }
+
+/* Locations: three branches, staggered after the DIN highlight */
+.locations {
+  position: absolute;
+  left: 70px; top: 992px;
+  width: 940px; height: 148px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.loc {
+  font-style: normal;
+  padding: 20px;
+  background: var(--color-card);
+  border-radius: 24px;
+  box-shadow: 0 12px 32px var(--color-shadow);
+  animation: rise 600ms var(--ease-out) var(--d) both;
+}
+.loc:nth-child(1) { --d: 4000ms; }
+.loc:nth-child(2) { --d: 4150ms; }
+.loc:nth-child(3) { --d: 4300ms; }
+.loc-street { font-weight: 700; font-size: 22px; line-height: 32px; color: var(--color-ink-head); }
+.loc-city   { font-weight: 500; font-size: 20px; line-height: 28px; }
+.loc-phone  { margin-top: 8px; font-weight: 700; font-size: 24px; line-height: 32px; color: var(--color-brand-blue); }
+
+/* Footer */
+.footer {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 190px;
+  background: var(--color-brand-orange);
+  color: var(--color-on-brand);
+  text-align: center;
+  padding-top: 72px;
+  animation: lift 700ms var(--ease-out) 4700ms both;
+}
+.footer-cta {
+  font-weight: 700;
+  font-size: 39px;
+  line-height: 48px;
+  animation: rise 600ms var(--ease-out) 5050ms both;
+}
+
+/* Keyframes: transform and opacity only */
+@keyframes drop     { from { transform: translateY(-100%); } to { transform: none; } }
+@keyframes spin-in  { from { transform: rotate(-180deg) scale(0.4); } to { transform: none; } }
+@keyframes rise     { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes line-up  { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
+@keyframes bar-down { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pop      { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes sweep    { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes lift     { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(-40px, -30px); }
+}
+
+/* Reduced motion: the finished post, at once */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}

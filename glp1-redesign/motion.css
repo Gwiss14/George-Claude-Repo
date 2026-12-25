@@ -1,0 +1,70 @@
+/* Hallmark · component: social post (animated, Stories 9:16 and feed 4:5) · genre: editorial · theme: brand (Total Health, sampled from the supplied post) · redesign: full · signature: "No DIN? Don't use it." stamps onto the orange card after a navy line underscores "8-digit DIN" · states: n/a · contrast: pass · v2.0.0 */
+/* critique: one beat at a time, top to bottom, so the eye reads in order; the stamp is the only move with overshoot */
+/* waive 7b (pure white): the logo artwork sits on pure white and the brand sets white on orange; kept to match it */
+/* waive 12 (stagger over 500ms): a social clip is watched start to finish, so beats run across 6s instead of one page reveal */
+@import url("styles.css");
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.brand img:first-child { animation: spin-in 800ms var(--ease-out) 0ms both; }
+.brand img:last-child { animation: rise 600ms var(--ease-out) 300ms both; }
+
+.sheet { animation: sheet-up 900ms var(--ease-out) 500ms both; }
+
+.watermark { animation: turn-in 1400ms var(--ease-out) 900ms both; }
+
+.head .line { display: block; animation: rise-far 700ms var(--ease-out) var(--d) both; }
+.head .line:nth-child(1) { --d: 1100ms; }
+.head .line:nth-child(2) { --d: 1250ms; }
+.head .line:nth-child(3) { --d: 1400ms; }
+
+.fact { animation: slide-in 700ms var(--ease-out) 2000ms both; }
+.fact .label { animation: pop 450ms var(--ease-out) 2300ms both; }
+.fact__text { animation: rise 600ms var(--ease-out) 2450ms both; }
+
+.tip { animation: grow-in 700ms var(--ease-out) 2900ms both; }
+.tip .label { animation: pop 450ms var(--ease-out) 3200ms both; }
+.tip__text { animation: rise 600ms var(--ease-out) 3350ms both; }
+
+.tip__text strong { position: relative; }
+.tip__text strong::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--color-navy);
+  transform-origin: left center;
+  animation: sweep 500ms var(--ease-out) 3900ms both;
+}
+
+.tip__punch { transform-origin: left center; animation: stamp 600ms var(--ease-stamp) 4400ms both; }
+
+.locs li { animation: rise 600ms var(--ease-out) var(--d) both; }
+.locs li:nth-child(1) { --d: 5100ms; }
+.locs li:nth-child(2) { --d: 5250ms; }
+.locs li:nth-child(3) { --d: 5400ms; }
+
+.cta { animation: rise 600ms var(--ease-out) 5700ms both; }
+.sheet > .field { animation: fade 900ms var(--ease-out) 5900ms both; }
+
+@keyframes spin-in   { from { opacity: 0; transform: rotate(-180deg) scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes rise      { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes rise-far  { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
+@keyframes sheet-up  { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes turn-in   { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes slide-in  { from { opacity: 0; transform: translateX(-80px); } to { opacity: 1; transform: none; } }
+@keyframes grow-in   { from { opacity: 0; transform: translateY(40px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes pop       { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes sweep     { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes stamp     { from { opacity: 0; transform: scale(1.35); } to { opacity: 1; transform: none; } }
+@keyframes fade      { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+}
