@@ -1,7 +1,7 @@
 """Builds every post in posts.json from the glp1-redesign template.
 
 Run from this folder: python3 build.py
-Writes <slug>/story.html, square.html, their -animated versions, and captions.md.
+Writes <slug>/story.html, square.html and their -animated versions. Captions are in ../captions.
 """
 import json, os
 
@@ -68,11 +68,4 @@ for p in posts:
         for anim in (False, True):
             name = f'{p["slug"]}/{fmt}{"-animated" if anim else ""}.html'
             open(name, "w").write(page(p, fmt, anim))
-caps = ["# Pharmacy questions: post captions", "",
-        "One caption per post, ready to paste. Each post folder has a Stories picture and video (9:16) "
-        "and a feed picture and video (4:5).", ""]
-for p in posts:
-    caps += [f'## {p["slug"][:2]}. {" ".join(p["head"])}', "", f'Files: `{p["slug"]}/`', "", p["caption"], "",
-             "#TotalHealthPharmacy #Mississauga #AskYourPharmacist #PharmacyTips", ""]
-open("captions.md", "w").write("\n".join(caps))
 print("built")

@@ -8,8 +8,7 @@
   ],
   "fact": "Colds are caused by viruses, and antibiotics don’t work on viruses.",
   "tip": "Taking antibiotics you don’t need can cause <strong>side effects</strong> and lead to antibiotic resistance.",
-  "punch": "Ask us what will help.",
-  "caption": "Sniffles, sore throat, stuffy nose? Most colds are caused by viruses, so antibiotics won’t help you get better. Ask your Total Health pharmacist what can ease your symptoms."
+  "punch": "Ask us what will help."
  },
  {
   "slug": "02-minor-ailments",
@@ -20,8 +19,7 @@
   ],
   "fact": "In Ontario, pharmacists can assess and prescribe for many common minor ailments.",
   "tip": "Bring your <strong>Ontario health card</strong>. The assessment is covered by OHIP.",
-  "punch": "Start with your pharmacist.",
-  "caption": "Pink eye, cold sores, a UTI and more: in Ontario, your pharmacist can assess and prescribe for many common minor ailments. Bring your Ontario health card and ask us."
+  "punch": "Start with your pharmacist."
  },
  {
   "slug": "03-flu-shot",
@@ -32,8 +30,7 @@
   ],
   "fact": "In Ontario, pharmacists can give the flu shot to anyone 2 years and older.",
   "tip": "It’s <strong>free</strong> for anyone who lives, works or goes to school in Ontario.",
-  "punch": "Get it every fall.",
-  "caption": "Yes, you can get your flu shot at the pharmacy. It’s free in Ontario, and pharmacists can vaccinate anyone 2 years and older. Ask us about getting yours."
+  "punch": "Get it every fall."
  },
  {
   "slug": "04-mixing-medications",
@@ -44,8 +41,7 @@
   ],
   "fact": "Some over-the-counter medicines and supplements can interact with prescriptions.",
   "tip": "Keep a <strong>list of everything you take</strong>, including vitamins and herbal products, and share it with us.",
-  "punch": "Ask before you mix.",
-  "caption": "Vitamins, herbal products and over-the-counter medicines can interact with your prescriptions. Keep a list of everything you take and check with your pharmacist before adding something new."
+  "punch": "Ask before you mix."
  },
  {
   "slug": "05-acetaminophen",
@@ -56,8 +52,7 @@
   ],
   "fact": "Acetaminophen is in many cold and flu products, not just pain relievers.",
   "tip": "Two at once can mean <strong>too much acetaminophen</strong>, which can harm your liver.",
-  "punch": "Check every label.",
-  "caption": "Acetaminophen hides in many cold and flu products. Taking two at once can add up to too much. Check every label, and ask your pharmacist if you’re not sure."
+  "punch": "Check every label."
  },
  {
   "slug": "06-missed-dose",
@@ -68,8 +63,7 @@
   ],
   "fact": "What to do after a missed dose depends on the medication you take.",
   "tip": "Check the leaflet that came with it, or call us. <strong>Don’t double up</strong> unless you’re told to.",
-  "punch": "When in doubt, call us.",
-  "caption": "Missed a dose? What to do next depends on the medication. Check the leaflet or give us a call, and don’t double up unless you’re told to."
+  "punch": "When in doubt, call us."
  },
  {
   "slug": "07-storing-medications",
@@ -80,8 +74,7 @@
   ],
   "fact": "Heat and moisture from the shower can damage many medications.",
   "tip": "Store them somewhere <strong>cool and dry</strong>, out of reach and sight of children.",
-  "punch": "Skip the bathroom cabinet.",
-  "caption": "The bathroom cabinet is one of the worst places for medications: heat and moisture can damage them. Keep them cool, dry and out of reach and sight of children."
+  "punch": "Skip the bathroom cabinet."
  },
  {
   "slug": "08-generic-drugs",
@@ -92,8 +85,7 @@
   ],
   "fact": "In Canada, generics must have the same medicinal ingredient as the brand-name drug.",
   "tip": "Generics often <strong>cost less</strong>. Ask us if one is available for your prescription.",
-  "punch": "Same ingredient. Less cost.",
-  "caption": "Generic drugs in Canada must have the same medicinal ingredient as the brand-name version, and they often cost less. Ask your pharmacist if a generic is available for you."
+  "punch": "Same ingredient. Less cost."
  },
  {
   "slug": "09-expired-medications",
@@ -104,8 +96,7 @@
   ],
   "fact": "Many Ontario pharmacies take back unused and expired medications at no cost.",
   "tip": "<strong>Don’t flush them</strong> or throw them in the garbage. Bring them to a pharmacy instead.",
-  "punch": "Never flush medications.",
-  "caption": "Cleaning out the medicine cabinet? Don’t flush old or unused medications or throw them in the garbage. Many Ontario pharmacies take them back at no cost. Ask your pharmacist."
+  "punch": "Never flush medications."
  },
  {
   "slug": "10-medscheck",
@@ -116,7 +107,6 @@
   ],
   "fact": "If they’re for an ongoing condition, you may qualify for a free MedsCheck.",
   "tip": "A MedsCheck is a <strong>one-on-one review</strong> of all your medications with a pharmacist.",
-  "punch": "Ask us about a MedsCheck.",
-  "caption": "Taking 3 or more prescription medications for a chronic condition? You may qualify for a free MedsCheck: a one-on-one review of all your medications with a pharmacist. Ask us how to book."
+  "punch": "Ask us about a MedsCheck."
  }
 ]
