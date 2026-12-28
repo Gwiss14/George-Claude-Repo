@@ -18,3 +18,25 @@ for (const inst of INSTRUMENTS.filter((i) => i.kind !== 'live' && i.kind !== 'br
     assert.ok(c.lq.some((v) => v > 0));
   });
 }
+
+test('volume profile: POC and 70% value area', () => {
+  const e = new Engine(new SimFeed({ tick: 0.25, start: 6000, seed: 1 }));
+  for (const [p, sz, side] of [[100, 50, 'buy'], [100, 30, 'sell'], [101, 10, 'buy'], [99, 8, 'sell'], [105, 2, 'buy']]) e.addTrade(p, sz, side, 1000);
+  const pf = e.profile();
+  assert.equal(pf.poc, 100); assert.equal(pf.max, 80); assert.equal(pf.total, 100);
+  assert.ok(pf.val <= 100 && pf.vah >= 100 && pf.vah < 105, 'value area excludes the outlier');
+  e.addTrade(105, 500, 'buy', 1001);
+  assert.equal(e.profile().poc, 105, 'cache refreshes when trades change');
+});
+
+test('footprint candles bucket trades by time and price', () => {
+  const e = new Engine(new SimFeed({ tick: 0.25, start: 6000, seed: 1 }));
+  for (const [t, p, sz, side] of [[1000, 100, 4, 'buy'], [1500, 100, 6, 'sell'], [2000, 101, 3, 'buy'], [31000, 99, 5, 'sell']]) e.addTrade(p, sz, side, t);
+  const cs = e.footprint(30000);
+  assert.equal(cs.length, 2);
+  const c = cs[0];
+  assert.deepEqual([c.open, c.high, c.low, c.close], [100, 101, 100, 101]);
+  assert.deepEqual(c.rows.get(100), { buy: 4, sell: 6 });
+  assert.equal(c.poc, 100); assert.equal(c.buy - c.sell, 1);
+  assert.equal(e.footprint(60000).length, 1, 'interval change rebuilds the cache');
+});
