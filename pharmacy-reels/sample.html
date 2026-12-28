@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Taking more than one cold medicine?</title><link rel="stylesheet" href="reel.css">
+<style>
+/* Scene changes: each scene wipes in over the last one with a different shape. */
+#s2 { animation: iris 700ms var(--io) 3100ms both; }
+#s3 { animation: tilt 750ms var(--io) 8800ms both; transform-origin: 100% 100%; }
+#s4 { animation: slant 700ms var(--io) 13200ms both; }
+#s5 { animation: iris2 700ms var(--io) 18400ms both; }
+@keyframes iris  { from { clip-path: circle(0 at 52% 55%); } to { clip-path: circle(1250px at 52% 55%); } }
+@keyframes iris2 { from { clip-path: circle(0 at 40% 72%); } to { clip-path: circle(1700px at 40% 72%); } }
+@keyframes tilt  { from { transform: translateY(2900px) rotate(16deg); } to { transform: none; } }
+@keyframes slant { from { clip-path: polygon(150% 0, 250% 0, 200% 100%, 100% 100%); } to { clip-path: polygon(0 0, 250% 0, 200% 100%, -50% 100%); } }
+/* Opening bump */
+@keyframes bumpL { 0% { transform: translateX(-150px) rotate(-10deg); } 34% { transform: translateX(-190px) rotate(-14deg); } 52% { transform: translateX(34px) rotate(7deg); } 72% { transform: translateX(-14px) rotate(-3deg); } 100% { transform: none; } }
+@keyframes bumpR { 0% { transform: translateX(130px) rotate(8deg); } 34% { transform: translateX(170px) rotate(12deg); } 52% { transform: translateX(-34px) rotate(-7deg); } 72% { transform: translateX(14px) rotate(3deg); } 100% { transform: none; } }
+@keyframes burst { from { opacity: 0; transform: translate(var(--fx), var(--fy)) scale(.1) rotate(-160deg); } 15% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* The magnifier travels from one label to the other */
+@keyframes scan { 0% { transform: translate(1100px, -700px) rotate(40deg); } 18%, 38% { transform: none; } 56%, 76% { transform: translate(278px, 428px) rotate(-8deg); } 100% { transform: translate(1250px, 800px) rotate(50deg); } }
+</style></head>
+<body><main class="reel">
+
+<section class="scene" id="s1" style="background:var(--sky);color:var(--navy)">
+  <div class="p" style="left:-250px;top:560px;width:1500px;height:1000px;border-radius:500px;background:var(--white);rotate:-24deg;opacity:.65"></div>
+  
+  <p class="p t" style="left:66px;top:270px;font-size:150px;rotate:-5deg">Taking</p>
+  <p class="p t" style="left:112px;top:398px;font-size:190px;rotate:2deg">more than</p>
+  <p class="p t" style="left:52px;top:556px;font-size:360px;rotate:-7deg;color:var(--orange)">one</p>
+  <img class="p a" src="art/pill5.png" alt="" style="left:760px;top:640px;width:210px;rotate:20deg;--n:burst;--fx:-250px;--fy:400px;--d:660ms;--t:900ms;--e:var(--out)">
+  <img class="p a" src="art/pill3.png" alt="" style="left:32px;top:1010px;width:130px;rotate:-20deg;--n:burst;--fx:400px;--fy:80px;--d:660ms;--t:900ms;--e:var(--out)">
+  <img class="p a" src="art/pill2.png" alt="" style="left:900px;top:900px;width:120px;rotate:10deg;--n:burst;--fx:-400px;--fy:160px;--d:690ms;--t:900ms;--e:var(--out)">
+  <div class="p shadow" style="left:118px;top:860px;width:440px;rotate:-6deg;animation:bumpL 1250ms ease-in-out both"><img class="bob" src="art/box.png" alt="" style="width:440px;--bd:1250ms"></div>
+  <div class="p shadow" style="left:532px;top:800px;width:380px;rotate:8deg;animation:bumpR 1250ms ease-in-out both"><img class="bob" src="art/syrup.png" alt="" style="width:380px;--bd:1250ms;--bt:2300ms"></div>
+  <p class="p t" style="left:66px;top:1376px;font-size:210px;rotate:-3deg">cold</p>
+  <p class="p t" style="left:120px;top:1536px;font-size:196px;rotate:1.5deg">medicine?</p>
+  <p class="p h a" style="left:600px;top:1420px;rotate:-6deg;color:var(--blue);--n:write;--d:1300ms;--e:var(--out)">read this first</p>
+</section>
+
+<section class="scene" id="s2" style="background:var(--orange);color:var(--white)">
+  
+  <p class="p t a" style="left:60px;top:262px;font-size:196px;rotate:-4deg;--n:slam;--d:3550ms">Same</p>
+  <p class="p t a" style="left:116px;top:424px;font-size:178px;rotate:2deg;color:var(--navy);--n:slam;--d:3700ms">ingredient.</p>
+  <div class="p label a" style="left:44px;top:650px;rotate:-5deg;--n:left;--d:3900ms;--e:var(--out);--t:900ms">
+    <h3>Cold &amp; flu</h3><small>Medicinal ingredients</small>
+    <ul><li><span class="hl" style="--d:4900ms">Acetaminophen</span></li><li>Dextromethorphan</li></ul></div>
+  <div class="p label a" style="left:276px;top:1092px;rotate:4deg;--n:right;--d:4100ms;--e:var(--out);--t:900ms">
+    <h3>Pain &amp; fever</h3><small>Medicinal ingredients</small>
+    <ul><li><span class="hl" style="--d:6000ms">Acetaminophen</span></li></ul></div>
+  <div class="p" style="filter:drop-shadow(0 0 5px rgb(22 45 92 / .55)) drop-shadow(0 30px 30px rgb(22 45 92 / .35));left:-14px;top:636px;width:620px;animation:scan 2900ms var(--io) 4300ms both"><img src="art/lens.png" alt="" style="width:620px"></div>
+  <p class="p b a" style="left:76px;top:1452px;width:800px;rotate:-1.5deg;--n:up;--d:6750ms;--e:var(--out)">It’s in lots of cold, flu and pain products. Take two together and the doses add up.</p>
+</section>
+
+<section class="scene" id="s3" style="background:var(--navy);color:var(--white);inset:-120px -160px;padding:0">
+ <div class="p" style="left:160px;top:120px;width:1080px;height:1920px">
+  <img class="p a shadow" src="art/capsule.png" alt="" style="left:640px;top:190px;width:560px;rotate:24deg;--n:drop;--d:9300ms;--t:1000ms">
+  <p class="p b a" style="left:72px;top:320px;width:560px;font-size:54px;font-weight:700;line-height:1.18;rotate:-3deg;--n:left;--d:9300ms;--e:var(--out)">The most an adult should have in a whole day:</p>
+  <p class="p t" style="left:44px;top:700px;font-size:372px;letter-spacing:-.07em;rotate:-6deg;color:var(--orange)"><span class="a" style="display:inline-block;--n:drop;--d:9500ms">4</span><span class="a" style="display:inline-block;--n:drop;--d:9580ms">,</span><span class="a" style="display:inline-block;rotate:5deg;--n:drop;--d:9650ms">0</span><span class="a" style="display:inline-block;rotate:-4deg;--n:drop;--d:9750ms">0</span><span class="a" style="display:inline-block;rotate:6deg;--n:drop;--d:9850ms">0</span></p>
+  <p class="p t a" style="left:650px;top:1010px;font-size:230px;rotate:3deg;--n:slam;--d:10300ms">mg</p>
+  <p class="p b a" style="left:72px;top:1268px;width:790px;rotate:1.5deg;--n:up;--d:10700ms;--e:var(--out)">That’s from everything you take, added up. Too much can cause serious liver damage.</p>
+  <p class="p h a" style="left:96px;top:1500px;rotate:-3deg;color:var(--sky);--n:write;--d:11500ms;--t:900ms;--e:var(--out)">some people need less, so ask us</p>
+  <img class="p a" src="art/pill2.png" alt="" style="left:-40px;top:1060px;width:190px;rotate:-20deg;--n:drop;--d:10000ms;--t:900ms">
+ </div>
+</section>
+
+<section class="scene" id="s4" style="background:var(--peach);color:var(--navy)">
+  <p class="p t a" style="left:62px;top:262px;font-size:250px;rotate:-5deg;--n:slam;--d:13650ms">Do this</p>
+  <p class="p t a" style="left:300px;top:470px;font-size:196px;rotate:3deg;color:var(--orange);--n:slam;--d:13800ms">instead.</p>
+  <p class="p slip a" style="left:40px;top:720px;width:740px;background:var(--navy);color:var(--white);rotate:-4deg;--n:left;--d:14200ms;--e:var(--out);--t:850ms">Read the medicinal ingredients on every box.</p>
+  <p class="p slip a" style="left:330px;top:964px;width:710px;background:var(--white);color:var(--navy);rotate:3.5deg;--n:right;--d:15000ms;--e:var(--out);--t:850ms">Pick one product with acetaminophen, not&nbsp;two.</p>
+  <p class="p slip a" style="left:76px;top:1246px;width:740px;background:var(--orange);color:var(--white);rotate:-2.5deg;--n:left;--d:15800ms;--e:var(--out);--t:850ms">Not sure? Bring both to the counter and ask.</p>
+  <img class="p a shadow" src="art/box.png" alt="" style="left:700px;top:1390px;width:330px;rotate:16deg;--n:up;--d:16300ms;--t:900ms">
+  <img class="p a" src="art/pill5.png" alt="" style="left:-50px;top:1480px;width:250px;rotate:-30deg;--n:up;--d:16400ms;--t:900ms">
+</section>
+
+<section class="scene" id="s5" style="background:var(--orange);color:var(--white)">
+  
+  <div class="p shadow a" style="left:770px;top:330px;width:460px;rotate:12deg;--n:right;--d:18800ms;--t:1000ms;--e:var(--out)"><img class="bob" src="art/syrup.png" alt="" style="width:460px;--bd:19800ms"></div>
+  <p class="p t a" style="left:58px;top:280px;font-size:270px;rotate:-6deg;--n:slam;--d:18800ms">Check</p>
+  <p class="p t a" style="left:130px;top:490px;font-size:290px;rotate:3deg;color:var(--navy);--n:slam;--d:18980ms">every</p>
+  <p class="p t a" style="left:48px;top:716px;font-size:320px;rotate:-4deg;--n:slam;--d:19160ms">label.</p>
+  <div class="p a" style="left:62px;top:1080px;width:850px;padding:40px 48px 42px;border-radius:44px;background:var(--white);color:var(--navy);rotate:2deg;box-shadow:0 40px 60px rgb(22 45 92 / .28);--n:up;--d:19600ms;--t:900ms;--e:var(--out)">
+    <div style="display:flex;justify-content:center;margin-bottom:22px"><img src="art/logo-mark.png" alt="" style="height:120px"><img src="art/logo-wordmark.png" alt="Total Health Pharmacy" style="height:120px"></div>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:12px 24px;font-size:36px;line-height:1.25;font-weight:600">
+      <span>3405 South Millway</span><b>(905) 820-2002</b><span>3024 Hurontario St</span><b>(905) 848-9955</b><span>160 Dundas St E</span><b>(905) 279-5151</b></div>
+  </div>
+  <p class="p h a" style="left:96px;top:1530px;font-size:76px;rotate:-3deg;--n:write;--d:20400ms;--t:900ms;--e:var(--out)">questions? come ask us</p>
+</section>
+</main></body></html>

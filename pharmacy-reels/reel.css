@@ -1,0 +1,46 @@
+/* Total Health reel system: loose, tilted, one idea per scene. Brand colours come from glp1-redesign/tokens.css. */
+@font-face { font-family: "Bricolage"; src: url("fonts/bricolage.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Gochi"; src: url("fonts/gochi.woff2") format("woff2"); }
+:root {
+  --orange: #f1622d; --navy: #162d5c; --blue: #1e4a9a; --white: #ffffff; --sky: #d7e4fc; --peach: #ffe4d8;
+  --display: "Bricolage", sans-serif; --hand: "Gochi", cursive; --body: "Inter", sans-serif;
+  --out: cubic-bezier(.16,1,.3,1); --back: cubic-bezier(.34,1.7,.5,1); --io: cubic-bezier(.7,0,.2,1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { overflow-x: clip; background: var(--navy); }
+body { font-family: var(--body); }
+.reel { position: relative; width: 1080px; height: 1920px; overflow: clip; }
+.scene { position: absolute; inset: 0; overflow: clip; }
+.p { position: absolute; }                         /* a placed piece: left/top/rotate set inline */
+.t { font-family: var(--display); font-weight: 800; line-height: .84; letter-spacing: -.045em; white-space: nowrap; }
+.b { font-weight: 600; font-size: 46px; line-height: 1.32; letter-spacing: -.01em; }
+.h { font-family: var(--hand); font-size: 62px; line-height: 1; }
+.p img, img.p { display: block; }
+.shadow { filter: drop-shadow(0 34px 34px rgb(22 45 92 / .28)); }
+
+/* Entrances. Pieces keep their own tilt because rotate/left/top are never animated. */
+.a { animation: var(--n, pop) var(--t, 700ms) var(--e, var(--back)) var(--d, 0ms) both; }
+@keyframes pop   { from { opacity: 0; transform: scale(.3) rotate(-14deg); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes slam  { from { opacity: 0; transform: scale(1.9) rotate(7deg); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes left  { from { transform: translateX(-1200px) rotate(-18deg); } to { transform: none; } }
+@keyframes right { from { transform: translateX(1200px) rotate(18deg); } to { transform: none; } }
+@keyframes up    { from { transform: translateY(1300px) rotate(12deg); } to { transform: none; } }
+@keyframes drop  { from { transform: translateY(-1500px) rotate(-60deg); } to { transform: none; } }
+@keyframes write { from { clip-path: inset(-20% 100% -20% -5%); } to { clip-path: inset(-20% -5% -20% -5%); } }
+@keyframes mark  { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes draw  { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bob   { from { transform: translateY(-14px) rotate(-3deg); } to { transform: translateY(14px) rotate(3deg); } }
+.bob { animation: bob var(--bt, 1900ms) ease-in-out var(--bd, 0ms) infinite alternate; }
+.draw { stroke-dasharray: 1; animation: draw 500ms var(--out) var(--d) both; }
+
+/* Label cards */
+.label { width: 760px; padding: 44px 48px 50px; background: var(--white); color: var(--navy); border-radius: 36px; box-shadow: 0 40px 60px rgb(22 45 92 / .28); }
+.label h3 { font-family: var(--display); font-weight: 800; font-size: 66px; line-height: 1; letter-spacing: -.035em; }
+.label small { display: block; margin: 22px 0 10px; padding-top: 20px; border-top: 5px solid var(--navy); font-size: 30px; font-weight: 600; }
+.label li { list-style: none; font-size: 44px; font-weight: 600; line-height: 1.42; }
+.hl { position: relative; display: inline-block; z-index: 0; font-weight: 800; }
+.hl::before { content: ""; position: absolute; z-index: -1; inset: 6px -14px 2px; border-radius: 12px; background: rgb(241 98 45 / .42); transform-origin: left; animation: mark 450ms var(--out) var(--d) both; }
+
+.slip { padding: 40px 46px; border-radius: 34px; font-weight: 700; font-size: 54px; line-height: 1.16; letter-spacing: -.02em; box-shadow: 0 30px 44px rgb(22 45 92 / .2); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
