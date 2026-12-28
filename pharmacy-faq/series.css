@@ -1,0 +1,7 @@
+/* Hallmark · component: social post series (pharmacy questions) · genre: editorial · theme: brand (Total Health, from glp1-redesign) · redesign: full · states: n/a · contrast: pass · v2.0.0 */
+/* critique: the series reuses the GLP-1 post's system unchanged; this file only controls line breaks for copy of different lengths */
+.fact__text, .tip__text { text-wrap: pretty; }
+.head { text-wrap: balance; }
+.head .line { display: block; }
+/* The underline is drawn under one box, so the bold phrase must stay on one line. */
+.tip__text strong { white-space: nowrap; }
