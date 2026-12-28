@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Butterbean Coffee</title>
+<meta name="description" content="Order a coffee for pickup from Butterbean: pick a drink, make it yours, and watch the ticket fill in.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap">
+<link rel="stylesheet" href="app.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the menu</a>
+
+<header class="bar">
+  <div class="shell bar__row">
+    <a class="wordmark" href="#menu" aria-label="Butterbean, back to the menu">Butterbean</a>
+    <a class="btn btn--small bar__order" href="#order">Order <span class="count num" data-count hidden>0</span></a>
+  </div>
+</header>
+
+<div class="shell app">
+  <main id="main">
+
+    <section class="view" id="view-menu" aria-labelledby="menu-head">
+      <h1 id="menu-head">Tell us your usual.</h1>
+      <p class="lead">Order ahead and it’s on the counter when you walk in.</p>
+
+      <div class="tabs" role="tablist" aria-label="Menu sections">
+        <button class="tab" type="button" role="tab" id="tab-coffee" aria-controls="panel-coffee" aria-selected="true">Coffee</button>
+        <button class="tab" type="button" role="tab" id="tab-tea" aria-controls="panel-tea" aria-selected="false" tabindex="-1">Tea</button>
+        <button class="tab" type="button" role="tab" id="tab-cold" aria-controls="panel-cold" aria-selected="false" tabindex="-1">Cold</button>
+        <button class="tab" type="button" role="tab" id="tab-bakery" aria-controls="panel-bakery" aria-selected="false" tabindex="-1">Bakery</button>
+      </div>
+
+      <section class="panel" role="tabpanel" id="panel-coffee" aria-labelledby="tab-coffee">
+        <h2 class="visually-hidden">Coffee</h2>
+        <ul class="menu">
+          <li class="item" data-id="flat-white" data-price="450" data-drink data-milk data-shot>
+            <div class="item__text"><h3>Flat white</h3><p>Two shots under a thin layer of steamed milk.</p></div>
+            <span class="item__price num">$4.50</span>
+            <a class="btn btn--small" href="#drink-flat-white">Add<span class="visually-hidden"> a flat white</span></a>
+          </li>
+          <li class="item" data-id="latte" data-price="500" data-drink data-milk data-shot>
+            <div class="item__text"><h3>Latte</h3><p>One shot, lots of milk, a soft foam top.</p></div>
+            <span class="item__price num">$5.00</span>
+            <a class="btn btn--small" href="#drink-latte">Add<span class="visually-hidden"> a latte</span></a>
+          </li>
+          <li class="item" data-id="cappuccino" data-price="500" data-drink data-milk data-shot>
+            <div class="item__text"><h3>Cappuccino</h3><p>Equal parts espresso, milk and foam, dusted with cocoa.</p></div>
+            <span class="item__price num">$5.00</span>
+            <a class="btn btn--small" href="#drink-cappuccino">Add<span class="visually-hidden"> a cappuccino</span></a>
+          </li>
+          <li class="item" data-id="long-black" data-price="400" data-drink data-shot>
+            <div class="item__text"><h3>Long black</h3><p>Two shots poured over hot water. No milk needed.</p></div>
+            <span class="item__price num">$4.00</span>
+            <a class="btn btn--small" href="#drink-long-black">Add<span class="visually-hidden"> a long black</span></a>
+          </li>
+          <li class="item" data-id="mocha" data-price="550" data-drink data-milk data-shot>
+            <div class="item__text"><h3>Mocha</h3><p>A latte with dark chocolate melted through it.</p></div>
+            <span class="item__price num">$5.50</span>
+            <a class="btn btn--small" href="#drink-mocha">Add<span class="visually-hidden"> a mocha</span></a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-tea" aria-labelledby="tab-tea">
+        <h2 class="visually-hidden">Tea</h2>
+        <ul class="menu">
+          <li class="item" data-id="chai-latte" data-price="500" data-drink data-milk>
+            <div class="item__text"><h3>Chai latte</h3><p>Black tea simmered with cinnamon, ginger and cardamom.</p></div>
+            <span class="item__price num">$5.00</span>
+            <a class="btn btn--small" href="#drink-chai-latte">Add<span class="visually-hidden"> a chai latte</span></a>
+          </li>
+          <li class="item" data-id="english-breakfast" data-price="400" data-drink data-milk>
+            <div class="item__text"><h3>English breakfast</h3><p>A strong pot of black tea, milk on the side.</p></div>
+            <span class="item__price num">$4.00</span>
+            <a class="btn btn--small" href="#drink-english-breakfast">Add<span class="visually-hidden"> an English breakfast tea</span></a>
+          </li>
+          <li class="item" data-id="peppermint" data-price="400" data-drink>
+            <div class="item__text"><h3>Peppermint</h3><p>Whole leaves, no caffeine, good after lunch.</p></div>
+            <span class="item__price num">$4.00</span>
+            <a class="btn btn--small" href="#drink-peppermint">Add<span class="visually-hidden"> a peppermint tea</span></a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-cold" aria-labelledby="tab-cold">
+        <h2 class="visually-hidden">Cold</h2>
+        <ul class="menu">
+          <li class="item" data-id="iced-latte" data-price="550" data-drink data-milk data-shot>
+            <div class="item__text"><h3>Iced latte</h3><p>Espresso and cold milk over a full glass of ice.</p></div>
+            <span class="item__price num">$5.50</span>
+            <a class="btn btn--small" href="#drink-iced-latte">Add<span class="visually-hidden"> an iced latte</span></a>
+          </li>
+          <li class="item" data-id="cold-brew" data-price="500" data-drink data-shot>
+            <div class="item__text"><h3>Cold brew</h3><p>Steeped overnight, smooth and a little sweet.</p></div>
+            <span class="item__price num">$5.00</span>
+            <a class="btn btn--small" href="#drink-cold-brew">Add<span class="visually-hidden"> a cold brew</span></a>
+          </li>
+          <li class="item" data-id="lemonade" data-price="450" data-drink>
+            <div class="item__text"><h3>Sparkling lemonade</h3><p>Squeezed lemons, a little sugar, plenty of fizz.</p></div>
+            <span class="item__price num">$4.50</span>
+            <a class="btn btn--small" href="#drink-lemonade">Add<span class="visually-hidden"> a sparkling lemonade</span></a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="panel" role="tabpanel" id="panel-bakery" aria-labelledby="tab-bakery">
+        <h2 class="visually-hidden">Bakery</h2>
+        <ul class="menu">
+          <li class="item" data-id="croissant" data-price="400">
+            <div class="item__text"><h3>Butter croissant</h3><p>Baked this morning, best eaten on the walk back.</p></div>
+            <span class="item__price num">$4.00</span>
+            <button class="btn btn--small" type="button" data-add="croissant">Add<span class="visually-hidden"> a butter croissant</span></button>
+          </li>
+          <li class="item" data-id="banana-bread" data-price="450">
+            <div class="item__text"><h3>Banana bread</h3><p>A thick slice, toasted, with salted butter.</p></div>
+            <span class="item__price num">$4.50</span>
+            <button class="btn btn--small" type="button" data-add="banana-bread">Add<span class="visually-hidden"> a slice of banana bread</span></button>
+          </li>
+          <li class="item" data-id="cookie" data-price="350">
+            <div class="item__text"><h3>Chocolate chip cookie</h3><p>Soft in the middle, with a pinch of sea salt.</p></div>
+            <span class="item__price num">$3.50</span>
+            <button class="btn btn--small" type="button" data-add="cookie">Add<span class="visually-hidden"> a chocolate chip cookie</span></button>
+          </li>
+        </ul>
+      </section>
+
+      <p class="note">Sample menu and prices, for trying the app.</p>
+    </section>
+
+    <section class="view" id="view-drink" aria-labelledby="drink-head">
+      <a class="back" href="#menu">Back to the menu</a>
+      <h1 id="drink-head" data-drink-name>Your drink</h1>
+      <p class="lead" data-drink-about>Pick a drink from the menu to set it up.</p>
+
+      <form class="options" id="drink-form" novalidate>
+        <fieldset class="seg">
+          <legend>Size</legend>
+          <div class="seg__row">
+            <input type="radio" name="size" id="size-small" value="small"><label for="size-small">Small</label>
+            <input type="radio" name="size" id="size-regular" value="regular" checked><label for="size-regular">Regular <span class="num">+$0.50</span></label>
+            <input type="radio" name="size" id="size-large" value="large"><label for="size-large">Large <span class="num">+$1.00</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="seg" data-milk-field>
+          <legend>Milk</legend>
+          <div class="seg__row">
+            <input type="radio" name="milk" id="milk-whole" value="whole" checked><label for="milk-whole">Whole</label>
+            <input type="radio" name="milk" id="milk-skim" value="skim"><label for="milk-skim">Skim</label>
+            <input type="radio" name="milk" id="milk-oat" value="oat"><label for="milk-oat">Oat <span class="num">+$0.50</span></label>
+            <input type="radio" name="milk" id="milk-almond" value="almond"><label for="milk-almond">Almond <span class="num">+$0.50</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="seg">
+          <legend>Extras</legend>
+          <div class="seg__row">
+            <span data-shot-field><input type="checkbox" name="shot" id="extra-shot"><label for="extra-shot">Extra shot <span class="num">+$1.00</span></label></span>
+            <span><input type="checkbox" name="vanilla" id="extra-vanilla"><label for="extra-vanilla">Vanilla syrup <span class="num">+$0.50</span></label></span>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="cup-name">Name on the cup <span class="field__optional">(optional)</span></label>
+          <input class="input" type="text" id="cup-name" name="cupName" autocomplete="given-name" maxlength="20">
+        </div>
+
+        <div class="qty">
+          <span id="qty-label">How many</span>
+          <div class="stepper" role="group" aria-labelledby="qty-label">
+            <button class="btn btn--small stepper__btn" type="button" data-step="-1" aria-label="One fewer">&minus;</button>
+            <output class="stepper__value num" id="qty-value" aria-live="polite">1</output>
+            <button class="btn btn--small stepper__btn" type="button" data-step="1" aria-label="One more">+</button>
+          </div>
+        </div>
+
+        <p class="summary" data-summary aria-live="polite"></p>
+
+        <button class="btn btn--primary btn--wide" type="submit"><span>Add to order</span><span class="num" data-drink-total>$0.00</span></button>
+      </form>
+    </section>
+
+    <section class="view" id="view-ticket" aria-labelledby="ticket-head">
+      <h1 id="ticket-head" data-ticket-head>Your ticket</h1>
+      <p class="notice" role="status">This is a prototype, so nothing went to a shop. Connect an ordering system and this ticket lands at the counter.</p>
+      <div class="ticket">
+        <div class="ticket__sheet">
+          <div class="ticket__head"><h2>Pickup</h2><span data-ticket-when></span></div>
+          <ul class="lines" data-ticket-lines></ul>
+          <div class="total"><span>Total</span><span class="num" data-ticket-total>$0.00</span></div>
+        </div>
+      </div>
+      <button class="btn" type="button" data-new-order>Start a new order</button>
+    </section>
+
+  </main>
+
+  <aside class="order" id="order" aria-labelledby="order-head">
+    <div class="ticket">
+      <div class="ticket__sheet">
+        <div class="ticket__head"><h2 id="order-head">Your order</h2><span class="num" data-order-count></span></div>
+        <div class="empty" data-empty>
+          <p>Nothing on the ticket yet. Pick a drink and it lands here.</p>
+          <a class="btn btn--small empty__back" href="#menu">See the menu</a>
+        </div>
+        <ul class="lines" data-lines></ul>
+        <p class="undo" data-undo role="status" hidden></p>
+        <div class="total" data-total-row hidden><span>Total</span><span class="num" data-total>$0.00</span></div>
+      </div>
+    </div>
+
+    <form class="checkout" id="checkout" data-endpoint="" novalidate hidden>
+      <fieldset class="seg">
+        <legend>Pick it up</legend>
+        <div class="seg__row">
+          <input type="radio" name="when" id="when-asap" value="As soon as it is ready" checked><label for="when-asap">As soon as it is ready</label>
+          <input type="radio" name="when" id="when-15" value="In 15 minutes"><label for="when-15">In 15 minutes</label>
+          <input type="radio" name="when" id="when-30" value="In 30 minutes"><label for="when-30">In 30 minutes</label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="order-name">Name for the order <span class="field__optional">(required)</span></label>
+        <input class="input" type="text" id="order-name" name="name" autocomplete="given-name" maxlength="30" required aria-required="true" aria-describedby="order-name-help">
+        <p class="field__help" id="order-name-help">We call this out when it is ready.</p>
+      </div>
+      <button class="btn btn--primary btn--wide" type="submit"><span>Place order</span><span class="num" data-total>$0.00</span></button>
+    </form>
+  </aside>
+</div>
+
+<a class="orderbar" href="#order" data-orderbar>
+  <span data-orderbar-label>Your ticket is empty</span>
+  <span class="orderbar__sum"><span class="count num" data-count>0</span><span class="num" data-total>$0.00</span></span>
+</a>
+
+<script src="app.js"></script>
+</body>
+</html>

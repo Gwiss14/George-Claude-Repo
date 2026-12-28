@@ -1,0 +1,26 @@
+[
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "hum",
+  "axes": "light/rounded-sans/chromatic-yellow",
+  "nav": "top bar, wordmark and order count",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "entry": "coffee-app/index.html",
+  "signature": "the order ticket, a torn paper slip that fills as you add drinks",
+  "sections": [
+   "menu",
+   "drink options",
+   "order",
+   "ticket"
+  ],
+  "waived": [
+   "39b"
+  ],
+  "prompt": "A playful coffee shop ordering app with warm colors, rounded corners, and a friendly feel",
+  "date": "2026-12-02",
+  "mode": "build"
+ }
+]

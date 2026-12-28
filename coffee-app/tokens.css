@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(96.5% 0.024 84); --color-paper-2: oklch(93.5% 0.034 82); --color-paper-3: oklch(89.5% 0.044 80);
+  --color-ink: oklch(20% 0.014 255); --color-ink-2: oklch(29% 0.014 255); --color-muted: oklch(47% 0.014 255);
+  --color-rule: oklch(86% 0.034 80);
+  --color-accent: oklch(87% 0.175 96); --color-accent-deep: oklch(72% 0.16 92); --color-accent-ink: oklch(20% 0.014 255);
+  --color-accent-2: oklch(50% 0.17 250); --color-accent-3: oklch(70% 0.2 22);
+  --color-mint: oklch(82% 0.15 152); --color-mint-deep: oklch(48% 0.12 155); --color-focus: oklch(50% 0.17 250);
+  --color-card: oklch(98.6% 0.012 88); --color-edge: oklch(81% 0.06 78); --color-fringe: oklch(99.2% 0.006 95);
+  --color-kraft: oklch(63% 0.085 62); --color-sand: oklch(77% 0.1 76); --color-sugar: oklch(89% 0.035 236);
+  --color-hill-1: oklch(94.5% 0.03 118); --color-hill-2: oklch(91.5% 0.045 135); --color-leaf: oklch(64% 0.15 150);
+  --font-display: "Fredoka", ui-rounded, ui-sans-serif, sans-serif; --font-body: var(--font-display);
+  --font-outlier: "Geist Mono", ui-monospace, monospace;
+  --radius-card: 24px; --radius-stock: 16px; --radius-input: 14px; --radius-pill: 999px; --rule-hair: 1px;
+  --shadow-card: 0 1px 2px oklch(20% 0.014 255 / 0.06), 0 12px 28px -14px oklch(20% 0.014 255 / 0.22);
+  --shadow-paper: drop-shadow(0 0 0.6px oklch(20% 0.014 255 / 0.32)) drop-shadow(1.5px 2.5px 1.5px oklch(20% 0.014 255 / 0.1)) drop-shadow(6px 14px 16px oklch(20% 0.014 255 / 0.13));
+  --tracking-display: -0.03em; --display-weight: 600;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27180%27 height=%27180%27%3E%3Cfilter id=%27n%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.85%27 numOctaves=%272%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 .38 0 0 0 0 .26 0 0 0 0 .12 0 0 0 .08 0%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23n)%27/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27420%27 height=%27420%27%3E%3Cfilter id=%27f%27%3E%3CfeTurbulence type=%27turbulence%27 baseFrequency=%27.012 .55%27 numOctaves=%272%27 seed=%274%27 stitchTiles=%27stitch%27/%3E%3CfeColorMatrix values=%270 0 0 0 .98 0 0 0 0 .97 0 0 0 0 .92 0 0 0 .22 -.04%27/%3E%3C/filter%3E%3Crect width=%27100%25%27 height=%27100%25%27 filter=%27url(%23f)%27/%3E%3C/svg%3E");
+  --torn-bottom: polygon(0 0, 100% 0, 100.00% calc(100% - 5.6px), 97.83% calc(100% - 4.4px), 95.65% calc(100% - 4.6px), 93.48% calc(100% - 7.6px), 91.30% calc(100% - 8.6px), 89.13% calc(100% - 8.8px), 86.96% calc(100% - 10.0px), 84.78% calc(100% - 10.0px), 82.61% calc(100% - 7.4px), 80.43% calc(100% - 10.0px), 78.26% calc(100% - 8.3px), 76.09% calc(100% - 6.4px), 73.91% calc(100% - 9.4px), 71.74% calc(100% - 6.7px), 69.57% calc(100% - 6.0px), 67.39% calc(100% - 3.2px), 65.22% calc(100% - 1.0px), 63.04% calc(100% - 2.0px), 60.87% calc(100% - 4.6px), 58.70% calc(100% - 6.4px), 56.52% calc(100% - 7.9px), 54.35% calc(100% - 5.3px), 52.17% calc(100% - 6.0px), 50.00% calc(100% - 6.0px), 47.83% calc(100% - 4.2px), 45.65% calc(100% - 6.5px), 43.48% calc(100% - 3.9px), 41.30% calc(100% - 5.8px), 39.13% calc(100% - 3.6px), 36.96% calc(100% - 1.0px), 34.78% calc(100% - 2.3px), 32.61% calc(100% - 3.7px), 30.43% calc(100% - 5.9px), 28.26% calc(100% - 7.8px), 26.09% calc(100% - 9.8px), 23.91% calc(100% - 10.0px), 21.74% calc(100% - 7.2px), 19.57% calc(100% - 6.3px), 17.39% calc(100% - 4.2px), 15.22% calc(100% - 5.1px), 13.04% calc(100% - 4.4px), 10.87% calc(100% - 3.2px), 8.70% calc(100% - 4.9px), 6.52% calc(100% - 3.8px), 4.35% calc(100% - 6.1px), 2.17% calc(100% - 6.4px), 0.00% calc(100% - 4.6px));
+  --shell: 68rem; --ticket-width: 24rem; --bar-height: 64px;
+}
