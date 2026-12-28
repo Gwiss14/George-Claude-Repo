@@ -3,7 +3,9 @@ const $ = (id) => document.getElementById(id), use = (n) => window.claude?.use?.
 const el = (tag, o = {}, ...kids) => { const e = Object.assign(document.createElement(tag), o); e.append(...kids); return e; };
 const copy = (o) => JSON.parse(JSON.stringify(o));
 const SWATCH = ["#162d5c", "#f1622d", "#ffffff", "#1e4a9a", "#d7e4fc", "#ffe4d8"];
-let doc = copy(PROJECT), frame = 60, sel = "t-one", playing = false, undo = [], redo = [], talk = [], boxes = [], ready = false, touched = false;
+const ALL = [{ id: "cold-medicine", name: "Cold medicine", doc: PROJECT }, ...REELS], reel = (id) => ALL.find((r) => r.id === id);
+const title = (d) => d.layers.filter((l) => l.scene === d.scenes[0].id && l.type === "text").sort((a, b) => b.size - a.size)[0]?.id ?? null;   // the biggest words on the cover
+let pid = reel(location.hash.slice(1))?.id ?? ALL[0].id, doc = copy(reel(pid).doc), frame = 60, sel = title(doc), playing = false, undo = [], redo = [], talk = [], boxes = [], ready = false, touched = false;
 const view = $("view").getContext("2d"), over = $("over").getContext("2d"), layer = (id) => doc.layers.find((l) => l.id === id);
 const scope = () => document.querySelector("[name=scope]:checked").value;
 
@@ -171,7 +173,7 @@ function trim(e, l, b) {
 /* ---------- commands ---------- */
 const say = (text, who = "") => { talk.push({ text, who }); talk = talk.slice(-30); return logs(); };
 const logs = () => { $("log").replaceChildren(...talk.map((t) => el("p", { className: t.who, textContent: t.text }))); $("log").scrollTop = 1e6; return $("log").lastChild; };
-const TRIES = ["Make “one” bigger and wobble it", "Slow down the 4,000 mg scene", "Drop the box in from the top", "On this frame only, tilt it 20 degrees"];
+const TRIES = ["Make the title bigger", "Slow this scene down", "Drop the picture in from the top", "On this frame only, tilt it 20 degrees"];
 $("tries").append(...TRIES.map((t) => btn(t, () => { $("cmd").value = t; $("cmd").focus(); })));
 function quick(t) {                             // simple commands need no Claude
   const s = t.toLowerCase().replace(/[.!]$/, "").trim(); let m;
@@ -196,9 +198,9 @@ async function command(t) {
   const past = talk.slice(-9, -2).map((m) => `${m.who === "me" ? "Person" : "You"}: ${m.text}`).join("\n");
   const ask = `${RULES}\n\nCurrent frame: ${frame} (scene ${sceneAt(doc, frame).id}). Selected layer: ${sel ?? "none"}. Chosen scope for edits: ${scope()}.\nScenes: ${JSON.stringify(doc.scenes)}\nLayers, back to front, as [frame, value] keys where they move:\n${doc.layers.map((l) => JSON.stringify(l)).join("\n")}\n\nEarlier messages:\n${past || "none"}\n\nRequest: ${t}`;
   try {
-    const r = await sampleFn.json(ask, { signal: ctl.signal, cache: false }), ops = r?.ops ?? []; if (JSON.stringify(doc) !== before) throw { message: "You changed something while I was working, so I left it alone. Send it again" };
+    const from = pid, r = await sampleFn.json(ask, { signal: ctl.signal, cache: false }), ops = r?.ops ?? []; if (from !== pid) throw { code: "cancelled" }; if (JSON.stringify(doc) !== before) throw { message: "You changed something while I was working, so I left it alone. Send it again" };
     if (ops.length) change(ops); talk[talk.length - 1].text = String(r?.say || "Done.").slice(0, 500);
-  } catch (e) { const m = talk[talk.length - 1]; m.who = "bad"; m.text = e.code === "cancelled" ? "Stopped." : WHY[e.code] ?? `I couldn’t make that edit${e.message && !e.code ? ": " + e.message : ""}. Nothing changed.`; }
+  } catch (e) { const m = talk[talk.length - 1] ?? {}; m.who = "bad"; m.text = e.code === "cancelled" ? "Stopped." : WHY[e.code] ?? `I couldn’t make that edit${e.message && !e.code ? ": " + e.message : ""}. Nothing changed.`; }
   ctl = null; $("send").textContent = "Do it"; logs(); hold();
 }
 $("ask").onsubmit = (e) => { e.preventDefault(); command($("cmd").value); }; $("cmd").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); command($("cmd").value); } };
@@ -206,22 +208,34 @@ use("sample").then((s) => { sampleFn = s; });
 use("dictation").then((d) => { if (!d) return; const m = $("mic"); m.hidden = false; let on = false; m.onclick = () => { if (on) return d.stop(); d.start().catch((e) => { if (e?.code === "not_granted") m.hidden = true; }); }; d.onFinal(({ text }) => { $("cmd").value = ($("cmd").value + " " + text).trim(); }); d.onState(({ state }) => { on = state === "listening"; m.textContent = on ? "Stop" : "Speak"; }); });
 
 /* ---------- saving ---------- */
-const me = Math.random().toString(36).slice(2); let ref = null, loaded = false, timer = 0, saving = false, last = "";
+const me = Math.random().toString(36).slice(2); let store = null, ref = null, off = null, loaded = false, timer = 0, last = "", chain = Promise.resolve();
 const note = (t) => { $("saved").textContent = t; };
-function keep() { if (!ref || !loaded) return; note("Saving…"); clearTimeout(timer); timer = setTimeout(store, 700); }
-async function store() { if (saving) return void (timer = setTimeout(store, 300)); const json = JSON.stringify(doc); if (json === last) return note("Saved"); saving = true; try { await ref.set({ json, by: me, at: Date.now() }); last = json; note("Saved"); } catch { note("Not saved. Your next edit tries again."); } saving = false; }
+function write() {                               // saves the open reel, one write at a time
+  clearTimeout(timer); timer = 0; const json = JSON.stringify(doc), to = ref, id = pid; if (!to || !loaded) return; if (json === last) return note("Saved"); last = json;
+  chain = chain.then(() => to.set({ json, by: me, at: Date.now() })).then(() => { if (id === pid && !timer) note("Saved"); }, () => { if (id === pid) { last = ""; note("Not saved. Your next edit tries again."); } });
+}
+function keep() { if (!ref || !loaded) return; note("Saving…"); clearTimeout(timer); timer = setTimeout(write, 700); }
 const good = (d) => Array.isArray(d?.scenes) && d.scenes.length && Array.isArray(d.layers) && d.layers.every((l) => d.scenes.some((s) => s.id === l.scene));
-use("db").then((db) => { if (!db) return note("Edits here won’t be saved"); note("Loading your saved edits…"); ref = db.doc("projects/cold-medicine");
-  ref.onSnapshot((snap) => { if (snap.metadata?.fromCache) return; const d = snap.exists ? snap.data() : null;
-    if (d && d.by !== me && d.json !== last) { try { const p = JSON.parse(d.json); if (good(p) && !(loaded && timer && JSON.stringify(doc) !== last && last)) { if (touched) undo.push(JSON.stringify(doc)); doc = p; last = d.json; if (!layer(sel)) sel = null; frame = clamp(frame, 0, total(doc) - 1); draw(); } } catch {} }
-    const first = !loaded; loaded = true; if (first) { note(d ? "Saved" : ""); if (!d && touched) keep(); } }, () => note("Couldn’t reach your saved edits")); });
-function reset() { play(false); $("dt").textContent = "Start over?"; $("dp").textContent = "This puts the original reel back. You can still undo it."; $("bar").hidden = true; $("dyes").hidden = false; $("dyes").textContent = "Start over"; $("dno").onclick = () => $("dlg").close(); $("dyes").onclick = () => { undo.push(JSON.stringify(doc)); redo = []; doc = copy(PROJECT); sel = null; touched = true; $("dlg").close(); seek(0); keep(); }; $("dlg").showModal(); }
-const hold = () => window.claude?.hot?.snapshot?.(() => ({ doc, frame, sel, talk, cmd: $("cmd").value }));
+function listen() {
+  off?.(); loaded = false; last = ""; if (!store) return; note("Loading your saved edits…"); ref = store.doc("projects/" + pid); const id = pid;
+  off = ref.onSnapshot((snap) => { if (id !== pid || snap.metadata?.fromCache) return; const d = snap.exists ? snap.data() : null;
+    if (d && d.by !== me && d.json !== last && !timer) { try { const p = JSON.parse(d.json); if (good(p)) { if (touched) undo.push(JSON.stringify(doc)); doc = p; last = d.json; if (!layer(sel)) sel = null; frame = clamp(frame, 0, total(doc) - 1); draw(); } } catch {} }
+    else if (d && !loaded && !touched) { try { const p = JSON.parse(d.json); if (good(p)) { doc = p; last = d.json; if (!layer(sel)) sel = null; draw(); } } catch {} }
+    const first = !loaded; loaded = true; if (first) { note(d ? "Saved" : ""); if (!d && touched) keep(); } }, () => { if (id === pid) note("Couldn’t reach your saved edits"); }) ?? null;
+}
+use("db").then((db) => { if (!db) return note("Edits here won’t be saved"); store = db; listen(); });
+$("reel").append(...ALL.map((r) => el("option", { value: r.id, textContent: r.name }))); $("reel").value = pid;
+function open(id) {                              // switch to another reel
+  if (id === pid || !reel(id)) return; if (timer) write(); ctl?.abort(); play(false); pid = id; doc = copy(reel(id).doc); undo = []; redo = []; talk = []; touched = false; change.group = null; frame = 60; sel = title(doc); $("reel").value = id; try { history.replaceState(null, "", "#" + id); } catch {} logs(); listen(); draw();
+}
+$("reel").onchange = () => open($("reel").value); addEventListener("hashchange", () => open(location.hash.slice(1)));
+function reset() { play(false); $("dt").textContent = "Start over?"; $("dp").textContent = "This puts the original reel back. You can still undo it."; $("bar").hidden = true; $("dyes").hidden = false; $("dyes").textContent = "Start over"; $("dno").onclick = () => $("dlg").close(); $("dyes").onclick = () => { undo.push(JSON.stringify(doc)); redo = []; doc = copy(reel(pid).doc); sel = null; touched = true; $("dlg").close(); seek(0); keep(); }; $("dlg").showModal(); }
+const hold = () => window.claude?.hot?.snapshot?.(() => ({ pid, doc, frame, sel, talk, cmd: $("cmd").value }));
 
 /* ---------- export ---------- */
 let saver = null; use("downloads").then((d) => { saver = d; if (!d) for (const b of [$("still"), $("export")]) { b.disabled = true; b.title = "Saving files isn’t available in this view"; } });
 const save = (filename, data) => saver.save({ filename, data }).then(() => say(`Saved ${filename}.`), (e) => { if (e.code !== "declined") say(e.code === "host_unavailable" ? "This app can’t save files. Open the page in a browser to save." : "That file couldn’t be saved. Try again.", "bad"); });
-$("still").onclick = async () => { const c = el("canvas", { width: W, height: H }); drawFrame(c.getContext("2d"), doc, frame, 1); const b = await new Promise((r) => c.toBlob(r, "image/png")); save(`reel-frame-${frame}.png`, b); };
+$("still").onclick = async () => { const c = el("canvas", { width: W, height: H }); drawFrame(c.getContext("2d"), doc, frame, 1); const b = await new Promise((r) => c.toBlob(r, "image/png")); save(`${pid}-frame-${frame}.png`, b); };
 async function encode(tell, stop) {
   if (!window.VideoEncoder) throw Error("This browser can’t make videos. Use Chrome, Edge or a recent Safari");
   const n = total(doc), d = copy(doc), c = el("canvas", { width: W, height: H }), g = c.getContext("2d"), conf = { width: W, height: H, bitrate: 9e6, framerate: FPS }; let codec = null;
@@ -233,8 +247,8 @@ async function encode(tell, stop) {
   await enc.flush(); if (bad) throw bad; mux.finalize(); tell(1, n); return { blob: new Blob([target.buffer], { type: "video/mp4" }), vp9: codec[1] === "vp9" };
 }
 $("export").onclick = async () => {
-  play(false); let off = false; $("dt").textContent = "Making your video"; $("dp").textContent = "Keep this page open."; $("bar").hidden = false; $("bar").value = 0; $("dyes").hidden = true; $("dno").onclick = () => { off = true; $("dlg").close(); }; $("dlg").oncancel = () => { off = true; }; $("dlg").showModal();
-  try { const r = await encode((p, f) => { $("bar").value = p; $("dp").textContent = `Frame ${f} of ${total(doc)}. Keep this page open.`; }, () => off); if (!r || off) return; $("dt").textContent = "Your video is ready"; $("dp").textContent = `${(r.blob.size / 1e6).toFixed(1)} MB, ${(total(doc) / FPS).toFixed(1)} seconds, 1080 × 1920.${r.vp9 ? " This browser used a format Instagram may refuse. Export from Chrome or Safari if it does." : ""}`; $("dyes").textContent = "Save MP4"; $("dyes").hidden = false; $("dyes").onclick = () => { save("cold-medicine-reel.mp4", r.blob); $("dlg").close(); }; }
+  play(false); let stop = false; $("dt").textContent = "Making your video"; $("dp").textContent = "Keep this page open."; $("bar").hidden = false; $("bar").value = 0; $("dyes").hidden = true; $("dno").onclick = () => { stop = true; $("dlg").close(); }; $("dlg").oncancel = () => { stop = true; }; $("dlg").showModal();
+  try { const r = await encode((p, f) => { $("bar").value = p; $("dp").textContent = `Frame ${f} of ${total(doc)}. Keep this page open.`; }, () => stop); if (!r || stop) return; $("dt").textContent = "Your video is ready"; $("dp").textContent = `${(r.blob.size / 1e6).toFixed(1)} MB, ${(total(doc) / FPS).toFixed(1)} seconds, 1080 × 1920.${r.vp9 ? " This browser used a format Instagram may refuse. Export from Chrome or Safari if it does." : ""}`; $("dyes").textContent = "Save MP4"; $("dyes").hidden = false; $("dyes").onclick = () => { save(`${pid}-reel.mp4`, r.blob); $("dlg").close(); }; }
   catch (e) { $("dt").textContent = "The video didn’t finish"; $("dp").textContent = e.message + "."; }
 };
 
@@ -247,7 +261,7 @@ addEventListener("keydown", (e) => {
   if (z) { e.preventDefault(); e.shiftKey ? step(redo, undo) : step(undo, redo); } else if (dir && e.altKey && l) { e.preventDefault(); const n = at(l, frame); tryChange([{ op: "set", id: sel, when: scope(), props: { x: n.x + dir[0] * big, y: n.y + dir[1] * big } }]); }
   else if (dir?.[0] && e.target.name !== "scope") { e.preventDefault(); play(false); seek(frame + dir[0] * big); } else if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); play(); } else if ((e.key === "Delete" || e.key === "Backspace") && l) tryChange([{ op: "remove", id: sel }]); else if (e.key === "Escape") { sel = null; draw(); }
 });
-const start = (d = {}) => { if (good(d.doc)) { doc = d.doc; touched = true; } if (Number.isFinite(d.frame)) frame = d.frame; if ("sel" in d) sel = d.sel; if (d.talk?.length) talk = d.talk; if (d.cmd) $("cmd").value = d.cmd; logs(); draw(); };
+const start = (d = {}) => { if (reel(d.pid) && d.pid !== pid) open(d.pid); if (good(d.doc)) { doc = d.doc; touched = true; } if (Number.isFinite(d.frame)) frame = d.frame; if ("sel" in d) sel = d.sel; if (d.talk?.length) talk = d.talk; if (d.cmd) $("cmd").value = d.cmd; logs(); draw(); };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
 const ro = new ResizeObserver(() => { fit(); draw(); }); ro.observe($("screen"));
 document.fonts.load("800 40px Inter").catch(() => {}); loadArt().then(() => { ready = true; $("load").remove(); draw(); });
