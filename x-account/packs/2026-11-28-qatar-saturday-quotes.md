@@ -35,3 +35,16 @@ https://x.com/F1/status/2126702945131499617
 Sources: FP3 top three from @F1; Antonelli fastest in all three sessions from @F1 and f1livepulse headline;
 Verstappen P6/P5 on Friday from motorsportweek and racingnews365; his 2023-25 wins from AFP and motorsport.com.
 Skipped: Hamilton onboard (final position not confirmed), unnamed team-radio clip.
+
+
+## 18:06 UTC — requested: why are Ferrari out so early in Q1
+
+Ferrari first out of the garage in Q1. That tells you everything.
+
+You only rush out for a banker lap when you're worried about getting knocked out early. Teams who trust their pace wait for the track to get faster.
+
+P1 and P2 right now. Enjoy it while it lasts.
+
+https://x.com/ScuderiaFerrari/status/2126739110962540868
+
+Source: @ScuderiaFerrari post (both cars out early in Q1, Leclerc P1, Hamilton P2 at that moment). The reason given is opinion.
