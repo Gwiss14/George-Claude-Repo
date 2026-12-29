@@ -5,7 +5,7 @@ R = "../pharmacy-reels/"
 NAMES = {"box": "box", "syrup": "syrup", "capsule": "capsule", "lens": "lens", "blue tablet": "pill2", "orange tablet": "pill3", "blue capsule": "pill5",
          "virus": "virus", "eye": "eye", "clipboard": "clipboard", "syringe": "syringe", "bandage": "bandage", "grapefruit": "grapefruit", "vitamin jar": "jar",
          "blister pack": "blister", "pill organiser": "pillbox", "alarm clock": "clock", "shower": "shower", "cabinet": "cabinet", "piggy bank": "piggy",
-         "toilet": "toilet", "pharmacy bag": "bag", "pill bottles": "bottles", "injector pen": "pen", "logo-mark": "logo-mark", "logo-wordmark": "logo-wordmark"}
+         "toilet": "toilet", "pharmacy bag": "bag", "pill bottles": "bottles", "injector pen": "pen", "weekly blister card": "blistercard", "calendar": "calendar", "delivery van": "van", "house": "house", "speech bubbles": "bubbles", "logo-mark": "logo-mark", "logo-wordmark": "logo-wordmark"}
 def pic(f):
     im = Image.open(f"{R}art/{f}.png").convert("RGBA"); im.thumbnail((700, 300) if f.startswith("logo") else (720, 720), Image.LANCZOS)
     b = io.BytesIO(); im.save(b, "WEBP", quality=86, method=6); return base64.b64encode(b.getvalue()).decode()

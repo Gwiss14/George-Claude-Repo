@@ -1,4 +1,5 @@
 // The words and layout of the eleven question reels. build-reels.cjs turns this into reels.js.
+const YEARS = "Serving the community for over 25 years";
 const SRC = [
 { id: "antibiotics", name: "Antibiotics and colds",
   cover: { bg: "sky", lines: [["Do I need", { l: 60, y: 335, w: 700, rot: -4 }], ["antibiotics", { l: 80, y: 520, w: 930, rot: 2, hot: 1 }], ["for a", { l: 70, y: 1385, w: 380, rot: -6 }], ["cold?", { l: 230, y: 1555, w: 760, rot: -2 }]],
@@ -87,4 +88,37 @@ const SRC = [
   big: { tall: 1, kick: "Look for this 8-digit number on the label:", word: "DIN", art: ["lens", 850, 430, 380, 0], body: "It means Health Canada authorized the product. No DIN? Don’t use it.", note: "fakes can print one too, so…" },
   tips: { bg: "peach", head: ["Play it", "safe."], list: ["Buy only from a licensed pharmacy.", "Look up the DIN in Health Canada’s Drug Product Database.", "Not sure about yours? Come show us."], art: ["injector pen", 900, 1500, 290, 0] },
   end: { bg: "blue", words: ["Know", "where it’s", "from."], art: ["injector pen", 940, 330, 270, 0] } },
+
+/* ---------- services ---------- */
+{ id: "blister-packs", name: "Weekly blister packs", tag: YEARS,
+  cover: { bg: "sky", lines: [["Did I take", { l: 55, y: 330, w: 820, rot: -4 }], ["my pills", { l: 120, y: 540, w: 880, rot: 2, hot: 1 }], ["today?", { l: 60, y: 1530, w: 930, rot: -3 }]],
+    art: [["weekly blister card", 400, 1020, 660, -4, "L"], ["pill bottles", 850, 1090, 360, 10, "R"]], bits: [["blue capsule", 930, 770, 170], ["orange tablet", 90, 760, 110]], note: ["we’ve all been there", 770, 1700, -3] },
+  why: { bg: "blue", head: ["Now you", "can tell."], pack: 14, body: "Every dose gets its own bubble, by day and time. If it’s empty, you’ve taken it." },
+  big: { kick: "We sort every dose for you, for the whole", word: "week", art: ["weekly blister card", 560, 1050, 560, 6], body: "Morning, noon, evening and bedtime. No more lining up bottles on the kitchen table.", note: "a big help for caregivers too" },
+  tips: { bg: "peach", head: ["Getting", "started."], list: ["Bring in everything you take, or call us.", "We check which pills can go in a pack.", "Dose changed? Tell us, so we can update your pack."], art: ["weekly blister card", 880, 1500, 310, 6] },
+  end: { bg: "orange", words: ["One pack.", "Every dose.", "Sorted."], art: ["blue capsule", 960, 300, 220, 20] } },
+
+{ id: "weekly-dispensing", name: "Weekly dispensing", tag: YEARS,
+  cover: { bg: "peach", lines: [["Is a month", { l: 55, y: 330, w: 820, rot: -4 }], ["of pills", { l: 130, y: 535, w: 860, rot: 2, hot: 1 }], ["too much?", { l: 50, y: 1540, w: 970, rot: -2.5 }]],
+    art: [["pill bottles", 350, 1020, 560, -5, "L"], ["calendar", 800, 1060, 460, 10, "R"]], bits: [["capsule", 590, 760, 190], ["blue tablet", 985, 1330, 110]], note: ["there’s another way", 770, 1705, -3] },
+  why: { bg: "blue", head: ["Get them", "weekly."], cards: [["It can help if", "Weekly dispensing", ["You take a lot of pills", "Your doses change often", "You look after someone", "You want less at home"]]], body: "It’s the same medication. We just give you one week at a time." },
+  big: { kick: "You only have what you need for the next", word: "7 days", art: ["calendar", 560, 1040, 500, 6], body: "A smaller supply is easier to keep track of, and there’s less left over if something changes.", note: "see you next week" },
+  tips: { bg: "sky", head: ["Is it", "for you?"], list: ["Tell us what’s hard about your routine.", "We’ll talk to your doctor if we need to.", "Ask us what your drug plan covers."], art: ["calendar", 880, 1500, 310, 8] },
+  end: { bg: "orange", words: ["One", "week at", "a time."], art: ["calendar", 910, 350, 290, 12] } },
+
+{ id: "free-delivery", name: "Free delivery", tag: YEARS,
+  cover: { bg: "sky", lines: [["Can’t get to", { l: 55, y: 325, w: 800, rot: -4 }], ["the pharmacy?", { l: 50, y: 505, w: 970, rot: 1.5, hot: 1 }], ["We’ll come", { l: 60, y: 1420, w: 880, rot: -3 }], ["to you.", { l: 190, y: 1600, w: 800, rot: 1.5 }]],
+    art: [["house", 300, 940, 480, -5, "L"], ["delivery van", 760, 1070, 580, 4, "R"]], bits: [["blue tablet", 1000, 860, 100], ["orange tablet", 80, 1240, 100]], note: ["yes, really", 780, 740, -6] },
+  why: { bg: "blue", head: ["Free", "delivery."], art: ["delivery van", 550, 960, 800, 2], body: "We’ll bring your medications right to your door, and delivery is free." },
+  big: { tall: 1, kick: "Getting it to your front door costs you", word: "$0", art: ["house", 850, 430, 400, 6], body: "Good for busy weeks, bad weather and sick days, or any time it’s hard to get out.", note: "for you, or for your parents" },
+  tips: { bg: "peach", head: ["How to", "get it."], list: ["Call the location nearest you.", "Tell us what you need and where you live.", "We’ll let you know when to expect it."], art: ["delivery van", 850, 1490, 390, 4] },
+  end: { bg: "orange", words: ["You rest.", "We’ll", "drive."], art: ["house", 905, 580, 310, 8] } },
+
+{ id: "medscheck-review", name: "MedsCheck reviews", tag: YEARS,
+  cover: { bg: "peach", lines: [["Who’s checking", { l: 50, y: 330, w: 940, rot: -3 }], ["all your", { l: 130, y: 500, w: 660, rot: 2 }], ["meds?", { l: 50, y: 1520, w: 960, rot: -3, hot: 1 }]],
+    art: [["pill bottles", 340, 1040, 540, -5, "L"], ["speech bubbles", 780, 930, 500, 6, "R"]], bits: [["blue tablet", 960, 1270, 120], ["capsule", 130, 740, 200]], note: ["we can", 850, 1700, -4] },
+  why: { bg: "blue", head: ["Let’s sit", "down."], cards: [["Your MedsCheck", "A free talk with your pharmacist", ["What you take, and why", "How it all works together", "Side effects", "Inhalers, needles and more"]]], body: "If you qualify, Ontario pays for it. You can book one every year." },
+  big: { kick: "You leave with one", word: "clear list", art: ["clipboard", 560, 1040, 430, 8], body: "It’s a signed record of all your medications. Show it to your doctor, and take it with you to the hospital.", note: "snap a photo of it too" },
+  tips: { bg: "sky", head: ["Bring this", "with you."], list: ["Everything you take, or a list of it.", "Vitamins and herbal products too.", "Your OHIP card."], art: ["pharmacy bag", 880, 1470, 320, 8] },
+  end: { bg: "orange", words: ["Book", "your", "MedsCheck."], art: ["speech bubbles", 900, 500, 340, 6] } },
 ];

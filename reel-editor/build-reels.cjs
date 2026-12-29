@@ -21,11 +21,12 @@ const make = () => {
       for (const [t, o] of k.lines) word(t, { ...o, color: o.hot ? hot : ink });
       hand(k.note[0], k.note[1], k.note[2], k.note[3], BLUE, 38); }
 
-    { const k = r.why, words = k.body.split(" ").length; scene(k.head.join(" "), k.bg, (k.cards ? 150 : 118) + words * 2.2, WIPE_SETS[n % 3][0]); const [ink, hot] = inkOn(k.bg), a = from + 14;
+    { const k = r.why, words = k.body.split(" ").length; scene(k.head.join(" "), k.bg, (k.cards || k.pack ? 150 : 118) + words * 2.2, WIPE_SETS[n % 3][0]); const [ink, hot] = inkOn(k.bg), a = from + 14;
       word(k.head[0], flip ? { r: 1000, y: 345, w: 860, max: 200, rot: 3, color: ink } : { l: 60, y: 345, w: 860, max: 200, rot: -4, color: ink }, { in: a, enter: "slam" });
       word(k.head[1], flip ? { r: 1020, y: 505, w: 940, max: 200, rot: -2, color: hot } : { l: 110, y: 505, w: 910, max: 200, rot: 2, color: hot }, { in: a + 5, enter: "slam" });
       if (k.cards) { const two = k.cards.length > 1; k.cards.forEach(([title, small, lines], i) => add({ type: "card", name: title, x: two ? (i ^ flip ? 650 : 425) : flip ? 590 : 480, y: two ? 830 + i * 400 : 660 + 0, w: two ? 780 : 860, rot: i ^ flip ? 4 : -4, fill: WHITE, color: NAVY, title, small, lines, mark: 0, markAt: a + 42 + i * 24, in: a + 11 + i * 10, enter: i ^ flip ? "right" : "left", dur: 27 }));
         if (!two) { const l = layers[layers.length - 1], h = KIND.card(c, l, 0).h; l.y = Math.round(k.art ? 660 + h / 2 : 640 + 380); } }
+      if (k.pack) add({ type: "pack", name: "Weekly blister pack", x: 540, y: 1000, w: 930, rot: flip ? 3 : -3, fill: WHITE, color: NAVY, count: k.pack, startAt: a + 46, pace: 6, in: a + 10, enter: "up", dur: 28 });
       if (k.art) pic(k.art[0], k.art[1], k.art[2] + (k.cards ? 0 : 40), k.art[3], k.art[4], { bob: 12, in: a + 10, enter: k.cards ? "drop" : ["drop", "up", "burst"][n % 3], dur: 28 });
       body(k.body, k.cards?.length === 1 ? (k.art ? 1545 : 1470) : 1530, from + (k.cards ? (k.cards.length > 1 ? 92 : 70) : 48), ink, flip); }
 
@@ -51,8 +52,8 @@ const make = () => {
     { const k = r.end; scene(k.words.join(" "), k.bg, 126, WIPE_SETS[n % 3][3]); const [ink, hot] = inkOn(k.bg), a = from + 12;
       pic(k.art[0], k.art[1], k.art[2], k.art[3], k.art[4], { bob: 10, in: a, enter: "right", dur: 30 });
       k.words.forEach((t, i) => word(t, { l: [58, 110, 50][i], y: [395, 620, 850][i], w: [760, 860, 900][i], max: [270, 270, 310][i], rot: [-6, 3, -4][i], color: i === 1 ? hot : ink }, { in: a + 5 * i, enter: "slam" }));
-      add({ type: "card", name: "Logo and locations", x: flip ? 560 : 500, y: 1280, w: 850, rot: flip ? -2 : 2, fill: WHITE, color: NAVY, in: a + 24, enter: "up", dur: 27, logo: true, rows: PROJECT.layers.find((l) => l.id === "contact").rows });
-      hand(["questions? come ask us", "we’re happy to help", "stop by or give us a call"][n % 3], flip ? 640 : 455, 1575, -3, ink, a + 48, 74); }
+      add({ type: "card", name: "Logo and locations", x: flip ? 560 : 500, y: 1280, w: 850, rot: flip ? -2 : 2, fill: WHITE, color: NAVY, in: a + 24, enter: "up", dur: 27, logo: true, ...(r.tag ? { tag: r.tag } : {}), rows: PROJECT.layers.find((l) => l.id === "contact").rows });
+      hand(["questions? come ask us", "we’re happy to help", "stop by or give us a call"][n % 3], flip ? 640 : 455, r.tag ? 1600 : 1575, -3, ink, a + 48, 74); }
     return { id: r.id, name: r.name, doc: { title: r.name, scenes, layers } };
   });
 };
