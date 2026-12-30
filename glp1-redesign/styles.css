@@ -1,0 +1,230 @@
+/* Hallmark · component: social post (static, Stories 9:16 and feed 4:5) · genre: editorial · theme: brand (Total Health, sampled from the supplied post) · redesign: full · signature: "No DIN? Don't use it." as the loudest line, on the one orange surface · states: n/a · contrast: pass · v2.0.0 */
+/* critique: the old post gave every block the same weight; here the headline and the tip's last line carry the picture and the rest steps back */
+/* waive 7b (pure white): the logo artwork sits on pure white and the brand sets white on orange; kept to match it */
+/* waive 26b (:active): a static picture for Stories and the feed; it has no controls to press */
+/* answered 40: white on the orange is 3.22:1, set only at 30px and up in semibold or heavier, which is large text (3:1) */
+@import url("tokens.css");
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { overflow-x: clip; }
+
+:focus-visible { outline: 3px solid var(--color-brand-orange); outline-offset: 3px; }
+
+body {
+  background: var(--color-navy);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+/* The picture. Two formats share one system; only the measures differ. */
+.post {
+  position: relative;
+  width: 1080px;
+  height: var(--post-h);
+  overflow: clip;
+  background: var(--color-header);
+}
+
+.post--story {
+  --post-h: 1920px;
+  --header-h: 410px;
+  --logo-h: 150px;
+  --logo-top: 238px;
+  --sheet-radius: 64px;
+  --sheet-pad-top: 62px;
+  --head-size: 112px;
+  --head-gap: 46px;
+  --card-pad: 32px 40px 36px;
+  --card-radius: 32px;
+  --card-gap: 24px;
+  --label-h: 44px;
+  --label-size: 24px;
+  --text-gap: 20px;
+  --fact-size: 38px;
+  --fact-lh: 52px;
+  --tip-size: 34px;
+  --tip-lh: 48px;
+  --punch-size: 68px;
+  --punch-gap: 16px;
+  --locs-gap: 40px;
+  --loc-street: 23px;
+  --loc-city: 20px;
+  --loc-phone: 27px;
+  --cta-gap: 42px;
+  --cta-size: 36px;
+  --field-h: 210px;
+  --watermark-size: 620px;
+  --watermark-top: 40px;
+  --watermark-right: -190px;
+}
+
+.post--square {
+  --post-h: 1350px;
+  --header-h: 196px;
+  --logo-h: 112px;
+  --logo-top: 44px;
+  --sheet-radius: 48px;
+  --sheet-pad-top: 44px;
+  --head-size: 84px;
+  --head-gap: 30px;
+  --card-pad: 24px 36px 28px;
+  --card-radius: 28px;
+  --card-gap: 18px;
+  --label-h: 40px;
+  --label-size: 22px;
+  --text-gap: 14px;
+  --fact-size: 33px;
+  --fact-lh: 44px;
+  --tip-size: 30px;
+  --tip-lh: 42px;
+  --punch-size: 58px;
+  --punch-gap: 10px;
+  --locs-gap: 30px;
+  --loc-street: 22px;
+  --loc-city: 19px;
+  --loc-phone: 25px;
+  --cta-gap: 30px;
+  --cta-size: 33px;
+  --field-h: 96px;
+  --watermark-size: 470px;
+  --watermark-top: 20px;
+  --watermark-right: -150px;
+}
+
+/* The logo keeps its own white ground. */
+.brand {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--header-h);
+  padding-top: var(--logo-top);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.brand img { display: block; height: var(--logo-h); width: auto; }
+
+/* The navy sheet rises over the header and holds everything else. */
+.sheet {
+  position: absolute;
+  inset: var(--header-h) 0 0 0;
+  padding: var(--sheet-pad-top) 72px 0;
+  background: var(--color-navy);
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+  overflow: clip;
+  color: var(--color-on-navy);
+}
+
+.sheet > * { position: relative; }
+
+.watermark {
+  position: absolute;
+  top: var(--watermark-top);
+  right: var(--watermark-right);
+  width: var(--watermark-size);
+  height: var(--watermark-size);
+  fill: var(--color-navy-tone);
+}
+
+.head {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--head-size);
+  line-height: 1.02;
+  letter-spacing: -0.022em;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.card {
+  border-radius: var(--card-radius);
+  padding: var(--card-pad);
+}
+
+.fact {
+  margin-top: var(--head-gap);
+  background: var(--color-navy-raised);
+  box-shadow: inset 0 0 0 2px var(--color-navy-line);
+}
+
+.tip {
+  margin-top: var(--card-gap);
+  background: var(--color-brand-orange);
+  color: var(--color-on-orange);
+}
+
+.label {
+  display: inline-block;
+  height: var(--label-h);
+  padding: 0 calc(var(--label-h) * 0.42);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: var(--label-size);
+  line-height: var(--label-h);
+}
+
+.fact .label { background: var(--color-on-navy); color: var(--color-navy); }
+.tip .label { background: var(--color-navy); color: var(--color-on-navy); }
+
+.fact__text {
+  margin-top: var(--text-gap);
+  font-weight: 600;
+  font-size: var(--fact-size);
+  line-height: var(--fact-lh);
+}
+
+.tip__text {
+  margin-top: var(--text-gap);
+  font-weight: 600;
+  font-size: var(--tip-size);
+  line-height: var(--tip-lh);
+}
+
+.tip__text strong { font-weight: 800; }
+
+.tip__punch {
+  margin-top: var(--punch-gap);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--punch-size);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.locs {
+  margin-top: var(--locs-gap);
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.locs li { padding-left: 28px; border-left: 2px solid var(--color-navy-line); }
+.locs li:first-child { padding-left: 0; border-left: 0; }
+
+.loc { font-style: normal; white-space: nowrap; }
+.loc__street { font-weight: 700; font-size: var(--loc-street); line-height: 1.3; }
+.loc__city { margin-top: 2px; font-weight: 500; font-size: var(--loc-city); line-height: 1.35; color: var(--color-on-navy-muted); }
+.loc__phone { margin-top: 8px; font-weight: 800; font-size: var(--loc-phone); line-height: 1.2; }
+
+.cta {
+  margin-top: var(--cta-gap);
+  font-weight: 700;
+  font-size: var(--cta-size);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The pharmacy-cross field fades up from the bottom edge. */
+.sheet > .field {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--field-h);
+  width: 100%;
+  fill: var(--color-navy-line);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 85%);
+  mask-image: linear-gradient(to bottom, transparent, black 85%);
+}
+

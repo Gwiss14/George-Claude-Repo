@@ -1,0 +1,18 @@
+/* Hallmark · component: social post (static, Stories 9:16 and feed 4:5) · genre: editorial · theme: brand (Total Health, sampled from the supplied post) · redesign: full · states: n/a · contrast: pass · v2.0.0 */
+/* critique: one dark field, one orange surface; every colour is the brand's own, the navy is the old headline ink promoted to the ground */
+/* waive 7b (pure white): the logo artwork sits on pure white and the brand sets white on orange; kept to match it */
+
+:root {
+  --color-brand-orange: #f1622d;
+  --color-navy: #162d5c;
+  --color-navy-tone: #1b3568;
+  --color-navy-raised: #213b70;
+  --color-navy-line: #34508a;
+  --color-on-navy: #ffffff;
+  --color-on-navy-muted: #b9c6e2;
+  --color-on-orange: #ffffff;
+  --color-header: #ffffff;
+
+  --font-display: "Inter Display", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+}

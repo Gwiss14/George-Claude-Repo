@@ -1,0 +1,25 @@
+/* Hallmark · component: social post (animated) · genre: editorial · theme: Total Health brand (from the supplied post, brand-truth) · states: n/a · contrast: pass · v2.0.0 */
+/* critique: one idea per beat; brand colours sampled from glp1-tip-post.png; motion is transform and opacity only */
+/* waive 7b (pure white): the brand's own post uses pure white for the header, cards and text on orange; kept to match it */
+/* waive 12 (stagger over 500ms): a social clip is watched start to finish, so beats run 0.4s each across 4s instead of one page reveal */
+
+:root {
+  --color-brand-orange: #f1622d;
+  --color-brand-blue: #1e4a9a;
+  --color-ink-head: #162d5c;
+  --color-ink-body: #283040;
+  --color-paper: #f4f6fb;
+  --color-card: #ffffff;
+  --color-on-brand: #ffffff;
+  --color-highlight: rgb(241 98 45 / 0.30);
+  --color-glow-orange: rgb(241 98 45 / 0.10);
+  --color-glow-blue: rgb(30 74 154 / 0.08);
+  --color-shadow: rgb(22 45 92 / 0.06);
+
+  --font-display: "Inter Display", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-beat: 600ms;
+}

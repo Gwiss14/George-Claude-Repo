@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel editor</title>
+<meta name="claude:search" content="A video editor for seventeen vertical pharmacy reels, picked from a list. Type a command in plain words and Claude makes the edit, or step through one frame at a time, drag pieces on the picture, change text, colours and timing, and export an MP4. A preview sits beside the commands, with a timeline below. Also called a frame-by-frame editor, a motion editor or an AI video workspace.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Inter:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<claude-header>
+  <div class="head">
+    <h1><label for="reel">Reel</label> <select id="reel"></select></h1><span id="saved" role="status"></span>
+    <button id="undo" title="Undo (Ctrl Z)">Undo</button><button id="redo" title="Redo (Ctrl Shift Z)">Redo</button>
+    <button id="still">Save frame</button><button id="story" title="Leaves a clear spot for the Instagram Link sticker">Export Story</button><button id="export" class="go">Export video</button>
+  </div>
+</claude-header>
+<main>
+  <section class="stage" aria-label="Preview">
+    <div class="screen" id="screen"><canvas id="view"></canvas><canvas id="over"></canvas><p id="load">Loading the reel…</p></div>
+    <div class="transport">
+      <button id="prev10" aria-label="Back 10 frames">−10</button><button id="prev" aria-label="Back one frame">−1</button>
+      <button id="play" class="go">Play</button>
+      <button id="next" aria-label="Forward one frame">+1</button><button id="next10" aria-label="Forward 10 frames">+10</button>
+    </div>
+    <label class="where">Frame <input id="frame" type="number" min="0" inputmode="numeric"> <span id="time"></span></label>
+    <div id="strip" class="strip" aria-label="Neighbouring frames"></div>
+  </section>
+  <section class="side">
+    <div class="talk">
+      <h2>Tell Claude what to change</h2>
+      <div id="log" class="log" aria-live="polite"></div>
+      <div id="tries" class="tries"></div>
+      <form id="ask"><textarea id="cmd" rows="2" placeholder="Make the title bigger and tilt it more"></textarea>
+        <div><button id="mic" type="button" hidden>Speak</button><button id="send" class="go">Do it</button></div></form>
+    </div>
+    <div class="edit">
+      <fieldset class="scope"><legend>My edits apply to</legend>
+        <label><input type="radio" name="scope" value="all" checked><span>Whole clip</span></label>
+        <label><input type="radio" name="scope" value="key"><span>From this frame</span></label>
+        <label><input type="radio" name="scope" value="frame"><span>Only this frame</span></label></fieldset>
+      <div id="props"></div>
+    </div>
+  </section>
+  <section class="time" aria-label="Timeline"><div id="scenes" class="scenes"></div><div id="tracks" class="tracks"></div></section>
+</main>
+<dialog id="dlg"><h2 id="dt"></h2><p id="dp"></p><progress id="bar" max="1" value="0"></progress><div><button id="dno">Cancel</button><button id="dyes" class="go" hidden>Save MP4</button></div></dialog>
+<script src="assets.js"></script><script src="project.js"></script><script src="reels.js"></script><script src="engine.js"></script><script src="mp4-muxer.js"></script><script src="app.js"></script>
+</body>
+</html>

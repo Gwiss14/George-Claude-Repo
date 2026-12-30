@@ -1,0 +1,112 @@
+[
+ {
+  "slug": "01-antibiotics-cold",
+  "head": [
+   "Do I need",
+   "antibiotics for",
+   "a cold?"
+  ],
+  "fact": "Colds are caused by viruses, and antibiotics don’t work on viruses.",
+  "tip": "Taking antibiotics you don’t need can cause <strong>side effects</strong> and lead to antibiotic resistance.",
+  "punch": "Ask us what will help."
+ },
+ {
+  "slug": "02-minor-ailments",
+  "head": [
+   "Pink eye?",
+   "Cold sore?",
+   "UTI?"
+  ],
+  "fact": "In Ontario, pharmacists can assess and prescribe for many common minor ailments.",
+  "tip": "Bring your <strong>Ontario health card</strong>. The assessment is covered by OHIP.",
+  "punch": "Start with your pharmacist."
+ },
+ {
+  "slug": "03-flu-shot",
+  "head": [
+   "Can I get my",
+   "flu shot at a",
+   "pharmacy?"
+  ],
+  "fact": "In Ontario, pharmacists can give the flu shot to anyone 2 years and older.",
+  "tip": "It’s <strong>free</strong> for anyone who lives, works or goes to school in Ontario.",
+  "punch": "Get it every fall."
+ },
+ {
+  "slug": "04-mixing-medications",
+  "head": [
+   "Is it safe to",
+   "mix my",
+   "medications?"
+  ],
+  "fact": "Some over-the-counter medicines and supplements can interact with prescriptions.",
+  "tip": "Keep a <strong>list of everything you take</strong>, including vitamins and herbal products, and share it with us.",
+  "punch": "Ask before you mix."
+ },
+ {
+  "slug": "05-acetaminophen",
+  "head": [
+   "Taking more",
+   "than one cold",
+   "medicine?"
+  ],
+  "fact": "Acetaminophen is in many cold and flu products, not just pain relievers.",
+  "tip": "Two at once can mean <strong>too much acetaminophen</strong>, which can harm your liver.",
+  "punch": "Check every label."
+ },
+ {
+  "slug": "06-missed-dose",
+  "head": [
+   "Missed a dose",
+   "of your",
+   "medication?"
+  ],
+  "fact": "What to do after a missed dose depends on the medication you take.",
+  "tip": "Check the leaflet that came with it, or call us. <strong>Don’t double up</strong> unless you’re told to.",
+  "punch": "When in doubt, call us."
+ },
+ {
+  "slug": "07-storing-medications",
+  "head": [
+   "Where should I",
+   "keep my",
+   "medications?"
+  ],
+  "fact": "Heat and moisture from the shower can damage many medications.",
+  "tip": "Store them somewhere <strong>cool and dry</strong>, out of reach and sight of children.",
+  "punch": "Skip the bathroom cabinet."
+ },
+ {
+  "slug": "08-generic-drugs",
+  "head": [
+   "Are generic",
+   "drugs as good",
+   "as brand-name?"
+  ],
+  "fact": "In Canada, generics must have the same medicinal ingredient as the brand-name drug.",
+  "tip": "Generics often <strong>cost less</strong>. Ask us if one is available for your prescription.",
+  "punch": "Same ingredient. Less cost."
+ },
+ {
+  "slug": "09-expired-medications",
+  "head": [
+   "What do I do",
+   "with expired",
+   "medications?"
+  ],
+  "fact": "Many Ontario pharmacies take back unused and expired medications at no cost.",
+  "tip": "<strong>Don’t flush them</strong> or throw them in the garbage. Bring them to a pharmacy instead.",
+  "punch": "Never flush medications."
+ },
+ {
+  "slug": "10-medscheck",
+  "head": [
+   "Taking three",
+   "or more",
+   "prescriptions?"
+  ],
+  "fact": "If they’re for an ongoing condition, you may qualify for a free MedsCheck.",
+  "tip": "A MedsCheck is a <strong>one-on-one review</strong> of all your medications with a pharmacist.",
+  "punch": "Ask us about a MedsCheck."
+ }
+]
