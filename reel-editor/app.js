@@ -234,12 +234,12 @@ function reset() { play(false); $("dt").textContent = "Start over?"; $("dp").tex
 const hold = () => window.claude?.hot?.snapshot?.(() => ({ pid, doc, frame, sel, talk, cmd: $("cmd").value }));
 
 /* ---------- export ---------- */
-let saver = null; use("downloads").then((d) => { saver = d; if (!d) for (const b of [$("still"), $("export")]) { b.disabled = true; b.title = "Saving files isn’t available in this view"; } });
+let saver = null; use("downloads").then((d) => { saver = d; if (!d) for (const b of [$("still"), $("story"), $("export")]) { b.disabled = true; b.title = "Saving files isn’t available in this view"; } });
 const save = (filename, data) => saver.save({ filename, data }).then(() => say(`Saved ${filename}.`), (e) => { if (e.code !== "declined") say(e.code === "host_unavailable" ? "This app can’t save files. Open the page in a browser to save." : "That file couldn’t be saved. Try again.", "bad"); });
 $("still").onclick = async () => { const c = el("canvas", { width: W, height: H }); drawFrame(c.getContext("2d"), doc, frame, 1); const b = await new Promise((r) => c.toBlob(r, "image/png")); save(`${pid}-frame-${frame}.png`, b); };
-async function encode(tell, stop) {
+async function encode(tell, stop, d) {
   if (!window.VideoEncoder) throw Error("This browser can’t make videos. Use Chrome, Edge or a recent Safari");
-  const n = total(doc), d = copy(doc), c = el("canvas", { width: W, height: H }), g = c.getContext("2d"), conf = { width: W, height: H, bitrate: 9e6, framerate: FPS }; let codec = null;
+  const n = total(d), c = el("canvas", { width: W, height: H }), g = c.getContext("2d"), conf = { width: W, height: H, bitrate: 9e6, framerate: FPS }; let codec = null;
   for (const [id, mux] of [["avc1.640028", "avc"], ["avc1.4d0028", "avc"], ["avc1.42e028", "avc"], ["vp09.00.40.08", "vp9"]]) if ((await VideoEncoder.isConfigSupported({ ...conf, codec: id }).catch(() => null))?.supported) { codec = [id, mux]; break; }
   if (!codec) throw Error("This browser can’t make this size of video. Try Chrome on a computer");
   const target = new Mp4Muxer.ArrayBufferTarget(), mux = new Mp4Muxer.Muxer({ target, video: { codec: codec[1], width: W, height: H }, fastStart: "in-memory" }); let bad = null;
@@ -247,11 +247,13 @@ async function encode(tell, stop) {
   for (let f = 0; f < n; f++) { if (bad) throw bad; if (stop()) { enc.close(); return null; } drawFrame(g, d, f, 1); const v = new VideoFrame(c, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(v, { keyFrame: f % 60 === 0 }); v.close(); if (f % 4 === 0 || enc.encodeQueueSize > 6) { tell(f / n, f); do await new Promise((r) => setTimeout(r)); while (enc.encodeQueueSize > 6 && !bad); } }
   await enc.flush(); if (bad) throw bad; mux.finalize(); tell(1, n); return { blob: new Blob([target.buffer], { type: "video/mp4" }), vp9: codec[1] === "vp9" };
 }
-$("export").onclick = async () => {
-  play(false); let stop = false; $("dt").textContent = "Making your video"; $("dp").textContent = "Keep this page open."; $("bar").hidden = false; $("bar").value = 0; $("dyes").hidden = true; $("dno").onclick = () => { stop = true; $("dlg").close(); }; $("dlg").oncancel = () => { stop = true; }; $("dlg").showModal();
-  try { const r = await encode((p, f) => { $("bar").value = p; $("dp").textContent = `Frame ${f} of ${total(doc)}. Keep this page open.`; }, () => stop); if (!r || stop) return; $("dt").textContent = "Your video is ready"; $("dp").textContent = `${(r.blob.size / 1e6).toFixed(1)} MB, ${(total(doc) / FPS).toFixed(1)} seconds, 1080 × 1920.${r.vp9 ? " This browser used a format Instagram may refuse. Export from Chrome or Safari if it does." : ""}`; $("dyes").textContent = "Save MP4"; $("dyes").hidden = false; $("dyes").onclick = () => { save(`${pid}-reel.mp4`, r.blob); $("dlg").close(); }; }
+const make = async (story) => {
+  play(false); let stop = false; $("dt").textContent = story ? "Making your Story version" : "Making your video"; $("dp").textContent = "Keep this page open."; $("bar").hidden = false; $("bar").value = 0; $("dyes").hidden = true; $("dno").onclick = () => { stop = true; $("dlg").close(); }; $("dlg").oncancel = () => { stop = true; }; $("dlg").showModal();
+  try { const r = await encode((p, f) => { $("bar").value = p; $("dp").textContent = `Frame ${f} of ${total(doc)}. Keep this page open.`; }, () => stop, story ? storyOf(doc) : copy(doc)); if (!r || stop) return; $("dt").textContent = "Your video is ready"; $("dp").textContent = `${story ? "On Instagram, put the Link sticker where the arrow points. " : ""}${(r.blob.size / 1e6).toFixed(1)} MB, ${(total(doc) / FPS).toFixed(1)} seconds, 1080 × 1920.${r.vp9 ? " This browser used a format Instagram may refuse. Export from Chrome or Safari if it does." : ""}`; $("dyes").textContent = "Save MP4"; $("dyes").hidden = false; $("dyes").onclick = () => { save(`${pid}-${story ? "story" : "reel"}.mp4`, r.blob); $("dlg").close(); }; }
   catch (e) { $("dt").textContent = "The video didn’t finish"; $("dp").textContent = e.message + "."; }
 };
+
+$("export").onclick = () => make(false); $("story").onclick = () => make(true);
 
 /* ---------- buttons and keys ---------- */
 $("undo").onclick = () => step(undo, redo); $("redo").onclick = () => step(redo, undo); $("play").onclick = () => play();

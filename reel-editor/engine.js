@@ -139,6 +139,7 @@ const sceneAt = (doc, f) => doc.scenes.find((s) => f >= s.from && f < s.to) ?? d
 
 function drawScene(c, doc, s, f, boxes) {
   c.fillStyle = s.bg; c.fillRect(-400, -400, W + 800, H + 800);
+  if (doc.story) { c.save(); c.translate(W / 2, 150); c.scale(STORY, STORY); c.translate(-W / 2, -200); }
   for (const raw of doc.layers) {
     if (raw.scene !== s.id || raw.hidden || f < raw.in || (f >= raw.out && raw.out < s.to)) continue;
     const l = at(raw, f), e = enter(l, f), bob = l.bob ? Math.sin((f - l.in) / 18) * l.bob : 0;
@@ -150,7 +151,17 @@ function drawScene(c, doc, s, f, boxes) {
     k.draw(); c.restore();
     boxes?.push({ id: l.id, x: l.x, y: l.y + bob, rot: l.rot, w: k.w * l.scale, h: k.h * l.scale });
   }
+  if (doc.story) { c.restore(); tapHere(c, s, f); }
 }
+
+// Story versions keep a clear strip near the bottom of every scene for the Link sticker, which stays on screen for the whole video.
+const STORY = 0.86, YEARS = "Serving the community for over 25 years";
+function tapHere(c, s, f) {
+  const n = parseInt(s.bg.slice(1), 16), light = (n >> 16) * 0.3 + (n >> 8 & 255) * 0.6 + (n & 255) * 0.1 > 170, x = Math.sin(f / 7) * 9;
+  c.save(); c.translate(40 + x, 1590); c.rotate(-0.07); c.fillStyle = c.strokeStyle = light ? "#1e4a9a" : "#ffffff"; setFont(c, "hand", 78); c.fillText("tap", 0, -12); c.fillText("here", 0, 50);
+  c.lineWidth = 9; c.lineCap = c.lineJoin = "round"; c.beginPath(); c.moveTo(142, 2); c.quadraticCurveTo(188, -26, 244, 12); c.moveTo(214, -18); c.lineTo(246, 13); c.lineTo(206, 32); c.stroke(); c.restore();
+}
+const storyOf = (doc) => { const d = JSON.parse(JSON.stringify(doc)); d.story = true; for (const l of d.layers) if (l.logo) l.tag ??= YEARS; return d; };
 
 function drawFrame(c, doc, f, k = 1, boxes) {   // k is the canvas size relative to 1080 x 1920
   c.K = k; c.setTransform(k, 0, 0, k, 0, 0); c.globalAlpha = 1; c.textBaseline = "alphabetic"; c.clearRect(0, 0, W, H);

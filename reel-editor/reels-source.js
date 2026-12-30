@@ -1,5 +1,4 @@
 // The words and layout of the eleven question reels. build-reels.cjs turns this into reels.js.
-const YEARS = "Serving the community for over 25 years";
 const SRC = [
 { id: "antibiotics", name: "Antibiotics and colds",
   cover: { bg: "sky", lines: [["Do I need", { l: 60, y: 335, w: 700, rot: -4 }], ["antibiotics", { l: 80, y: 520, w: 930, rot: 2, hot: 1 }], ["for a", { l: 70, y: 1385, w: 380, rot: -6 }], ["cold?", { l: 230, y: 1555, w: 760, rot: -2 }]],
@@ -121,4 +120,12 @@ const SRC = [
   big: { kick: "You leave with one", word: "clear list", art: ["clipboard", 560, 1040, 430, 8], body: "It’s a signed record of all your medications. Show it to your doctor, and take it with you to the hospital.", note: "snap a photo of it too" },
   tips: { bg: "sky", head: ["Bring this", "with you."], list: ["Everything you take, or a list of it.", "Vitamins and herbal products too.", "Your OHIP card."], art: ["pharmacy bag", 880, 1470, 320, 8] },
   end: { bg: "orange", words: ["Book", "your", "MedsCheck."], art: ["speech bubbles", 900, 500, 340, 6] } },
+
+{ id: "dispill", name: "Weekly Dispill packs", tag: YEARS,
+  cover: { bg: "peach", lines: [["Out for", { l: 55, y: 320, w: 700, rot: -4 }], ["the day?", { l: 130, y: 510, w: 840, rot: 2, hot: 1 }], ["Take a dose", { l: 50, y: 1430, w: 950, rot: -3 }], ["with you.", { l: 150, y: 1600, w: 820, rot: 1.5 }]],
+    art: [["single dose", 380, 960, 600, -6, "L"], ["weekly blister card", 830, 1060, 440, 8, "R"]], bits: [["blue capsule", 930, 740, 170], ["orange tablet", 90, 1290, 100]], note: ["it tears right off", 790, 1300, -4] },
+  why: { bg: "blue", head: ["This is", "Dispill."], cards: [["On every bubble", "Printed on the label", ["Your name", "What’s inside", "The day and date", "The time to take it"]]], body: "It’s a weekly pack where every dose tears off on its own. Take one with you and leave the rest at home." },
+  big: { kick: "One card holds doses for", word: "7 days", art: ["weekly blister card", 560, 1050, 540, 6], body: "Up to four times a day: morning, noon, evening and bedtime. Each bubble is sealed until you need it.", note: "no bottles in your bag" },
+  tips: { bg: "sky", head: ["Is it", "for you?"], list: ["You take a few medications every day.", "You work, travel or you’re out a lot.", "You help someone else with their pills."], art: ["single dose", 880, 1490, 330, 8] },
+  end: { bg: "orange", words: ["Tear.", "Take.", "Done."], art: ["single dose", 850, 440, 400, 10] } },
 ];
