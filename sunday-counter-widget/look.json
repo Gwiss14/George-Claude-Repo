@@ -1,0 +1,6 @@
+{"level":3,"use":"personal","core":"Days counted since Sunday Dec 27 2026, going up daily; the start date; step through days; count the start as day 1","asked":"","theme":false,"build":"trip","things":["tear-off calendar page","Sunday printed red","week strip","tally marks","abacus beads","stair steps"],
+"ideas":[
+{"name":"Red Sunday page","body":"flat red calendar page on top, paper below","holds":"red block holds the count, paper holds the week of day tiles","detail":"no binding holes, no shadow","own":true,"ground":"#C9241A #FFFFFF #1D1211 dark #5E100C #211716","type":"default condensed","rows":"weekday tiles, filled when counted","fit":5},
+{"name":"Bead rail","body":"seven round beads on a line","holds":"each bead is a day passed","detail":"no wood, no frame","own":false,"ground":"#0F5E6B #FFFFFF #BFEDE6 dark #08343C","type":"rounded","rows":"one rail per week","fit":3},
+{"name":"Day stairs","body":"rising flat steps in blue","holds":"step height is the count","detail":"no figure","own":false,"ground":"#DCEBFF #1746B3 #0C1B3A dark #0C1B3A","type":"default","rows":"one step per day","fit":3},
+{"name":"Calm count","body":"white card, black numeral","holds":"numeral holds the count, dots hold the days","detail":"no object at all","own":false,"ground":"#FFFFFF #15171A #C9241A dark #15171A","type":"default","rows":"small grey dots","fit":4,"calm":true}]}
