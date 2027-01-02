@@ -1,14 +1,24 @@
 # Jane and Finch (live page)
 
 The page at https://claude.ai/artifact/KSm9rNVhYcpfAwZQfQPK8C is a bundled build whose
-source is on no branch. So changes are patched into the bundle:
+source is on no branch, and more than one session edits it. **Always start from the live page,
+not from this folder:** read its current version, save it as `live.html`, then patch that.
 
-- `live.html`: the page as it was published before this change (the baseline).
+- `live.html`: the live page as it was before this change (version 1796937490-305a).
+- `zombies.js`: the zombie models, readable and editable.
 - `patch.py`: applies the changes and writes `jane-and-finch.html`. Every anchor must match exactly once.
 - `jane-and-finch.html`: the published page.
-- `test.mjs`: 38 browser checks (`node test.mjs`), including a bot playing a full round.
+- `test.mjs`: 42 browser checks. Run `PART=main node test.mjs` and `PART=bot node test.mjs` side by side, or no PART for both.
 
-## What the patch adds
+## Latest change
+
+- **Slower battle pass.** A round pays a quarter of its XP to the pass (`slow:4` in `patch.py`). Tier costs, the
+  100 XP missions and the 300 XP daily win are unchanged, so nobody loses a tier. Rank XP is not affected.
+- **Zombie models.** Each of the five types has its own body, one seamless skin made at load from a list of limbs
+  melted together and bent in the vertex shader. It replaces seven loose boxes and capsules that every type shared.
+  150 zombies cost about 15% more frame time than before in software rendering (265k triangles, was 187k).
+
+## Earlier changes (already in `live.html`; the old patch is in git at 0f9baca)
 
 Mechanics taken from App Store survivor games (Survivor!.io, Hazeborne: 60s Survivors):
 

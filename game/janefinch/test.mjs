@@ -17,6 +17,8 @@ const until = (fn, arg, ms = 15000) => page.waitForFunction(fn, arg, { timeout: 
 
 // buttons pulse, so Playwright never sees them as stable: click through the DOM
 const tap = sel => page.evaluate(q => document.querySelector(q).click(), sel);
+const PART = process.env.PART; // main | bot | unset for both
+if (PART !== 'bot') {
 await page.goto(url);
 await until(() => window.__run && window.__ui);
 ok('title shows the pass button', (await page.textContent('#pass-btn')).includes('PASS · TIER 0'));
@@ -81,7 +83,7 @@ const bank0 = await page.evaluate(() => __ui.save.bank);
 await tap('#pass-1');
 ok('claiming tier 1 pays 40 coins once', await page.evaluate(b => __ui.save.bank === b + 40 && document.getElementById('pass-1').disabled, bank0));
 await tap('#pass-3'); await tap('#pass-8');
-ok('claims are saved', await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('rr-save')).pass; return p.claimed[1] && p.claimed[3] && p.claimed[8]; }));
+ok('claims are saved', await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('jf-save')).pass; return p.claimed[1] && p.claimed[3] && p.claimed[8]; }));
 await tap('#pass-close'); await tap('#locker-btn'); await tap('#lk-hat');
 ok('claimed hat can be worn, unclaimed one is locked', await page.evaluate(() => document.getElementById('look-hat-beanie').textContent === 'EQUIP' && document.getElementById('look-hat-headset').textContent === 'PASS 12' && document.getElementById('look-hat-headset').disabled));
 await tap('#look-hat-beanie');
@@ -101,6 +103,11 @@ const pass = await page.evaluate(() => {
     t20: F.pos({ xp: 3000 }).tier, t100: F.pos({ xp: total }).tier, t99: F.pos({ xp: total - 1 }).tier, last: T[99] };
 });
 ok('pass has 100 tiers that add up', pass.n === 100 && pass.bad === 0 && pass.looks === 49 && pass.passOnly === 49 && pass.t20 === 20 && pass.t100 === 100 && pass.t99 === 99, JSON.stringify(pass));
+const slow = await page.evaluate(() => {
+  const mk = () => ({ pass: { xp: 3000, claimed: {}, day: '', m: [] } }), run = { kills: 0, time: 0, bank: 0, juno: { level: 1 }, mode: { id: 'classic' }, phase: 'dead' };
+  const n = mk(), r = __PASSFN.finish(n, run, 2850, false); return { xp: r.xp, total: n.pass.xp, tier: __PASSFN.tier({ xp: 3000 }) };
+});
+ok('a round pays a quarter of its XP to the pass and keeps old tiers', slow.xp === 713 && slow.total === 3713 && slow.tier === 20, JSON.stringify(slow));
 await page.evaluate(() => { __run.phase = 'dead'; __ui.save.pass.xp = 5000; __ui.save.bank = 5000; __ui.showTitle(); document.querySelector('#pass-btn').click(); });
 const before = await page.evaluate(() => ({ ready: __PASSFN.ready(__ui.save), bank: __ui.save.bank }));
 await tap('#pass-all');
@@ -136,6 +143,25 @@ for (const [id, check] of [['hyper', 'r.speed / 5.2 > 1.45 && r.hard.speed === 1
 }
 await page.evaluate(() => { __ui.save.mode = 'classic'; __ui.showTitle(); });
 
+// zombie models: one closed, connected skin per type, and the crowd is drawn with the right ones
+const skins = await page.evaluate(() => Object.fromEntries(Object.entries(__view.swarm.models).map(([k, m]) => {
+  const g = m.mesh.geometry, I = g.index.array.slice(0, g.userData.body), edge = new Map(), up = {};
+  const root = v => { while ((up[v] ??= v) !== v) v = up[v]; return v; };
+  for (let i = 0; i < I.length; i += 3) for (const [a, b] of [[I[i], I[i + 1]], [I[i + 1], I[i + 2]], [I[i + 2], I[i]]]) { edge.set(a + '>' + b, (edge.get(a + '>' + b) || 0) + 1); up[root(a)] = root(b); }
+  const open = [...edge.keys()].filter(e => { const [a, b] = e.split('>'); return edge.get(e) !== edge.get(b + '>' + a); }).length;
+  return [k, { tris: I.length / 3, open, bodies: new Set(Object.keys(up).map(v => root(+v))).size, bad: g.attributes.position.array.some(v => !Number.isFinite(v)) }];
+})));
+ok('five zombie types, each one seamless body', Object.keys(skins).join() === 'grunt,runner,thrower,brute,boss' && Object.values(skins).every(s => s.open === 0 && s.bodies === 1 && !s.bad) && new Set(Object.values(skins).map(s => s.tris)).size === 5, JSON.stringify(skins));
+await tap('#play-btn'); await until(() => __run.phase === 'play');
+const drawn = await page.evaluate(async () => {
+  const r = __run; for (const k of ['grunt', 'runner', 'thrower', 'brute', 'boss']) r.addEnemy(k, 1);
+  const want = {}; r.phase = 'frozen'; for (const e of r.enemies) want[e.kind] = (want[e.kind] || 0) + 1;
+  await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+  const got = Object.fromEntries(Object.entries(__view.swarm.models).map(([k, m]) => [k, m.mesh.count])); r.phase = 'dead'; return { want, got };
+});
+ok('every zombie is drawn with its own model', Object.keys(drawn.got).every(k => drawn.got[k] === (drawn.want[k] || 0)), JSON.stringify(drawn));
+await page.evaluate(() => __ui.showTitle());
+
 // account save, against a stand-in for the page's db and user capabilities
 const mk = async (cloudDoc) => {
   const pg = await browser.newPage({ viewport: { width: 844, height: 390 } });
@@ -160,6 +186,8 @@ const c2 = await mk({ at: Date.now() + 1e6, save: { bank: 4321, xp: 900, look: {
 ok('another device picks the account progress up', await c2.evaluate(() => __ui.save.bank === 4321 && document.getElementById('title-bank').textContent === '4321' && /TIER 3/.test(document.getElementById('pass-btn').textContent) && !!__view.hat && /Claude account/.test(document.getElementById('cloud').textContent)));
 ok('without an account it says so', /this device only/.test(await page.textContent('#cloud')));
 
+}
+if (PART !== 'main') {
 // a bot plays a whole fast round
 const bot = await browser.newPage({ viewport: { width: 844, height: 390 } });
 bot.on('pageerror', e => errors.push('bot: ' + e));
@@ -167,6 +195,7 @@ await bot.goto(url + '?bot=1&speed=8');
 const done = await bot.waitForFunction(() => window.__botReport?.done, null, { timeout: 240000 }).then(() => true, () => false);
 const rep = await bot.evaluate(() => ({ ...__botReport, chests: __run.stats.chests, evos: Object.keys(__run.evos), rerolls: __run.rerolls }));
 ok('bot finishes a round', done, JSON.stringify({ result: rep.result, time: rep.time, kills: rep.kills, level: rep.level, chests: rep.chests, evos: rep.evos }));
+}
 ok('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED');
