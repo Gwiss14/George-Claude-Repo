@@ -4,19 +4,23 @@ The page at https://claude.ai/artifact/KSm9rNVhYcpfAwZQfQPK8C is a bundled build
 source is on no branch, and more than one session edits it. **Always start from the live page,
 not from this folder:** read its current version, save it as `live.html`, then patch that.
 
-- `live.html`: the live page as it was before this change (version 1796937490-305a).
-- `zombies.js`: the zombie models, readable and editable.
+- `live.html`: the live page at version 1796937490-305a, the base every change below is patched onto.
+- `enemies.js`: how zombies and robots are built, animated and drawn.
+- `bake-zombies.mjs`: shrinks the Rooftop Shootout zombie models into `zombie-data.js` (see its header to run it).
 - `patch.py`: applies the changes and writes `jane-and-finch.html`. Every anchor must match exactly once.
 - `jane-and-finch.html`: the published page.
-- `test.mjs`: 42 browser checks. Run `PART=main node test.mjs` and `PART=bot node test.mjs` side by side, or no PART for both.
+- `test.mjs`: 47 browser checks. Run `PART=main node test.mjs` and `PART=bot node test.mjs` side by side, or no PART for both.
 
 ## Latest change
 
 - **Slower battle pass.** A round pays a quarter of its XP to the pass (`slow:4` in `patch.py`). Tier costs, the
   100 XP missions and the 300 XP daily win are unchanged, so nobody loses a tier. Rank XP is not affected.
-- **Zombie models.** Each of the five types has its own body, one seamless skin made at load from a list of limbs
-  melted together and bent in the vertex shader. It replaces seven loose boxes and capsules that every type shared.
-  150 zombies cost about 15% more frame time than before in software rendering (265k triangles, was 187k).
+- **Realistic zombies.** The five types wear the textured models made with Higgsfield for Rooftop Shootout, cut from about
+  6,000 triangles to 1,000-3,400, with a 512 px texture each and the walk baked to a small table the graphics chip plays.
+  Shadows use a 300-triangle copy. 150 zombies draw the same number of triangles as the original box models.
+- **Bot Battle mode** (`bots:!0` on a mode in `patch.py`). 4:00 against robots: Trooper (shoots), Hound (rushes), Mortar (lobs),
+  Juggernaut (three-shot burst) and the Overseer boss (five-shot fan and smash). Their eyes flare for 0.7 s before a shot, only a few
+  aim at once, and they fire only when they are on the player's screen with a clear line.
 
 ## Earlier changes (already in `live.html`; the old patch is in git at 0f9baca)
 

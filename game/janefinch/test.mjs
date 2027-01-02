@@ -133,7 +133,7 @@ ok('curse 3 makes zombies tougher and pays more', Math.abs(hard.hard.hp - 1.36) 
 ok('an elite spawns, is tougher, and drops a chest', hard.elite && hard.chest === 1 && hard.elites === 1, JSON.stringify(hard));
 ok('winning on the top curse unlocks the next', hard.max === 4 && /CURSE 4 UNLOCKED/.test(hard.text), hard.text);
 await page.evaluate(() => { __ui.save.curse = 0; __ui.showTitle(); document.querySelector('#modes-btn').click(); });
-ok('eleven modes are listed', await page.evaluate(() => document.querySelectorAll('#mode-list .shop-row').length === 11 && /Changes every day/.test(document.getElementById('mode-daily').textContent)));
+ok('twelve modes are listed', await page.evaluate(() => document.querySelectorAll('#mode-list .shop-row').length === 12 && /Changes every day/.test(document.getElementById('mode-daily').textContent)));
 for (const [id, check] of [['hyper', 'r.speed / 5.2 > 1.45 && r.hard.speed === 1.6'], ['hurry', 'r.mode.clock === 2'], ['elite', 'r.mode.eliteEvery === 8'], ['daily', 'r.mode.length === 180']]) {
   await page.evaluate(i => { __ui.showTitle(); document.querySelector('#modes-btn').click(); document.querySelector('#mode-' + i).click(); document.querySelector('#play-btn').click(); }, id);
   await until(i => __run.phase === 'play' && __run.mode.id === i, id);
@@ -143,23 +143,36 @@ for (const [id, check] of [['hyper', 'r.speed / 5.2 > 1.45 && r.hard.speed === 1
 }
 await page.evaluate(() => { __ui.save.mode = 'classic'; __ui.showTitle(); });
 
-// zombie models: one closed, connected skin per type, and the crowd is drawn with the right ones
-const skins = await page.evaluate(() => Object.fromEntries(Object.entries(__view.swarm.models).map(([k, m]) => {
-  const g = m.mesh.geometry, I = g.index.array.slice(0, g.userData.body), edge = new Map(), up = {};
-  const root = v => { while ((up[v] ??= v) !== v) v = up[v]; return v; };
-  for (let i = 0; i < I.length; i += 3) for (const [a, b] of [[I[i], I[i + 1]], [I[i + 1], I[i + 2]], [I[i + 2], I[i]]]) { edge.set(a + '>' + b, (edge.get(a + '>' + b) || 0) + 1); up[root(a)] = root(b); }
-  const open = [...edge.keys()].filter(e => { const [a, b] = e.split('>'); return edge.get(e) !== edge.get(b + '>' + a); }).length;
-  return [k, { tris: I.length / 3, open, bodies: new Set(Object.keys(up).map(v => root(+v))).size, bad: g.attributes.position.array.some(v => !Number.isFinite(v)) }];
-})));
-ok('five zombie types, each one seamless body', Object.keys(skins).join() === 'grunt,runner,thrower,brute,boss' && Object.values(skins).every(s => s.open === 0 && s.bodies === 1 && !s.bad) && new Set(Object.values(skins).map(s => s.tris)).size === 5, JSON.stringify(skins));
-await tap('#play-btn'); await until(() => __run.phase === 'play');
-const drawn = await page.evaluate(async () => {
-  const r = __run; for (const k of ['grunt', 'runner', 'thrower', 'brute', 'boss']) r.addEnemy(k, 1);
-  const want = {}; r.phase = 'frozen'; for (const e of r.enemies) want[e.kind] = (want[e.kind] || 0) + 1;
-  await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
-  const got = Object.fromEntries(Object.entries(__view.swarm.models).map(([k, m]) => [k, m.mesh.count])); r.phase = 'dead'; return { want, got };
+// enemy models: five textured zombies with a baked walk, five robots, and the right one drawn for each enemy
+await until(() => Object.values(__view.swarm.models).every(m => m.map.image?.width === 512));
+const kinds = 'grunt,runner,thrower,brute,boss';
+const look = await page.evaluate(() => { const W = __view.swarm, f = (S, tex) => Object.fromEntries(Object.entries(S).map(([k, m]) => { const g = m.mesh.geometry, p = g.attributes.position; return [k, { tris: m.tris || p.count / 3, tex: tex ? m.map.image?.width : 0, ok: ['position', 'normal'].every(a => g.attributes[a].array.every(Number.isFinite)) }]; })); return { z: f(W.models, 1), b: f(W.bots) }; });
+ok('five textured zombie models', Object.keys(look.z).join() === kinds && Object.values(look.z).every(m => m.tris > 900 && m.tris < 4000 && m.tex === 512 && m.ok), JSON.stringify(look.z));
+ok('five robot models', Object.keys(look.b).join() === kinds && Object.values(look.b).every(m => m.tris > 500 && m.tris < 3000 && m.ok), JSON.stringify(look.b));
+for (const mode of ['classic', 'bots']) {
+  await page.evaluate(m => { __ui.save.mode = m; __ui.save.curse = 0; __ui.showTitle(); document.querySelector('#play-btn').click(); }, mode); await until(m => __run.phase === 'play' && __run.mode.id === m, mode);
+  const d = await page.evaluate(async () => {
+    const r = __run; for (const k of ['grunt', 'runner', 'thrower', 'brute', 'boss']) r.addEnemy(k, 1);
+    const want = {}; r.phase = 'frozen'; for (const e of r.enemies) want[e.kind] = (want[e.kind] || 0) + 1;
+    await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+    const n = S => Object.fromEntries(Object.entries(S).map(([k, m]) => [k, m.mesh.count])); r.phase = 'dead'; return { want, z: n(__view.swarm.models), b: n(__view.swarm.bots) };
+  });
+  const on = mode === 'bots' ? d.b : d.z, off = mode === 'bots' ? d.z : d.b;
+  ok(`${mode}: every enemy is drawn as a ${mode === 'bots' ? 'robot' : 'zombie'}`, Object.keys(on).every(k => on[k] === (d.want[k] || 0)) && Object.values(off).every(v => v === 0), JSON.stringify(d));
+}
+await page.evaluate(() => { __ui.showTitle(); document.querySelector('#play-btn').click(); }); await until(() => __run.phase === 'play');
+const gun = await page.evaluate(() => {
+  const r = __run, idle = { mx: 0, mz: 0, roll: 0 }; r.solids.length = 0; r.spawn = () => {}; r.fireGun = () => {}; r.enemies.length = 0; r.addEnemy('grunt', 1);
+  const e = r.enemies[0], j = r.juno; e.x = e.px = j.x; e.z = e.pz = j.z - 5; e.rise = 0; e.fireT = .2; const hp = j.hp; let aimed = 0, bolt = null, hitAt = 0;
+  for (let i = 0; i < 300 && !hitAt; i++) { r.hitstop = 0; r.step(1 / 60, idle); if (e.aim > 0) aimed++; bolt ||= r.shots.find(s => s.bolt) && { ...r.shots.find(s => s.bolt) }; if (j.hp < hp) hitAt = i; }
+  const out = { aimed, bolt: bolt && { y: bolt.y, v: Math.hypot(bolt.vx, bolt.vz) }, lost: hp - j.hp };
+  // the same shot is blocked by something solid in the way
+  r.shots.length = 0; e.x = e.px = j.x; e.z = e.pz = j.z - 6; r.solids.push({ type: 'box', hx: 3, hz: .4, x: j.x, z: j.z - 3 }); out.clear = r.clearShot(e.x, e.z, j.x, j.z); return out;
 });
-ok('every zombie is drawn with its own model', Object.keys(drawn.got).every(k => drawn.got[k] === (drawn.want[k] || 0)), JSON.stringify(drawn));
+ok('a trooper aims, then fires a flat bolt that can hit', gun.aimed >= 30 && gun.bolt && gun.bolt.y === 1 && gun.bolt.v > 6 && gun.lost > 0, JSON.stringify(gun));
+ok('bots hold fire when something solid is in the way', gun.clear === false);
+ok('bots off the screen do not shoot', await page.evaluate(() => { const r = __run, j = r.juno; return r.canSee(j.x, j.z) && !r.canSee(j.x + 60, j.z); }));
+await page.evaluate(() => { __run.phase = 'dead'; __ui.save.mode = 'classic'; });
 await page.evaluate(() => __ui.showTitle());
 
 // account save, against a stand-in for the page's db and user capabilities
