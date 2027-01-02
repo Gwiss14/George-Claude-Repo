@@ -143,6 +143,16 @@ for (const [id, check] of [['hyper', 'r.speed / 5.2 > 1.45 && r.hard.speed === 1
 }
 await page.evaluate(() => { __ui.save.mode = 'classic'; __ui.showTitle(); });
 
+// the hero: his own body, outfits repaint him, another hat replaces the bowler, and the umbrella levels when a round starts
+const hero = await page.evaluate(async () => {
+  const v = __view, H = v.hero, old = []; v.juno.userData.parts.pose.traverse(o => { if (o.isMesh && o.visible && !H.group.getObjectById(o.id)) old.push(o.name || o.type); });
+  const all = H.geometry.index.count; v.applyLook({}); const plain = [H.uniforms.uCoat.value.w, H.geometry.drawRange.count, !!v.hat];
+  v.applyLook({ outfit: 'crimson', hat: 'cone', gun: 'gold' }); const dressed = [H.uniforms.uCoat.value.w, H.uniforms.uLegs.value.w, H.uniforms.uBrolly.value.w, H.geometry.drawRange.count, !!v.hat]; v.applyLook(__ui.save.look);
+  return { old: old.length, all, plain, dressed, up: H.uniforms.uGun.value.x };
+});
+ok('the hero replaces the old body', hero.old === 0 && hero.all === 24000, JSON.stringify(hero));
+ok('outfits, gun colours and hats change him', hero.plain[0] === 0 && hero.plain[1] === hero.all && !hero.plain[2] && hero.dressed.slice(0, 3).every(x => x === 1) && hero.dressed[3] < hero.all && hero.dressed[4]);
+
 // enemy models: five textured zombies with a baked walk, five robots, and the right one drawn for each enemy
 await until(() => Object.values(__view.swarm.models).every(m => m.map.image?.width === 512));
 const kinds = 'grunt,runner,thrower,brute,boss';
@@ -161,6 +171,7 @@ for (const mode of ['classic', 'bots']) {
   ok(`${mode}: every enemy is drawn as a ${mode === 'bots' ? 'robot' : 'zombie'}`, Object.keys(on).every(k => on[k] === (d.want[k] || 0)) && Object.values(off).every(v => v === 0), JSON.stringify(d));
 }
 await page.evaluate(() => { __ui.showTitle(); document.querySelector('#play-btn').click(); }); await until(() => __run.phase === 'play');
+ok('the umbrella levels to fight', await until(() => __view.hero.uniforms.uGun.value.x > 0.9));
 const gun = await page.evaluate(() => {
   const r = __run, idle = { mx: 0, mz: 0, roll: 0 }; r.solids.length = 0; r.spawn = () => {}; r.fireGun = () => {}; r.enemies.length = 0; r.addEnemy('grunt', 1);
   const e = r.enemies[0], j = r.juno; e.x = e.px = j.x; e.z = e.pz = j.z - 5; e.rise = 0; e.fireT = .2; const hp = j.hp; let aimed = 0, bolt = null, hitAt = 0;

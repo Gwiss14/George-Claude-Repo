@@ -94,6 +94,7 @@ export class FpsHud extends Hud {
       if (ev.type === 'offer') this.openOffer();
       if (ev.type === 'offerClosed') this.closeOfferPanel();
       if (ev.type === 'wave' && ev.boss && game.fighters.some((f) => f.kind === 'reaper')) this.show(`Wave ${ev.wave}: THE REAPER!`);
+      if (ev.type === 'wave' && ev.boss && game.mode === 'bots') this.show(`Wave ${ev.wave}: THE OVERSEER!`);
       if (ev.type === 'enrage') this.show('THE REAPER IS ENRAGED!');
       if (ev.type === 'score') this.popAt(ev.x, 2.1, ev.z, `+${ev.points}${ev.mult > 1 ? ` x${ev.mult}` : ''}`, ev.mult >= 4 ? 'big' : 'coin', 0);
       if (ev.type === 'rushEnd') this.show("TIME'S UP!");
@@ -104,7 +105,7 @@ export class FpsHud extends Hud {
       if (ev.type === 'twist') {
         const el = document.getElementById('twist'), T = ev.twist && CONFIG.twists.list[ev.twist];
         el.hidden = !T;
-        if (T) { el.innerHTML = `${T.name}<small>${T.text}</small>`; setTimeout(() => { if (game.twist === ev.twist) this.show(`TWIST: ${T.name}!`); }, 1500); }
+        if (T) { el.innerHTML = `${T.name}<small>${game.mode === 'bots' ? T.text.replace('zombies', 'robots') : T.text}</small>`; setTimeout(() => { if (game.twist === ev.twist) this.show(`TWIST: ${T.name}!`); }, 1500); }
       }
       if (ev.type === 'reset') { document.getElementById('twist').hidden = true; this.warns = []; }
       if (ev.type === 'sideSpawn') (this.warns ||= []).push({ uid: ev.uid, t: CONFIG.sides.warn });

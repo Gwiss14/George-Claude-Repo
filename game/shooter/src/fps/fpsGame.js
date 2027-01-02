@@ -65,6 +65,15 @@ export class FpsGame extends Game {
       return list;
     }
     const list = super.roster(n);
+    if (this.mode === 'bots') { // BOT BATTLE: the same waves, every place taken by a robot
+      let mortars = n < 3 ? 0 : n < 8 ? 1 : 2; // the rest of the wrench throwers' places go to shooters
+      const out = list.map((k) => (k === 'grudge' ? 'bot_overseer' : k === 'crow_elite' && mortars-- > 0 ? 'bot_mortar' : 'bot_trooper'));
+      for (const [id, M] of Object.entries(CONFIG.botMix)) {
+        let want = n < M.from ? 0 : Math.min(M.max, 1 + Math.floor((n - M.from) / M.every));
+        for (let i = out.length - 1; i >= 0 && want > 0 && out.filter((k) => k === 'bot_trooper').length > 1; i--) if (out[i] === 'bot_trooper') { out[i] = 'bot_' + id; want--; }
+      }
+      return out;
+    }
     if (list[0] === 'grudge' && (n / CONFIG.waves.bossEvery) % 2 === 0) list[0] = 'reaper'; // bosses take turns
     // rarest first, so tanks and boomers get their places before runners; regular zombies are swapped
     // first, then elites, and at least one of the originals always stays
@@ -137,6 +146,7 @@ export class FpsGame extends Game {
     if (e.frozen) { e.vx = e.vz = 0; return; }
     if (this.updateCharge(e, dt)) return;
     super.updateEnemy(e, dt);
+    if (e.aimT > 0) { e.vx *= 0.1; e.vz *= 0.1; } // a robot stands still to aim
     if (e.buffed) { e.vx *= CONFIG.screamer.speed; e.vz *= CONFIG.screamer.speed; }
     if (e.chillT > 0) { e.chillT -= dt; e.vx *= e.chillMul; e.vz *= e.chillMul; } // frozen by the cryo gun
     if (e.enraged) { e.vx *= CONFIG.reaper.enrageSpeed; e.vz *= CONFIG.reaper.enrageSpeed; }
@@ -248,6 +258,49 @@ export class FpsGame extends Game {
     for (const e of live) {
       e.buffed = e.kind !== 'screamer' && screamers.some((s) => Math.hypot(s.x - e.x, s.z - e.z) < C.radius);
       if (e.buffed && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + C.heal * dt);
+    }
+  }
+
+  // ---- BOT BATTLE: robots that shoot ------------------------------------------------------------
+  // is the straight line from a to b free of anything tall enough to stop a bolt?
+  clearShot(a, b) {
+    const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.3);
+    for (let i = 1; i < n; i++) {
+      const x = a.x + ((b.x - a.x) * i) / n, z = a.z + ((b.z - a.z) * i) / n;
+      if (this.solids.some((s) => (SOLID_HEIGHT[s.id] ?? 1) > 1.1 && (s.type === 'circle' ? Math.hypot(x - s.x, z - s.z) < s.r : Math.abs(x - s.x) < s.hx && Math.abs(z - s.z) < s.hz))) return false;
+    }
+    return true;
+  }
+
+  updateBots(dt) {
+    if (this.mode !== 'bots') return;
+    const B = CONFIG.botGuns, j = this.juno, live = this.liveEnemies();
+    for (const e of live) {
+      const G = B[e.kind];
+      if (!G) continue;
+      e.circleR = G.stand;
+      if (e.kind === 'bot_trooper') e.cooldown = 1; // never walks in to punch
+      if (e.state !== 'circle' || this.phase !== 'playing' || j.state === 'defeated' || e.frozen) { e.aimT = 0; continue; }
+      const dx = j.x - e.x, dz = j.z - e.z, d = Math.hypot(dx, dz) || 1;
+      if (e.aimT > 0) {
+        e.token && this.releaseToken(e, 1);
+        e.aimT += dt / G.aim;
+        if (e.aimT < 1) continue;
+        e.aimT = 0; e.justFired = true; e.gunRest = rand(...G.rest); e.cooldown = Math.max(e.cooldown, 0.8);
+        const y = CONFIG.enemies[e.kind].height * 0.62, at = Math.atan2(dx, dz), T = d / B.speed;
+        for (let i = 0; i < G.shots; i++) {
+          const a = at + (i - (G.shots - 1) / 2) * G.fan + rand(-1, 1) * B.miss, x = e.x + Math.sin(a) * (e.radius + 0.35), z = e.z + Math.cos(a) * (e.radius + 0.35);
+          this.projectiles.push({ id: this.projUid++, bolt: true, x, y, z, px: x, py: y, pz: z, vx: Math.sin(a) * B.speed, vz: Math.cos(a) * B.speed, vy: (1.1 + (j.y || 0) - y) / T,
+            damage: G.damage * (e.dmgMul || 1), push: 0.25, life: B.range / B.speed + 0.3, owner: e.uid });
+        }
+        this.emit({ type: 'bolt', x: e.x, y, z: e.z, n: G.shots });
+        continue;
+      }
+      e.gunRest = (e.gunRest ?? rand(0.4, 1.4)) - dt;
+      if (e.gunRest > 0 || d > B.range || e.token) continue;
+      const aiming = live.filter((o) => o.aimT > 0).length, max = Math.min(B.maxAtOnce, B.atOnce + Math.ceil(B.atOncePerWave * (this.waveIndex + 1)));
+      if (aiming < max && Math.abs(wrap(Math.atan2(-dx, -dz) - j.yaw)) < B.view && this.clearShot(e, j)) { e.aimT = 0.01; this.emit({ type: 'botAim', uid: e.uid, x: e.x, z: e.z }); }
+      else e.gunRest = 0.2;
     }
   }
 
@@ -583,6 +636,7 @@ export class FpsGame extends Game {
     if (this.profile?.perk('regen') && this.phase === 'playing' && this.juno.hp > 0) this.juno.hp = Math.min(this.juno.maxHp, this.juno.hp + dt); // level 23 perk
     this.updateBurns(dt);
     this.updateScreamers(dt);
+    this.updateBots(dt);
     this.updateCrate(dt);
     this.updateReaper(dt);
     for (const k in this.powers) if (this.powers[k] > 0) this.powers[k] = Math.max(0, this.powers[k] - dt);
@@ -870,7 +924,7 @@ export class FpsGame extends Game {
     const F = CONFIG.fps, j = this.juno, A = CONFIG.arena;
     for (const p of this.projectiles) {
       p.px = p.x; p.py = p.y; p.pz = p.z;
-      p.vy -= F.throwGravity * dt;
+      if (!p.bolt) p.vy -= F.throwGravity * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.life -= dt;
       const near = Math.hypot(p.x - j.x, p.z - j.z) < j.radius + 0.25 && p.y > 0 && p.y < 1.8;
@@ -899,7 +953,7 @@ export class FpsGame extends Game {
     j.kz = (p.vz / d) * p.push * CONFIG.combat.pushDecay;
     if (j.hp <= 0 && this.tryRevive(j)) { this.setState(j, 'knocked_down'); return; }
     if (j.hp <= 0) { this.setState(j, 'defeated'); this.phase = 'lost'; this.emit({ type: 'lost' }); }
-    else this.setState(j, 'hurt');
+    else if (!p.bolt) this.setState(j, 'hurt'); // a bolt stings but does not take the controls away
     this.emit({ type: 'hit', attack: 'eliteThrow', attacker: p.owner, target: j.uid, targetTeam: 'player', damage, defeated: j.hp <= 0, state: j.state, x: j.x, z: j.z });
   }
 }

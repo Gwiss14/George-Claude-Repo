@@ -11,6 +11,7 @@ import { Debug } from '../ui/debug.js';
 import { Profile, XP } from './progress.js';
 import { Armory } from './armory.js';
 import { Feel } from './feel.js';
+import { LobbyHero } from './heroView.js';
 import { WEAPON_PADS, SPAWN_X } from '../game/level.js';
 import { POWER_PADS, UPGRADE_PAD, MODES, MYSTERY_PAD, PERK_PAD } from './setup.js';
 import { MAPS, MAP_SOLID_HEIGHT, applyMap } from './maps.js';
@@ -28,7 +29,7 @@ FpsView.mapEnv = mapEnv;
 // the game mode: ?mode=... in the address, else the one picked last time
 let modeId = MODES[params.get('mode')] ? params.get('mode') : MODES[profile.data.mode] ? profile.data.mode : 'waves';
 // each mode keeps its own best on each map: best wave (WAVES, BOSS RUSH), best score (RUSH), best time (GUN GAME)
-const waveKey = (mode) => (mode === 'boss' ? `trs-best-wave-fps-boss-${mapId}` : mapId === 'rooftop' ? 'trs-best-wave-fps' : `trs-best-wave-fps-${mapId}`);
+const waveKey = (mode) => (mode === 'boss' || mode === 'bots' ? `trs-best-wave-fps-${mode}-${mapId}` : mapId === 'rooftop' ? 'trs-best-wave-fps' : `trs-best-wave-fps-${mapId}`);
 const applyMode = () => { FpsGame.mode = modeId; FpsGame.bestKey = waveKey(modeId); };
 applyMode();
 const rushKey = `rts-rush-best-${mapId}`, ggKey = `rts-gg-best-${mapId}`;
@@ -54,10 +55,12 @@ const feel = new Feel({ game, view, hud, input });
 // MAP chooser: pick a map; the page reloads into it (a run in progress is given up)
 const mapsEl = document.getElementById('maps');
 const mapChooser = { open: false };
+const lobbyHero = new LobbyHero(document.getElementById('lobby-hero'));
 // The lobby (player asked: "add a lobby with game modes"): title, level, PLAY, ARMORY, modes and maps.
 // It opens when the game loads (not for test runs: ?fresh, ?bot or ?nolobby), with M, and from the end screen.
 const showMaps = (on) => {
   mapChooser.open = on; mapsEl.hidden = !on;
+  lobbyHero.show(on);
   if (!on) return;
   try { document.exitPointerLock?.(); } catch { /* fine */ }
   document.getElementById('lobby-level').textContent = `LEVEL ${profile.level}`;

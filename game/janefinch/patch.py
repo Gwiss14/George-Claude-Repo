@@ -57,10 +57,43 @@ rep('me.banner("GRUDGE IS DOWN!")', 'me.banner(t.mode.bots?"OVERSEER IS SCRAP!":
 rep('case"boss":me.banner(i.last?', 'case"boss":me.banner(t.mode.bots?i.last?"THE OVERSEER IS BACK!":"BOSS: THE OVERSEER!":i.last?')
 rep("me.pop(n.x,n.y,gc[Math.floor(Math.random()*gc.length)]", 'const gk=t.mode.bots?["CLANG!","SCRAPPED!","OFFLINE!","SHORTED!","KA-POW!"]:gc;me.pop(n.x,n.y,gk[Math.floor(Math.random()*gk.length)]')
 
+# The hero: the player's own Higgsfield model (game/hero), his umbrella is the gun. He rides on the old
+# body's "pose" group, so rolling, falling and blinking work as before; the old body is hidden.
+hero = here.parent / "hero"
+code = (hero / "hero-data.js").read_text().replace("export const", "const") + \
+    (hero / "hero.js").read_text().split("from './hero-data.js';")[1].replace("export ", "")
+names = ("{BufferAttribute:Ke,BufferGeometry:Be,Texture:be,SRGBColorSpace:Ue,Vector4:Kt,Vector2:ft,Mesh:he,MeshDepthMaterial:"
+         + depth + ",RGBADepthPacking:3201,Group:re,SphereGeometry:qa}")
+rep("class d0{constructor(t,e){this.run=e,", "const HERO3=" + names + ";\n" + code + "\nclass d0{constructor(t,e){this.run=e,")
+rep('this.juno=gi("juno");', 'this.juno=gi("juno");{const P=this.juno.userData.parts.pose;P.traverse(o=>{o.isMesh&&(o.visible=!1)});'
+    "const ramp=RR_RAMP(),H=this.hero=new Hero(HERO3,map=>new el({color:16777215,gradientMap:ramp,map}));"
+    "H.hairMaterial=new el({color:2759704,gradientMap:ramp}),H.group.position.x=.1,P.add(H.group),this.juno.userData.materials.push(H.material)}")
+rep("this.swarm.draw(s.enemies,t,n),this.swarm.drawBolts",
+    "this.poseHero(s,r,e),"
+    "this.swarm.draw(s.enemies,t,n),this.swarm.drawBolts")
+# outfits repaint his coat and trousers, gun colours repaint the umbrella, other hats replace the bowler
+i = s.index("applyLook(L={}){")
+k, depth_ = s.index("{", i + len("applyLook(L={})")), 0
+for e in range(k, len(s)):
+    depth_ += (s[e] == "{") - (s[e] == "}")
+    if depth_ == 0:
+        break
+s = s[:i] + r"""poseHero(s,r,e){const on=s.phase==="play"||s.phase==="levelup",q=Math.min(1,e*9),go=(k,v)=>this[k]=(this[k]||0)+(v-(this[k]||0))*q;
+this.hero.pose({stride:this.stride*.9,move:go("moveK",on?Math.min(1,r.speedNow/3.4):0),aim:go("aimK",(on||this.closeup)&&!(r.rollT>0)?1:0),kick:Math.min(1,(r.recoil||0)*12),cheer:go("cheerK",s.phase==="won"?1:0)})}
+applyLook(L={}){const H=this.hero,U=H.uniforms,O=RR_LOOKS.outfit[L.outfit]||{},set=(u,c)=>{const q=new Rt(c??0);u.value.set(q.r,q.g,q.b,c==null?0:1)};
+set(U.uCoat,O.top),set(U.uLegs,O.bottom),set(U.uBrolly,L.gun&&L.gun!=="metal"?RR_LOOKS.gun[L.gun]?.c:null);this.gunMesh.visible=!1;
+this.slugs.material.color.setHex((RR_LOOKS.tracer[L.tracer]||RR_LOOKS.tracer.brass).c),this.hat&&H.group.remove(this.hat),this.hat=null;
+const P=RR_LOOKS.hat[L.hat]?.parts;H.bareHead(HERO3,!!P);if(P){const g=this.hat=new re;for(const[k,a,b,c,y,z,col]of P){const q=k==="r"?new he(new Xa(a,b,24),new je({color:col,side:pn})):new he(k==="c"?new Qi(a,b,c,16):new Ce(a,b,c),Yi(col));k==="r"&&(q.rotation.x=-Math.PI/2),q.castShadow=!0,q.position.set(0,y,z),g.add(q)}g.scale.setScalar(1.26),g.position.set(.01,1.5,-.142),H.group.add(g)}}""" + s[e + 1:]
+rep("Juno shoots the nearest zombie on her own.", "Juno's umbrella shoots the nearest enemy on its own.")
+rep('none:{name:"No Hat",text:"Wind in her hair."}', 'none:{name:"Bowler",text:"His own. Never leaves home without it."}')
+rep("She has earned it.", "Well earned.")
+rep('og:{name:"Rooftop Original",text:"What Juno wore the first night."}', 'og:{name:"Grey Overcoat",text:"What Juno wore the first night."}')
+rep('metal:{name:"Gunmetal",text:"Plain and dark."', 'metal:{name:"Navy Brolly",text:"The umbrella as it came."')
+
 # Search description for the page (required by the artifact server on every edit).
 rep('<meta name="theme-color" content="#2b2a5e">',
-    '<meta name="claude:search" content="A 3D zombie survival arcade game played in the browser. You steer Juno around a street '
-    'while she shoots on her own, pick upgrades as you level, and try to last the night. Top-down survivors-style roguelite '
+    '<meta name="claude:search" content="A 3D zombie survival arcade game played in the browser. You steer Juno, a gentleman in a bowler hat with an umbrella gun, '
+    'around a street while it fires on its own, pick upgrades as you level, and try to last the night. Top-down survivors-style roguelite '
     'with a battle pass, missions, maps, outfits and modes, one of them against robots that shoot back.">\n'
     '<meta name="theme-color" content="#2b2a5e">')
 

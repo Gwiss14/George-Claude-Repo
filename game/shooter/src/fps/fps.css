@@ -350,3 +350,7 @@ body.touch #stick-base.live { opacity: 1; bottom: auto; border-color: var(--pape
 body.touch #stick-knob { width: 58px; height: 58px; will-change: transform; }
 body.touch #stick-knob.sprint { background: var(--accent); box-shadow: 0 0 0 4px rgba(255, 210, 63, 0.45); }
 body.touch #touch-zone, body.touch #look-zone { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* the hero in the lobby */
+#lobby-hero { display: block; width: min(300px, 70%); height: 250px; margin: 0 auto -14px; }
+@media (max-height: 560px) { #lobby-hero { height: 170px; } }

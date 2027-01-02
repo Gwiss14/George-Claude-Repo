@@ -9,10 +9,12 @@ not from this folder:** read its current version, save it as `live.html`, then p
 - `bake-zombies.mjs`: shrinks the Rooftop Shootout zombie models into `zombie-data.js` (see its header to run it).
 - `patch.py`: applies the changes and writes `jane-and-finch.html`. Every anchor must match exactly once.
 - `jane-and-finch.html`: the published page.
-- `test.mjs`: 47 browser checks. Run `PART=main node test.mjs` and `PART=bot node test.mjs` side by side, or no PART for both.
+- `test.mjs`: 50 browser checks. Run `PART=main node test.mjs` and `PART=bot node test.mjs` side by side, or no PART for both.
 
 ## Latest change
 
+- **The hero.** Juno is the player's own Higgsfield model (`../hero`): a gentleman in a bowler hat whose umbrella is his gun.
+  Outfits repaint his coat and trousers, gun colours repaint the umbrella, and any other hat replaces the bowler.
 - **Slower battle pass.** A round pays a quarter of its XP to the pass (`slow:4` in `patch.py`). Tier costs, the
   100 XP missions and the 300 XP daily win are unchanged, so nobody loses a tier. Rank XP is not affected.
 - **Realistic zombies.** The five types wear the textured models made with Higgsfield for Rooftop Shootout, cut from about

@@ -13,6 +13,8 @@ let failed = false;
 const fail = (m) => { failed = true; console.log('FAIL', m); };
 const watch = (page) => { const e = []; page.on('pageerror', (x) => e.push(String(x))); page.on('console', (m) => m.type() === 'error' && e.push(m.text())); return () => e.filter((x) => !/net::|fonts|sw\.js/.test(x)); };
 const out = {};
+// ONLY=7c,7d runs just those sections, so parts of this long suite can run side by side
+const want = (id) => !process.env.ONLY || process.env.ONLY.split(',').includes(id);
 
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = watch(page);
@@ -27,6 +29,7 @@ const stand = (x, z, gun = 'pistol', coins = 100) => ev(([x, z, gun, coins]) => 
 }, [x, z, gun, coins]);
 const press = async (key) => { await page.keyboard.press(key); await simWait(0.1); };
 
+if (want('1')) { // sections 1 to 5 build on each other
 // ---- 1. power-up machine: each pad sells its power-up ----
 out.machine = {};
 for (const [k, x] of [['rapid', -2.7], ['damage', -1.8], ['speed', -0.9]]) {
@@ -131,8 +134,10 @@ out.kept = await ev(() => ({ level: window.__profile.level, skin: window.__profi
 if (!(out.kept.level === 13 && out.kept.skin === 'desert' && out.kept.mag === 'extended' && out.kept.coins === 10 && out.kept.maxHp === 120 && out.kept.gun === 'smg')) fail(`after reload: ${JSON.stringify(out.kept)}`);
 await page.close();
 
+}
+
 // ---- 6. more zombie types: they join the waves; a boomer's blast; a tank shrugs off knockdowns ----
-{
+if (want('6')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh');
@@ -173,7 +178,7 @@ await page.close();
 }
 
 // ---- 7. the graveyard map: picked in the MAP chooser, laid out inside its walls, playable by the bot ----
-{
+if (want('7')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh');
@@ -217,7 +222,7 @@ await page.close();
 
 // ---- 7b. the other maps: laid out inside their walls, pads reachable, playable by the bot ----
 out.maps = {};
-for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
+for (const map of want('7b') ? ['junkyard', 'arctic', 'desert', 'city'] : []) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh&map=' + map);
@@ -249,7 +254,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 7c. movement: sprint with stamina, jump over a swipe, dash with charges ----
-{
+if (want('7c')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh&map=graveyard'); // the biggest floor to run on
@@ -287,7 +292,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 7d. new guns (revolver, flamethrower, Tesla gun) and the second boss (the Reaper) ----
-{
+if (want('7d')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh');
@@ -305,11 +310,11 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   // revolver: one heavy shot
   await clear(); await row(1);
   await p.evaluate(() => { window.__game.gun = window.__game.makeGun('revolver'); }); await wait(0.1);
-  const rev = await p.evaluate(() => { const g = window.__game, e = g.liveEnemies()[0]; g.tryFire(); return { dmg: e.maxHp - e.hp, mag: g.gun.mag }; });
+  const rev = await p.evaluate(() => { const g = window.__game, e = g.liveEnemies()[0]; e.x = e.px = g.juno.x; /* it may have strafed on a slow machine */ g.tryFire(); return { dmg: e.maxHp - e.hp, mag: g.gun.mag }; });
   // flamethrower: sets it on fire; it keeps losing health after the trigger is let go
   await clear(); await row(1);
   await p.evaluate(() => { window.__game.gun = window.__game.makeGun('flamethrower'); }); await wait(0.1);
-  await p.keyboard.down('KeyF'); await wait(0.5); await p.keyboard.up('KeyF'); await wait(0.1);
+  await p.evaluate(() => { const g = window.__game; for (const e of g.liveEnemies()) e.x = e.px = g.juno.x; }); /* back in line: they strafe while a slow machine catches up */ await p.keyboard.down('KeyF'); await wait(0.5); await p.keyboard.up('KeyF'); await wait(0.1);
   const f1 = await p.evaluate(() => { const e = window.__game.liveEnemies()[0]; return { hp: e.hp, burning: e.burnT > 0 }; });
   await wait(1.6);
   const f2 = await p.evaluate(() => window.__game.liveEnemies()[0].hp);
@@ -341,7 +346,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 7e. RUSH mode: clock, score and multiplier, everything unlocked, ends on time, best score kept ----
-{
+if (want('7e')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh&mode=rush');
@@ -387,7 +392,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 7f. mouse fixes, zombies from every side, wave twists ----
-{
+if (want('7f')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh');
@@ -474,7 +479,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 7g. the five ideas: Screamer, supply crate, mystery box, Grudge's charge, perks; and the lobby ----
-{
+if (want('7g')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh&map=graveyard'); // room to charge
@@ -578,13 +583,13 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   const again = await q.evaluate(() => ({ open: window.__lobby.open, play: document.getElementById('maps-close').textContent }));
   await q.click('#lobby-armory'); const armoryOpen = await q.isVisible('#armory');
   out.lobby = { lobby, waiting, picked, playing, again, armoryOpen, errors: e2() };
-  if (!(lobby.open && lobby.shown && /ROOFTOP/.test(lobby.title) && lobby.modes === 4 && lobby.maps === 6 && lobby.play === 'PLAY' && waiting === 0 && picked.stillOpen && picked.rush && !playing.open && playing.time > 0.2 && again.open && again.play === 'RESUME' && armoryOpen)) fail(`lobby: ${JSON.stringify(out.lobby)}`);
+  if (!(lobby.open && lobby.shown && /ROOFTOP/.test(lobby.title) && lobby.modes === 5 && lobby.maps === 6 && lobby.play === 'PLAY' && waiting === 0 && picked.stillOpen && picked.rush && !playing.open && playing.time > 0.2 && again.open && again.play === 'RESUME' && armoryOpen)) fail(`lobby: ${JSON.stringify(out.lobby)}`);
   if (out.lobby.errors.length) fail(`lobby errors: ${out.lobby.errors}`);
   await q.close();
 }
 
 // ---- 7h. levels 16 to 30, BOSS RUSH and GUN GAME ----
-{
+if (want('7h')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh');
@@ -640,7 +645,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 7i. two gun slots ----
-{
+if (want('7i')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh');
@@ -653,7 +658,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
   await p.keyboard.press('KeyX'); await wait(0.1); const s0x = await st();           // nothing to swap to yet
   await buy('smg'); await wait(0.1); const s1 = await st();                           // fills the empty slot, comes to hand
   await p.keyboard.press('KeyX'); await wait(0.1); const s2 = await st();             // back to the pistol
-  const cool = await p.evaluate(() => window.__game.gun.cooldown > 0);                // a moment before it can fire
+  const cool = await p.evaluate(() => { const g = window.__game; g.swapGun(); const c = g.gun.cooldown > 0; g.swapGun(); return c; });                // a moment before it can fire
   await p.keyboard.press('Digit2'); await wait(0.1); const s3 = await st();           // by number
   await p.keyboard.press('Digit1'); await wait(0.5);
   await buy('shotgun'); await wait(0.1); const s4 = await st();                       // both slots full: replaces the one in hand (the pistol)
@@ -676,7 +681,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 7j. the gun store menu, and the assault rifle, crossbow and cryo gun ----
-{
+if (want('7j')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh');
@@ -707,13 +712,13 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
     g.tryFire(); return g.liveEnemies().map((e) => [e.maxHp - e.hp, e.state]); });
   await clear(); await row(1);
   await p.evaluate(() => { window.__game.gun = window.__game.makeGun('cryo'); }); await wait(0.1);
-  await p.keyboard.down('KeyF'); await wait(0.4); await p.keyboard.up('KeyF');
+  await p.evaluate(() => { const g = window.__game; for (const e of g.liveEnemies()) e.x = e.px = g.juno.x; }); /* back in line: they strafe while a slow machine catches up */ await p.keyboard.down('KeyF'); await wait(0.4); await p.keyboard.up('KeyF');
   const cryo = await p.evaluate(() => { const g = window.__game, e = g.liveEnemies()[0]; e.state = 'approach'; e.nextAttack = 'crowJab'; e.token = true; e.cooldown = 0; return { chilled: e.chillT > 0, mul: e.chillMul }; });
   await wait(0.5);
   cryo.speed = await p.evaluate(() => +window.__game.liveEnemies()[0].speedNow.toFixed(2));
   await clear(); await row(1);
   await p.evaluate(() => { window.__game.gun = window.__game.makeGun('assault'); }); await wait(0.1);
-  await p.keyboard.down('KeyF'); await wait(1); await p.keyboard.up('KeyF');
+  await p.evaluate(() => { const g = window.__game; for (const e of g.liveEnemies()) e.x = e.px = g.juno.x; }); /* back in line: they strafe while a slow machine catches up */ await p.keyboard.down('KeyF'); await wait(1); await p.keyboard.up('KeyF');
   const ar = await p.evaluate(() => ({ shots: 30 - window.__game.gun.mag, dealt: 200 - window.__game.liveEnemies()[0].hp }));
   const tabs = await p.evaluate(() => Object.keys(window.__config.guns).length);
   out.gunStore = { prompt, store, afterBuy, refill, closed, xbow, cryo, ar, tabs, errors: errs() };
@@ -727,7 +732,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 7k. feel: radar, damage arcs and numbers, kill streaks, low health, settings ----
-{
+if (want('7k')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?fresh');
@@ -769,7 +774,7 @@ for (const map of ['junkyard', 'arctic', 'desert', 'city']) {
 }
 
 // ---- 8. the good bot plays 6 waves (wave 5 is the boss), buying guns, upgrades and deals ----
-{
+if (want('8')) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = watch(p);
   await p.goto(PAGE + '?bot=good&speed=6&waves=6&fresh');

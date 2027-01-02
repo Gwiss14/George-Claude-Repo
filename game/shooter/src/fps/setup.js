@@ -295,3 +295,29 @@ CONFIG.fps.stick = {
   sprintForward: 0.6,  // ... and at least this much of it forward, to sprint
   bottomGap: 14,       // px kept clear above the home bar, on top of the safe area
 };
+
+// BOT BATTLE (player asked: "add the same changes to rooftop shootout"): waves of robots instead of zombies,
+// and most of them shoot. Looks are in robots.js.
+//   trooper: keeps its distance and shoots    hound: a robot dog that rushes in    mortar: lobs shells
+//   jugger:  tough, three-shot bursts         overseer: the boss, a five-shot fan, punches and slams up close
+Object.assign(CONFIG.enemies, {
+  bot_trooper:  { health: 30,  speed: 2.6, radius: 0.32, height: 1.75, hurtTime: 0.25, downTime: 1.0, attacks: ['crowJab'] },
+  bot_hound:    { health: 20,  speed: 4.6, radius: 0.36, height: 1.05, hurtTime: 0.2,  downTime: 0.9, attacks: ['runnerSwipe'] },
+  bot_mortar:   { health: 50,  speed: 2.2, radius: 0.46, height: 1.5,  hurtTime: 0.25, downTime: 0,   attacks: ['eliteThrow', 'eliteJab'], smashEvery: 3 },
+  bot_jugger:   { health: 150, speed: 1.6, radius: 0.5,  height: 1.95, hurtTime: 0.15, downTime: 0,   attacks: ['tankSlam'] },
+  bot_overseer: { health: 260, speed: 2.0, radius: 0.55, height: 2.6,  hurtTime: 0.2,  downTime: 0,   attacks: ['grudgeJab', 'grudgeSmash'], smashEvery: 3 },
+});
+Object.assign(CONFIG.coins.drop, { bot_trooper: 3, bot_hound: 3, bot_mortar: 5, bot_jugger: 8, bot_overseer: 14 });
+CONFIG.bosses.push('bot_overseer'); CONFIG.bossNames.bot_overseer = 'THE OVERSEER';
+Object.assign(REGISTRY, { bot_trooper: REGISTRY.crow, bot_hound: REGISTRY.crow, bot_mortar: REGISTRY.crow_elite, bot_jugger: REGISTRY.grudge, bot_overseer: REGISTRY.grudge });
+// stand: metres it likes to shoot from; shots: bolts in one burst, fanned by `fan` radians; rest: s between bursts.
+// aim: s its eyes flare before it fires (the warning). It only aims from inside your view (`view` radians to
+// either side of the crosshair) with nothing solid in the way, and only a few aim at once.
+CONFIG.botGuns = {
+  speed: 10.5, miss: 0.035, range: 13, view: 0.85, atOnce: 1, atOncePerWave: 0.25, maxAtOnce: 4,
+  bot_trooper:  { stand: 6.5, shots: 1, fan: 0,    damage: 6, rest: [2.2, 3.8], aim: 0.75 },
+  bot_jugger:   { stand: 5,   shots: 3, fan: 0.08, damage: 5, rest: [3.2, 4.8], aim: 0.9 },
+  bot_overseer: { stand: 4.5, shots: 5, fan: 0.14, damage: 8, rest: [3.4, 4.8], aim: 1.0 },
+};
+CONFIG.botMix = { jugger: { from: 4, every: 4, max: 2 }, hound: { from: 2, every: 3, max: 3 } }; // placed in this order; one trooper always stays
+MODES.bots = { name: 'BOT BATTLE', text: 'Waves of robots instead of zombies, and they shoot back. Their eyes flare before they fire: keep moving.' };

@@ -7,8 +7,12 @@ import { View } from '../view/view.js';
 import { build } from '../view/registry.js';
 import { POWER_STATION, POWER_PADS, UPGRADE_BENCH, UPGRADE_PAD, MYSTERY_BOX, MYSTERY_PAD, PERK_MACHINE, PERK_PAD } from './setup.js';
 import { Zombies } from './zombies.js';
+import { Robots } from './robots.js';
+import { heroHand } from './heroView.js';
 import { dressGun } from './skins.js';
 
+const boltGeo = new THREE.BoxGeometry(0.07, 0.07, 0.6), boltMat = new THREE.MeshBasicMaterial({ color: 0xff4a22, fog: false });
+const shellGeo = new THREE.SphereGeometry(0.13, 12, 8), shellMat = new THREE.MeshStandardMaterial({ color: 0x3a3f46, emissive: 0xff6a1a, emissiveIntensity: 0.8 });
 const lerp = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
 
 export class FpsView extends View {
@@ -48,6 +52,8 @@ export class FpsView extends View {
 
     this.buildPowerStation();
     this.zombies = new Zombies();
+    this.robots = new Robots();
+    this.fist = heroHand(); // the hero's own fist and sleeve, holding whatever gun is out
 
     this.tracers = [];
     this.thrown = new Map();
@@ -187,6 +193,7 @@ export class FpsView extends View {
     if (ev.type === 'summon') { this.burst(ev.x, 0.3, ev.z, 14, 0x9a6ad6); this.sfx.whoosh(false); }
     if (ev.type === 'enrage') { this.burst(ev.x, 1.6, ev.z, 30, 0xc04aff); this.shake = Math.max(this.shake, 0.4); this.sfx.boom(); }
     if (ev.type === 'dash') this.sfx.whoosh(true);
+    if (ev.type === 'bolt') { this.sfx.tone?.(ev.n > 1 ? 560 : 820, 170, 0.12, 'sawtooth', 0.07); this.burst(ev.x, ev.y, ev.z, 3, 0xff6a3a); }
     if (ev.type === 'land') this.shake = Math.max(this.shake, 0.08);
     if (ev.type === 'upgrade') { this.burst(ev.x, 1.0, ev.z, 14, 0xc79bff); this.sfx.chime(); }
     if (ev.type === 'pickup') { this.burst(ev.x, 0.6, ev.z, 10, CONFIG.powerups[ev.power].color); this.sfx.coin(); }
@@ -242,9 +249,14 @@ export class FpsView extends View {
     for (const p of g.projectiles) {
       seen.add(p.id);
       let o = this.thrown.get(p.id);
-      if (!o) { o = build('wrench'); o.scale.setScalar(0.6); this.scene.add(o); this.thrown.set(p.id, o); }
+      if (!o) {
+        if (p.bolt) o = new THREE.Mesh(boltGeo, boltMat);
+        else if (g.mode === 'bots') o = new THREE.Mesh(shellGeo, shellMat);
+        else { o = build('wrench'); o.scale.setScalar(0.6); }
+        this.scene.add(o); this.thrown.set(p.id, o);
+      }
       o.position.set(lerp(p.px, p.x, alpha), lerp(p.py, p.y, alpha), lerp(p.pz, p.z, alpha));
-      o.rotation.x = now * 14; o.rotation.y = 0.6;
+      if (p.bolt) o.rotation.set(0, Math.atan2(p.vx, p.vz), 0); else { o.rotation.x = now * 14; o.rotation.y = 0.6; }
     }
     for (const [id, o] of this.thrown) if (!seen.has(id)) { this.scene.remove(o); this.thrown.delete(id); }
 
@@ -307,16 +319,18 @@ export class FpsView extends View {
     for (const [id, o] of this.drops) if (!seenDrops.has(id)) { this.scene.remove(o); this.drops.delete(id); }
     // enemies wear zombie bodies once the models have loaded (the placeholder body is hidden)
     this.sync();
-    if (this.zombies.ready) {
+    {
       for (const f of g.fighters) {
         if (f.team !== 'enemy') continue;
         const v = this.fighters.get(f.uid);
         if (!v) continue;
+        const wear = f.kind.startsWith('bot_') ? this.robots : this.zombies;
+        if (!wear.ready) continue;
         if (v.zombie === undefined) {
-          v.zombie = this.zombies.make(f.kind);
+          v.zombie = wear.make(f.kind);
           if (v.zombie) { v.obj.add(v.zombie.holder); for (const m of [...v.obj.userData.materials, v.obj.userData.outlineMaterial]) m.visible = false; } // hide the placeholder body
         }
-        if (v.zombie) this.zombies.pose(v.zombie, f, dt * g.timeWarp, v.vis.flash > 0 ? 0.45 : 0);
+        if (v.zombie) wear.pose(v.zombie, f, dt * g.timeWarp, v.vis.flash > 0 ? 0.45 : 0);
       }
     }
     super.render(alpha, dt, now);
@@ -353,6 +367,7 @@ export class FpsView extends View {
     if (this.shownGun !== gun.id) {
       this.hand.clear();
       this.hand.add(this.gunModel(gun.id));
+      this.hand.add(this.fist);
       this.hand.add(this.muzzleFlash);
       this.shownGun = gun.id;
     }

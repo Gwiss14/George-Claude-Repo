@@ -77,6 +77,11 @@ npm run build:single   # dist-single/rooftop-shootout.html: the one-file page th
   - **Sounds**: footsteps (quicker when sprinting) and a kill confirm, higher for a headshot.
   - **Settings** in the lobby: mouse sensitivity, field of view (60 to 100) and volume, kept on the device.
 
+- **BOT BATTLE and the hero** ("add the same changes to rooftop shootout and make the character a hero", with their own Higgsfield model as the reference):
+  - **BOT BATTLE**, a fifth mode: waves of robots instead of zombies, with its own best wave per map. Troopers keep their distance and shoot, hounds rush in (from wave 2), mortars lob shells (from wave 3, at most 2), juggernauts fire three-shot bursts (from wave 4), and the Overseer leads every 5th wave with a five-shot fan. Eyes flare for 0.75 to 1 s before a shot; they only aim from inside your view with a clear line, and few at once. A bolt does not take the controls away. Numbers in `CONFIG.botGuns` and `CONFIG.botMix` (`setup.js`), looks in `robots.js`.
+  - **The hero**: Juno is a gentleman in a bowler hat and overcoat. He stands in the lobby, and his fist and sleeve hold every gun. `heroView.js`; the model and rig are shared with Jane and Finch in `../hero`.
+  - Test: `node tests/run-bots-tests.mjs`.
+
 ## Core loop
 
 Aim and shoot the Crows climbing over the back wall → back away from the ones rushing you and sidestep the wrenches the elites throw → defeated Crows burst into coins → between waves, walk onto a pad at the tool rack and buy a gun → new guns unlock as waves are cleared → endless, harder waves.
